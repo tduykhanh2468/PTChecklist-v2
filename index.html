@@ -212,7 +212,24 @@
   .pitem button { position:absolute; top:3px; right:3px; padding:2px 7px; border-radius:99px; background:rgba(0,0,0,.65); color:#fff; font-size:12px; border:0; }
   #photoDlg { margin:auto; border-radius:16px; max-height:calc(100vh - 24px); }
   #photoDlg::before { display:none; }
-  #ph_img { display:block; max-width:100%; max-height:78vh; margin:0 auto; border-radius:10px; }
+  #ph_wrap { max-height:76vh; overflow:auto; border-radius:10px; -webkit-overflow-scrolling:touch; }
+  #ph_img { display:block; max-width:100%; max-height:76vh; margin:0 auto; border-radius:10px; cursor:zoom-in; }
+  #ph_img.zoom { max-width:none; max-height:none; border-radius:0; cursor:zoom-out; }
+
+  button:disabled { opacity:.45; cursor:default; filter:none; }
+  .mv .sm { white-space:nowrap; }
+
+  /* Bộ nhớ & sao lưu */
+  #storeCard { width:100%; }
+  #storeCard .grp { font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; margin:16px 0 6px; }
+  #storeCard .btns { display:flex; gap:8px; flex-wrap:wrap; }
+  .sline { display:flex; justify-content:space-between; align-items:center; gap:4px 10px; flex-wrap:wrap; padding:7px 0; border-top:1px solid var(--line); font-size:14px; }
+  .sline .v { margin-left:auto; text-align:right; font-weight:600; }
+  .sline .warn, .sline.warn { color:var(--warn); }
+  .sline .ok { color:var(--ok); }
+  .meter { height:8px; border-radius:4px; background:var(--line); overflow:hidden; margin:0 0 4px; }
+  .meter i { display:block; height:100%; background:var(--brand); }
+  #backupNote .notice { display:flex; align-items:center; justify-content:space-between; gap:10px; }
 
   /* Thông báo nhỏ + hoàn tác */
   .toast { position:fixed; left:16px; right:16px; bottom:calc(84px + env(safe-area-inset-bottom,0px)); max-width:528px; margin:0 auto; z-index:30; background:var(--text); color:var(--bg); border-radius:12px; padding:8px 8px 8px 16px; display:flex; align-items:center; justify-content:space-between; gap:12px; box-shadow:0 6px 20px rgba(0,0,0,.25); font-size:14px; min-height:48px; }
@@ -233,6 +250,7 @@
 
 <main>
   <div class="view on" id="view-clients">
+    <div id="backupNote"></div>
     <div class="toolbar"><input id="search" type="search" placeholder="Tìm theo tên hoặc số điện thoại..."></div>
     <div id="todayBox"></div>
     <div id="list"></div>
@@ -248,13 +266,31 @@
 </main>
 
 <footer id="foot">
-  <button class="ghost" id="btnExport">⬇ Sao lưu ra file</button>
-  <button class="ghost" id="btnImport">⬆ Khôi phục từ file</button>
-  <input type="file" id="fileImport" accept=".json" hidden>
-  <button class="ghost" id="btnSeed">📚 Nạp danh sách bài tập (file Excel)</button>
-  <button class="ghost" id="btnClearEx">🗑 Xóa toàn bộ thư viện bài tập</button>
-  <button class="ghost" id="btnImpSheet">📥 Nhập khách từ Google Sheets</button>
-  <button class="ghost" id="btnImpEx">📥 Nhập bài tập từ Excel</button>
+  <div class="card static" id="storeCard">
+    <div class="name">Bộ nhớ & sao lưu</div>
+    <div id="storeInfo"><div class="muted">Đang đọc dung lượng...</div></div>
+    <div class="grp">Sao lưu · nên cất vào Tệp → iCloud Drive</div>
+    <div class="btns">
+      <button class="ghost sm" id="btnExport">⬇ Sao lưu dữ liệu</button>
+      <button class="ghost sm" id="btnExportZip">🖼 Sao lưu ảnh (ZIP)</button>
+    </div>
+    <div class="grp">Khôi phục</div>
+    <div class="btns">
+      <button class="ghost sm" id="btnImport">⬆ Khôi phục từ file (.json dữ liệu / .zip ảnh)</button>
+      <input type="file" id="fileImport" accept=".json,.zip,application/json,application/zip" hidden>
+    </div>
+    <div class="grp">Nhập từ Excel / Google Sheets</div>
+    <div class="btns">
+      <button class="ghost sm" id="btnImpSheet">📥 Nhập khách (Google Sheets)</button>
+      <button class="ghost sm" id="btnImpEx">📥 Nhập bài tập (Excel)</button>
+    </div>
+    <div class="grp">Thư viện bài tập</div>
+    <div class="btns"><button class="ghost sm" id="btnSeed">📚 Nạp danh sách bài tập (file Excel)</button></div>
+    <details style="margin-top:14px">
+      <summary>Tùy chọn khác</summary>
+      <div class="btns" style="margin-top:8px"><button class="danger sm" id="btnClearEx">🗑 Xóa toàn bộ thư viện bài tập</button></div>
+    </details>
+  </div>
 </footer>
 
 <div class="toast" id="toast" hidden role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastBtn">Hoàn tác</button></div>
@@ -369,7 +405,11 @@
     <span class="name" id="ph_cap"></span>
     <button type="button" class="sm" id="ph_close" autofocus>Đóng</button>
   </div>
-  <img id="ph_img" alt="Ảnh toàn thân của khách">
+  <div id="ph_wrap"><img id="ph_img" alt="Ảnh toàn thân của khách"></div>
+  <div class="muted" id="ph_info" style="margin-top:8px"></div>
+  <div class="actions" style="justify-content:flex-start;margin-top:10px">
+    <button type="button" class="sm" id="ph_share" disabled>📤 Lưu vào Ảnh / Chia sẻ</button>
+  </div>
 </dialog>
 
 <!-- Nhập bài tập từ Excel / Sheets -->
@@ -512,6 +552,7 @@ $("btnAdd").onclick = () => tab === "clients" ? openForm() : openEx();
 // ---------- danh sách khách ----------
 function render() {
   renderCal();
+  renderBackupNote();
   const q = $("search").value;
   const items = data.clients
     .filter(c => matchText(q, c.name, c.phone))
@@ -585,7 +626,7 @@ $("btnDelete").onclick = () => {
     data.clients = data.clients.filter(x => x.id !== editingId);
     data.schedule = data.schedule.filter(s => s.clientId !== editingId);
     save(); $("dlg").close(); setTab("clients"); render();
-    photoDel(pids).catch(() => {});
+    photoDel(pids).catch(() => {}).then(renderStore);
   }
 };
 
@@ -743,6 +784,8 @@ cv.addEventListener("click", e => {
   if (act === "back") { setTab("clients"); render(); return; }
   if (act === "greet") { copyGreeting(c); return; }
   if (act === "bodyNew") { openBody(c, null); return; }
+  if (act === "bodyZip") { exportPhotosZip(c.id); return; }
+  if (act === "bodyShare") { shareEntry(c, b.dataset.id); return; }
   if (act === "bodyEdit") { openBody(c, b.dataset.id); return; }
   if (act === "photo") { openPhoto(b.dataset.pid, b.dataset.cap); return; }
   if (act === "edit") return openForm(curId);
@@ -1009,21 +1052,25 @@ $("btnClearEx").onclick = () => {
 };
 
 // ---------- sao lưu / khôi phục ----------
-$("btnExport").onclick = async () => {
-  let photos = [];
-  try { photos = await photoAll(); } catch (e) {}
-  // File sao lưu kèm cả ảnh số đo (ảnh nằm trong kho ảnh riêng của trình duyệt)
-  const blob = new Blob([photos.length ? JSON.stringify({ ...data, photos }) : JSON.stringify(data, null, 2)], { type: "application/json" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `so-pt-sao-luu-${today()}.json`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-  toast(`Đã tạo file sao lưu${photos.length ? ` (kèm ${photos.length} ảnh, ${(blob.size / 1048576).toFixed(1)} MB)` : ""}. Giữ file này riêng tư.`);
+// Sao lưu dữ liệu: chỉ dữ liệu (khách, giáo án, lịch, điểm danh, số đo), KHÔNG kèm ảnh → file nhẹ
+$("btnExport").onclick = () => {
+  download(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }), `so-pt-du-lieu-${today()}.json`);
+  setMeta("lastData", Date.now()); renderStore();
+  toast("Đã tạo file sao lưu dữ liệu (không kèm ảnh). Ảnh sao lưu bằng nút “Sao lưu ảnh (ZIP)”. Giữ file riêng tư.");
 };
+$("btnExportZip").onclick = () => exportPhotosZip();
+function download(blob, name) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
 $("btnImport").onclick = () => $("fileImport").click();
 $("fileImport").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
+  // File ZIP (bắt đầu bằng "PK") → khôi phục ảnh; còn lại → khôi phục dữ liệu
+  const head = new Uint8Array(await f.slice(0, 2).arrayBuffer());
+  if (head[0] === 0x50 && head[1] === 0x4b) { e.target.value = ""; await restoreZip(f); return; }
   try {
     const d = JSON.parse(await f.text());
     if (!d || !Array.isArray(d.clients)) throw new Error();
@@ -1031,10 +1078,10 @@ $("fileImport").onchange = async e => {
     const photos = Array.isArray(d.photos) ? d.photos : null; delete d.photos;
     if (confirm(`Khôi phục ${d.clients.length} khách${photos ? `, ${photos.length} ảnh` : ""} và ${d.exercises.length} bài tập từ file? Dữ liệu hiện tại sẽ bị thay thế.`)) {
       if (photos) {
-        try { await photoClear(); for (const p of photos) await photoPut(p); thumbCache.clear(); }
+        try { await photoClear(); for (const p of photos) await restorePhoto(p); thumbCache.clear(); sizeCache.clear(); }
         catch (x) { alert("Không khôi phục được ảnh (bộ nhớ trình duyệt có thể đã đầy). Các dữ liệu khác vẫn được khôi phục."); }
       }
-      data = d; save(); setTab("clients"); render(); renderEx();
+      data = d; save(); setTab("clients"); render(); renderEx(); renderStore();
     }
   } catch (err) { alert("File không hợp lệ."); }
   e.target.value = "";
@@ -1194,18 +1241,20 @@ $("xi_go").onclick = () => {
 };
 
 // ---------- thông báo nhỏ + hoàn tác ----------
-let toastTimer = null, toastUndo = null;
-function toast(msg, undo) {
+// toast(thông báo, hành động?, nhãn nút?) — mặc định nút là "Hoàn tác"
+let toastTimer = null, toastUndo = null, toastIsUndo = true;
+function toast(msg, action, label) {
   $("toastMsg").textContent = msg;
-  toastUndo = undo || null;
-  $("toastBtn").hidden = !undo;
+  toastUndo = action || null; toastIsUndo = !label;
+  $("toastBtn").textContent = label || "Hoàn tác";
+  $("toastBtn").hidden = !action;
   $("toast").hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { $("toast").hidden = true; toastUndo = null; }, undo ? 7000 : 3000);
+  toastTimer = setTimeout(() => { $("toast").hidden = true; toastUndo = null; }, action ? 7000 : 3000);
 }
 $("toastBtn").onclick = () => {
-  const f = toastUndo; toastUndo = null; clearTimeout(toastTimer); $("toast").hidden = true;
-  if (f) { f(); toast("Đã hoàn tác."); }
+  const f = toastUndo, wasUndo = toastIsUndo; toastUndo = null; clearTimeout(toastTimer); $("toast").hidden = true;
+  if (f) { f(); if (wasUndo) toast("Đã hoàn tác."); }
 };
 
 // ---------- tạ tuần trước (gợi ý mờ + chép) ----------
@@ -1376,12 +1425,13 @@ async function copyGreeting(c) {
 
 // Mở lại app sang ngày mới thì tự cập nhật ngày
 function updateTodayLabel() { const n = new Date(); $("todayLbl").textContent = DAYNAMES[dowIdx(n)] + ", " + dm(n); }
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { updateTodayLabel(); if (!curId) render(); } });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { updateTodayLabel(); if (!curId) { render(); renderStore(); } } });
 
 // ---------- Số đo & hình ảnh ----------
 // Số đo lưu trong hồ sơ khách (c.body: mỗi lần đo một bản ghi, lần sớm nhất = đầu vào).
-// Ảnh lưu trong IndexedDB (kho ảnh của trình duyệt), vì bộ nhớ thường chỉ ~5 MB, không đủ cho ảnh.
-const MEAS = [["can", "Cân nặng", "kg"], ["vai", "Vai", "cm"], ["nguc", "Ngực", "cm"], ["eo", "Eo", "cm"], ["bung", "Bụng", "cm"],
+// Ảnh lưu trong IndexedDB (kho ảnh của trình duyệt, nằm trong bộ nhớ máy): giữ NGUYÊN FILE GỐC (blob, orig: true)
+// + 1 ảnh nhỏ 240px để hiện danh sách. Ảnh lưu trước đây là ảnh đã thu nhỏ (trường "full" dạng dataURL).
+const MEAS = [["can", "Cân nặng", "kg"], ["bf", "Body Fat", "%"], ["vai", "Vai", "cm"], ["nguc", "Ngực", "cm"], ["eo", "Eo", "cm"], ["bung", "Bụng", "cm"],
   ["duiT", "Đùi trái", "cm"], ["duiP", "Đùi phải", "cm"], ["tayT", "Tay trái", "cm"], ["tayP", "Tay phải", "cm"]];
 const num = v => { const n = parseFloat(String(v ?? "").replace(",", ".")); return isNaN(n) ? null : n; };
 const fmtNum = n => String(Math.round(n * 10) / 10).replace(".", ",");
@@ -1420,21 +1470,47 @@ function shrinkTo(src, max, q) {
   g.drawImage(src, 0, 0, canvas.width, canvas.height);
   return q ? canvas.toDataURL("image/jpeg", q) : canvas;
 }
+// Giữ nguyên file gốc 100% (đọc hết dữ liệu ngay khi chọn ảnh), chỉ tạo thêm ảnh nhỏ để hiện danh sách
 async function makePhoto(file) {
-  const url = URL.createObjectURL(file);
+  const blob = new Blob([await file.arrayBuffer()], { type: file.type || "image/jpeg" });
+  const url = URL.createObjectURL(blob);
   try {
     const img = new Image(); img.src = url; await img.decode();
-    const big = shrinkTo(img, 1280);
-    return { id: "p" + uid(), full: big.toDataURL("image/jpeg", 0.82), thumb: shrinkTo(big, 240, 0.72), isNew: true };
+    const thumb = shrinkTo(shrinkTo(img, 960), 240, 0.72);
+    return { id: "p" + uid(), blob, type: blob.type, name: file.name || "", size: blob.size, w: img.naturalWidth, h: img.naturalHeight, thumb, isNew: true };
   } finally { URL.revokeObjectURL(url); }
 }
+// Lưu ảnh gốc vào kho; nếu trình duyệt không nhận kiểu Blob thì lưu dạng dữ liệu thô (ArrayBuffer)
+async function storePhoto(p, clientId) {
+  const base = { id: p.id, clientId, thumb: p.thumb, type: p.type, name: p.name, size: p.size, w: p.w, h: p.h, orig: true, created: Date.now() };
+  try { await photoPut({ ...base, blob: p.blob }); }
+  catch (e) { await photoPut({ ...base, buf: await p.blob.arrayBuffer() }); }
+}
+// Khôi phục 1 ảnh từ file sao lưu: ảnh gốc → đổi lại thành file nguyên bản; ảnh cũ (đã thu nhỏ) giữ như trước
+async function restorePhoto(p) {
+  let blob = null;
+  if (p.orig && typeof p.full === "string" && p.full.startsWith("data:")) { try { blob = await (await fetch(p.full)).blob(); } catch (x) {} }
+  const base = { id: p.id, clientId: p.clientId, thumb: p.thumb, created: p.created, type: p.type || (blob ? blob.type : ""), name: p.name || "", size: blob ? blob.size : p.size, w: p.w, h: p.h, orig: !!(p.orig && blob) };
+  if (blob) { try { await photoPut({ ...base, blob }); } catch (x) { await photoPut({ ...base, buf: await blob.arrayBuffer() }); } }
+  else await photoPut({ ...base, full: p.full });
+}
+const photoBlob = r => r.blob instanceof Blob ? r.blob : r.buf ? new Blob([r.buf], { type: r.type || "image/jpeg" }) : null;
+const blobToDataURL = b => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => rej(fr.error); fr.readAsDataURL(b); });
 async function hydrateThumbs(root) {
   for (const img of root.querySelectorAll("img[data-pid]")) {
     const id = img.dataset.pid;
     let t = thumbCache.get(id);
-    if (t === undefined) { try { const r = await photoGet(id); t = r ? r.thumb : ""; } catch (e) { t = ""; } thumbCache.set(id, t); }
+    if (t === undefined) { try { const r = await photoGet(id); t = r ? r.thumb : ""; if (r) sizeCache.set(id, recSize(r)); } catch (e) { t = ""; } thumbCache.set(id, t); }
     if (t) img.src = t; else img.alt = "Không tìm thấy ảnh";
   }
+  // Tổng dung lượng ảnh của khách đang xem
+  const el = root.querySelector("[data-bodysize]"); if (!el) return;
+  const c = data.clients.find(x => x.id === el.dataset.bodysize); let tot = 0;
+  for (const id of c ? bodyList(c).flatMap(e => e.photos || []) : []) {
+    if (!sizeCache.has(id)) { try { const r = await photoGet(id); sizeCache.set(id, r ? recSize(r) : 0); } catch (e) { sizeCache.set(id, 0); } }
+    tot += sizeCache.get(id);
+  }
+  if (tot) el.textContent = " · " + fmtMB(tot);
 }
 
 const bodyList = c => (c.body || []).slice().sort((a, b) => a.date.localeCompare(b.date));
@@ -1464,12 +1540,15 @@ function bodyHtml(c) {
     : `<div style="margin-top:12px"><div class="muted" style="font-weight:600;margin:0 0 4px">Ảnh đầu vào</div><div class="thumbs">${th(first, 0)}</div></div>`;
   const entries = list.map((e, i) => `<div class="row" style="padding:8px 0;border-top:1px solid var(--line)">
       <span>${bodyLabel(i)} · ${fmtDate(e.date)}${(e.photos || []).length ? ` · ${e.photos.length} ảnh` : ""}</span>
-      <button class="sm ghost" data-act="bodyEdit" data-id="${esc(e.id)}">Sửa</button></div>`).join("");
+      <span class="mv">${(e.photos || []).length ? `<button class="sm ghost" data-act="bodyShare" data-id="${esc(e.id)}" title="Lưu ảnh lần đo này vào Ảnh / gửi Zalo">📤 Ảnh</button>` : ""}<button class="sm ghost" data-act="bodyEdit" data-id="${esc(e.id)}">Sửa</button></span></div>`).join("");
   return `<details class="card static bodybox" ${bodyOpen ? "open" : ""}>
-    <summary><span>Số đo & hình ảnh <span class="muted" style="font-weight:400">· ${two ? `${list.length} lần đo · mới nhất ${shortDate(last.date)}` : `Đầu vào ${shortDate(first.date)}`}${nPh ? ` · ${nPh} ảnh` : ""}</span></span></summary>
+    <summary><span>Số đo & hình ảnh <span class="muted" style="font-weight:400">· ${two ? `${list.length} lần đo · mới nhất ${shortDate(last.date)}` : `Đầu vào ${shortDate(first.date)}`}${nPh ? ` · ${nPh} ảnh<span data-bodysize="${esc(c.id)}"></span>` : ""}</span></span></summary>
     ${table}${photos}
     <div style="margin-top:12px">${entries}</div>
-    <button class="sm" data-act="bodyNew" style="margin-top:10px">+ Thêm lần đo mới</button>
+    <div class="actions" style="justify-content:flex-start;margin-top:10px">
+      <button class="sm" data-act="bodyNew">+ Thêm lần đo mới</button>
+      ${nPh ? `<button class="sm ghost" data-act="bodyZip">⬇ Tải ảnh của khách này</button>` : ""}
+    </div>
   </details>`;
 }
 cv.addEventListener("toggle", e => { if (e.target.classList && e.target.classList.contains("bodybox")) bodyOpen = e.target.open; }, true);
@@ -1532,7 +1611,7 @@ $("b_save").onclick = async () => {
   let failed = 0; const kept = [];
   for (const p of ctx.photos) {
     if (!p.isNew) { kept.push(p.id); continue; }
-    try { await photoPut({ id: p.id, clientId: ctx.c.id, full: p.full, thumb: p.thumb, created: Date.now() }); kept.push(p.id); thumbCache.set(p.id, p.thumb); }
+    try { await storePhoto(p, ctx.c.id); kept.push(p.id); thumbCache.set(p.id, p.thumb); }
     catch (x) { failed++; }
   }
   try { await photoDel(ctx.removed); } catch (x) {}
@@ -1543,6 +1622,7 @@ $("b_save").onclick = async () => {
   bodyOpen = true; save();
   $("b_save").disabled = false; bodyCtx = null; $("bodyDlg").close();
   if (curId === c.id) renderClient();
+  renderStore();
   if (failed) alert(`Không lưu được ${failed} ảnh (bộ nhớ trình duyệt có thể đã đầy). Số đo vẫn được lưu.`);
   else toast(ctx.id ? "Đã cập nhật lần đo." : `Đã lưu số đo${kept.length ? ` và ${kept.length} ảnh` : ""}.`);
 };
@@ -1554,25 +1634,277 @@ $("b_del").onclick = async () => {
   bodyCtx = null; $("bodyDlg").close();
   try { await photoDel((e && e.photos) || []); } catch (x) {}
   if (curId === c.id) renderClient();
+  renderStore();
   toast("Đã xóa lần đo.");
 };
 $("b_cancel").onclick = $("b_x").onclick = () => { bodyCtx = null; $("bodyDlg").close(); };
 $("bodyDlg").addEventListener("close", () => { bodyCtx = null; $("b_save").disabled = false; });
 
+// Xem ảnh: mở bản gốc; chạm ảnh để chuyển "vừa màn hình" ↔ "cỡ thật" (kéo để xem chi tiết)
+let phUrl = null, phFile = null;
 async function openPhoto(id, cap) {
-  $("ph_cap").textContent = cap || "";
-  $("ph_img").src = thumbCache.get(id) || "";
+  const img = $("ph_img");
+  phFile = null; $("ph_share").disabled = true;
+  $("ph_cap").textContent = cap || ""; $("ph_info").textContent = "Đang mở ảnh...";
+  img.classList.remove("zoom"); img.onload = null;
+  img.src = thumbCache.get(id) || "";
   $("photoDlg").showModal();
-  try { const r = await photoGet(id); if (r && r.full) $("ph_img").src = r.full; } catch (x) {}
+  try {
+    const r = await photoGet(id); if (!r) { $("ph_info").textContent = "Không tìm thấy ảnh."; return; }
+    const blob = photoBlob(r);
+    img.onload = () => {
+      img.onload = null;
+      $("ph_info").textContent = `${img.naturalWidth}×${img.naturalHeight}${blob ? ` · ${fmtMB(blob.size)}` : ""} · ${r.orig ? "ảnh gốc" : "ảnh đã thu nhỏ (lưu trước đây)"} · chạm ảnh để xem cỡ thật`;
+    };
+    if (blob) { if (phUrl) URL.revokeObjectURL(phUrl); phUrl = URL.createObjectURL(blob); img.src = phUrl; }
+    else if (r.full) img.src = r.full;
+    else { $("ph_info").textContent = "Không tìm thấy dữ liệu ảnh gốc (chỉ còn ảnh nhỏ). Hãy khôi phục từ file ảnh ZIP nếu có."; return; }
+    // Chuẩn bị sẵn file ảnh gốc để nút Chia sẻ mở ngay (iPhone chỉ cho mở bảng Chia sẻ ngay sau khi bấm)
+    const fb = blob || (r.full ? await (await fetch(r.full)).blob() : null);
+    if (fb) {
+      const c = data.clients.find(x => x.id === curId);
+      phFile = new File([fb], asciiName(`${c ? c.name : "anh"} ${cap || ""}`) + "." + extOf(r.type || fb.type, r.name), { type: fb.type || "image/jpeg" });
+      $("ph_share").disabled = false;
+    }
+  } catch (x) { $("ph_info").textContent = "Không mở được ảnh."; }
+}
+$("ph_share").onclick = () => { if (phFile) shareFiles([phFile], $("ph_cap").textContent); };
+
+// ---------- Lưu ảnh vào thư viện Ảnh / gửi Zalo qua bảng Chia sẻ của điện thoại ----------
+// Trên iPhone: bảng Chia sẻ có "Lưu hình ảnh" (vào app Ảnh) và Zalo. Máy không có bảng Chia sẻ → tải file về.
+async function shareFiles(files, title) {
+  if (navigator.canShare && navigator.share && navigator.canShare({ files })) {
+    try { await navigator.share({ files, title }); return "shared"; }
+    catch (err) {
+      if (err && err.name === "AbortError") return "cancel";
+      // Chuẩn bị ảnh lâu quá nên iPhone không cho mở bảng Chia sẻ → bấm thêm 1 lần nữa
+      if (err && err.name === "NotAllowedError") { toast(`Đã chuẩn bị ${files.length} ảnh.`, () => shareFiles(files, title), "Chia sẻ"); return "retry"; }
+    }
+  }
+  files.forEach((f, k) => setTimeout(() => download(f, f.name), k * 400));
+  toast(files.length > 1 ? `Đang tải ${files.length} ảnh về máy...` : "Đang tải ảnh về máy...");
+  return "download";
+}
+async function shareEntry(c, entryId) {
+  const list = bodyList(c), i = list.findIndex(e => e.id === entryId), e = list[i]; if (!e) return;
+  const lab = asciiName(bodyLabel(i)).replace(/-/g, " "), files = [];
+  for (let j = 0; j < (e.photos || []).length; j++) {
+    try {
+      const r = await photoGet(e.photos[j]); if (!r) continue;
+      const b = photoBlob(r) || (r.full ? await (await fetch(r.full)).blob() : null); if (!b) continue;
+      files.push(new File([b], `${asciiName(c.name)} ${e.date} ${lab} ${j + 1}.${extOf(r.type || b.type, r.name)}`, { type: b.type || "image/jpeg" }));
+    } catch (x) {}
+  }
+  if (!files.length) { toast("Lần đo này chưa có ảnh."); return; }
+  return shareFiles(files, `${c.name} · ${bodyLabel(i)} · ${fmtDate(e.date)}`);
 }
 $("ph_close").onclick = () => $("photoDlg").close();
-$("ph_img").onclick = () => $("photoDlg").close();
+$("ph_img").onclick = () => $("ph_img").classList.toggle("zoom");
+$("photoDlg").addEventListener("close", () => { $("ph_img").removeAttribute("src"); if (phUrl) { URL.revokeObjectURL(phUrl); phUrl = null; } });
+
+// ---------- Sao lưu ảnh dạng ZIP ----------
+// App tự đóng gói ZIP (kiểu "store": không nén lại, ảnh giữ nguyên bản gốc). Trong ZIP có file "_so-tap-pt.json"
+// ghi ảnh nào của khách nào, lần đo nào để khôi phục đúng chỗ. Đọc được cả ZIP đã giải nén rồi nén lại trên máy tính.
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+async function makeZip(files, onProgress) { // files: [{ name, blob }]
+  const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+  const now = new Date(), dtime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+  const ddate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i], name = enc.encode(f.name), crc = crc32(new Uint8Array(await f.blob.arrayBuffer())), size = f.blob.size;
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+    lh.setUint16(10, dtime, true); lh.setUint16(12, ddate, true); lh.setUint32(14, crc, true); lh.setUint32(18, size, true); lh.setUint32(22, size, true);
+    lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
+    parts.push(lh.buffer, name, f.blob);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
+    ch.setUint16(12, dtime, true); ch.setUint16(14, ddate, true); ch.setUint32(16, crc, true); ch.setUint32(20, size, true); ch.setUint32(24, size, true);
+    ch.setUint16(28, name.length, true); ch.setUint32(42, off, true);
+    central.push(ch.buffer, name);
+    off += 30 + name.length + size;
+    if (onProgress) onProgress(i + 1, files.length);
+  }
+  const cdSize = central.reduce((n, p) => n + p.byteLength, 0);
+  if (off + cdSize > 0xFFFFFFFF || files.length > 65535) throw new Error("quá lớn (trên 4 GB) — hãy tải ảnh theo từng khách");
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, cdSize, true); end.setUint32(16, off, true);
+  return new Blob([...parts, ...central, end.buffer], { type: "application/zip" });
+}
+async function readZip(file) {
+  const tailLen = Math.min(file.size, 65557), tail = new DataView(await file.slice(file.size - tailLen).arrayBuffer());
+  let p = -1; for (let i = tailLen - 22; i >= 0; i--) if (tail.getUint32(i, true) === 0x06054b50) { p = i; break; }
+  if (p < 0) throw new Error("không phải file ZIP");
+  const count = tail.getUint16(p + 10, true), cdSize = tail.getUint32(p + 12, true), cdOff = tail.getUint32(p + 16, true);
+  const cdBuf = await file.slice(cdOff, cdOff + cdSize).arrayBuffer(), cd = new DataView(cdBuf), dec = new TextDecoder(), entries = new Map();
+  for (let i = 0, q = 0; i < count; i++) {
+    if (cd.getUint32(q, true) !== 0x02014b50) throw new Error("ZIP bị lỗi");
+    const nlen = cd.getUint16(q + 28, true);
+    entries.set(dec.decode(new Uint8Array(cdBuf, q + 46, nlen)).replace(/\\/g, "/"), { method: cd.getUint16(q + 10, true), csize: cd.getUint32(q + 20, true), loff: cd.getUint32(q + 42, true) });
+    q += 46 + nlen + cd.getUint16(q + 30, true) + cd.getUint16(q + 32, true);
+  }
+  const get = async (name, type) => {
+    const en = entries.get(name); if (!en) return null;
+    const lh = new DataView(await file.slice(en.loff, en.loff + 30).arrayBuffer());
+    const start = en.loff + 30 + lh.getUint16(26, true) + lh.getUint16(28, true), raw = file.slice(start, start + en.csize);
+    if (en.method === 0) return new Blob([raw], { type: type || "" });
+    if (en.method === 8 && typeof DecompressionStream === "function")
+      return new Blob([await new Response(raw.stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer()], { type: type || "" });
+    throw new Error("không đọc được kiểu nén " + en.method);
+  };
+  return { names: [...entries.keys()], get };
+}
+const asciiName = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "khach";
+const extOf = (type, name) => { const m = /\.([a-z0-9]{2,5})$/i.exec(name || ""); return m ? m[1].toLowerCase() : ({ "image/png": "png", "image/heic": "heic", "image/heif": "heif", "image/webp": "webp" }[type] || "jpg"); };
+
+// Tạo ZIP ảnh gốc: tất cả khách, hoặc chỉ 1 khách (onlyClientId)
+async function exportPhotosZip(onlyClientId) {
+  let recs; try { recs = await photoAll(); } catch (e) { alert("Không đọc được kho ảnh."); return; }
+  const byId = new Map(recs.map(r => [r.id, r])), used = new Set(), names = new Set(), files = [], items = [];
+  const add = async (r, folder, base, meta) => {
+    let blob = photoBlob(r);
+    if (!blob && r.full) blob = await (await fetch(r.full)).blob();
+    if (!blob) return;
+    const ext = extOf(r.type || blob.type, r.name);
+    let n = `${folder}/${base}.${ext}`, k = 2;
+    while (names.has(n)) n = `${folder}/${base} (${k++}).${ext}`;
+    names.add(n); used.add(r.id); files.push({ name: n, blob });
+    items.push({ file: n, id: r.id, clientId: r.clientId, thumb: r.thumb, type: r.type || blob.type, name: r.name || "", size: blob.size, w: r.w, h: r.h, orig: !!r.orig, created: r.created, ...meta });
+  };
+  for (const c of data.clients) {
+    if (onlyClientId && c.id !== onlyClientId) continue;
+    const list = bodyList(c);
+    for (let i = 0; i < list.length; i++) {
+      const e = list[i], ids = e.photos || [], lab = asciiName(bodyLabel(i)).replace(/-/g, " ");
+      for (let j = 0; j < ids.length; j++) {
+        const r = byId.get(ids[j]);
+        if (r) await add(r, asciiName(c.name), `${e.date} ${lab} ${j + 1}`, { clientName: c.name, entryId: e.id, entryDate: e.date, label: bodyLabel(i) });
+      }
+    }
+  }
+  if (!onlyClientId) for (const r of recs) if (!used.has(r.id)) await add(r, "_anh-khac", r.id, {});
+  if (!files.length) { toast("Chưa có ảnh nào để sao lưu."); return; }
+  files.push({ name: "_so-tap-pt.json", blob: new Blob([JSON.stringify({ app: "so-tap-pt", kind: "photos", version: 1, created: new Date().toISOString(), photos: items })], { type: "application/json" }) });
+  let zip;
+  try { zip = await makeZip(files, (i, n) => { if (i % 5 === 0 || i === n) toast(`Đang tạo file ZIP... ${Math.min(i, n - 1)}/${n - 1} ảnh`); }); }
+  catch (e) { alert("Không tạo được file ZIP: " + e.message); return; }
+  const c = onlyClientId && data.clients.find(x => x.id === onlyClientId);
+  download(zip, c ? `anh-${asciiName(c.name)}-${today()}.zip` : `so-pt-anh-${today()}.zip`);
+  if (!onlyClientId) { setMeta("lastPhotos", Date.now()); renderStore(); }
+  toast(`Đã tạo file ZIP: ${items.length} ảnh, ${(zip.size / 1048576).toFixed(1).replace(".", ",")} MB. Nên cất vào Tệp / iCloud Drive / Google Drive.`);
+}
+
+// Khôi phục ảnh từ ZIP: giữ ảnh đang có, gắn ảnh lại đúng khách + đúng lần đo
+async function restoreZip(file) {
+  let z, man, prefix = "";
+  try {
+    z = await readZip(file);
+    // Nếu anh giải nén rồi nén lại cả thư mục, các file sẽ nằm trong 1 thư mục con → tìm danh mục theo đuôi tên
+    const mname = z.names.find(n => n === "_so-tap-pt.json" || n.endsWith("/_so-tap-pt.json")); if (!mname) throw new Error();
+    prefix = mname.slice(0, mname.length - "_so-tap-pt.json".length);
+    const mb = await z.get(mname); if (!mb) throw new Error();
+    man = JSON.parse(await mb.text()); if (!man || !Array.isArray(man.photos)) throw new Error();
+  } catch (e) { alert("File ZIP này không phải file sao lưu ảnh của app (thiếu file _so-tap-pt.json)."); return; }
+  if (!confirm(`Khôi phục ${man.photos.length} ảnh từ file ZIP? Ảnh đang có trong app vẫn được giữ.`)) return;
+  let ok = 0, noClient = 0, bad = 0;
+  for (let i = 0; i < man.photos.length; i++) {
+    const p = man.photos[i];
+    if (i % 5 === 0) toast(`Đang khôi phục ảnh... ${i + 1}/${man.photos.length}`);
+    try {
+      const blob = await z.get(prefix + p.file, p.type); if (!blob) { bad++; continue; }
+      const base = { id: p.id, clientId: p.clientId, thumb: p.thumb, type: p.type || blob.type, name: p.name || "", size: blob.size, w: p.w, h: p.h, orig: !!p.orig, created: p.created || Date.now() };
+      try { await photoPut({ ...base, blob }); } catch (x) { await photoPut({ ...base, buf: await blob.arrayBuffer() }); }
+      ok++;
+      const c = data.clients.find(x => x.id === p.clientId);
+      if (!c) { noClient++; continue; }
+      if (p.entryId) {
+        c.body = c.body || [];
+        let e = c.body.find(x => x.id === p.entryId);
+        if (!e) { e = { id: p.entryId, date: p.entryDate || today(), m: {}, note: "", photos: [] }; c.body.push(e); }
+        e.photos = e.photos || [];
+        if (!e.photos.includes(p.id)) e.photos.push(p.id);
+      }
+    } catch (x) { bad++; }
+  }
+  save(); thumbCache.clear(); sizeCache.clear(); render(); if (curId) renderClient(); renderStore();
+  alert(`Đã khôi phục ${ok} ảnh.`
+    + (noClient ? `\n${noClient} ảnh thuộc khách chưa có trong app — hãy khôi phục file dữ liệu (.json) trước, rồi khôi phục lại file ảnh này.` : "")
+    + (bad ? `\n${bad} ảnh không đọc được.` : ""));
+}
+
+// ---------- Bộ nhớ & sao lưu ----------
+// Mốc sao lưu lưu riêng trên từng máy (không nằm trong file dữ liệu). Nhắc khi quá REMIND_DAYS ngày.
+const META_KEY = "pt-app-meta", REMIND_DAYS = 30;
+function getMeta() {
+  let m = {}; try { m = JSON.parse(localStorage.getItem(META_KEY)) || {}; } catch (e) {}
+  if (!m.firstSeen) { m.firstSeen = Date.now(); try { localStorage.setItem(META_KEY, JSON.stringify(m)); } catch (e) {} }
+  return m;
+}
+function setMeta(k, v) { const m = getMeta(); m[k] = v; try { localStorage.setItem(META_KEY, JSON.stringify(m)); } catch (e) {} }
+const daysSince = ts => ts ? Math.floor((Date.now() - ts) / 86400000) : null;
+const fmtMB = n => n >= 1073741824 ? (n / 1073741824).toFixed(1).replace(".", ",") + " GB"
+  : n >= 1048576 ? (n / 1048576).toFixed(n < 10485760 ? 1 : 0).replace(".", ",") + " MB"
+  : Math.max(n ? 1 : 0, Math.round(n / 1024)) + " KB";
+const recSize = r => r.blob ? r.blob.size : r.buf ? r.buf.byteLength : Math.round(String(r.full || "").length * 0.75);
+const sizeCache = new Map();
+let photoStats = { n: 0, bytes: 0 };
+
+function backupDue() {
+  const m = getMeta(), out = [];
+  if (data.clients.length && daysSince(m.lastData || m.firstSeen) >= REMIND_DAYS)
+    out.push(m.lastData ? `Đã ${daysSince(m.lastData)} ngày chưa sao lưu dữ liệu` : "Chưa sao lưu dữ liệu lần nào");
+  if (photoStats.n && daysSince(m.lastPhotos || m.firstSeen) >= REMIND_DAYS)
+    out.push(m.lastPhotos ? `Đã ${daysSince(m.lastPhotos)} ngày chưa sao lưu ảnh` : "Chưa sao lưu ảnh lần nào");
+  return out;
+}
+function renderBackupNote() {
+  const due = backupDue();
+  $("backupNote").innerHTML = due.length && !$("search").value.trim()
+    ? `<div class="notice"><span>⚠ ${esc(due.join(" · "))}.</span><button class="sm" id="btnGoBackup">Sao lưu</button></div>` : "";
+}
+$("backupNote").onclick = e => { if (e.target.closest("#btnGoBackup")) $("storeCard").scrollIntoView({ behavior: "smooth", block: "start" }); };
+
+let storeBusy = false;
+async function renderStore() {
+  if (storeBusy) return; storeBusy = true;
+  try {
+    try { const all = await photoAll(); photoStats = { n: all.length, bytes: all.reduce((s, r) => { const z = recSize(r); sizeCache.set(r.id, z); return s + z; }, 0) }; } catch (e) {}
+    const m = getMeta(); let est = null, pers = null;
+    try { if (navigator.storage && navigator.storage.estimate) est = await navigator.storage.estimate(); } catch (e) {}
+    try { if (navigator.storage && navigator.storage.persisted) pers = await navigator.storage.persisted(); } catch (e) {}
+    const rows = [];
+    if (est && est.quota) {
+      const pct = Math.min(100, est.usage / est.quota * 100);
+      rows.push(`<div class="sline"><span>Dung lượng app đang dùng</span><span class="v">${fmtMB(est.usage)} / tối đa ~${fmtMB(est.quota)}</span></div>
+        <div class="meter"><i style="width:${Math.max(1, pct).toFixed(1)}%"></i></div>`);
+      if (pct >= 80) rows.push(`<div class="sline warn">⚠ Bộ nhớ sắp đầy (${pct.toFixed(0)}%). Hãy sao lưu ảnh (ZIP) rồi xóa bớt ảnh cũ.</div>`);
+    } else rows.push(`<div class="sline"><span>Dung lượng</span><span class="v">Trình duyệt này không cho xem</span></div>`);
+    rows.push(`<div class="sline"><span>Ảnh số đo</span><span class="v">${photoStats.n ? `${photoStats.n} ảnh · ${fmtMB(photoStats.bytes)}` : "Chưa có ảnh"}</span></div>`);
+    rows.push(`<div class="sline"><span>Bộ nhớ bền vững (máy không tự xóa)</span><span class="v ${pers ? "ok" : "warn"}">${pers === null ? "Không rõ" : pers ? "Đã bật ✓" : `Chưa bật <button class="sm ghost" id="btnPersist">Bật</button>`}</span></div>`);
+    const line = (label, ts) => { const d = daysSince(ts), bad = d === null || d >= REMIND_DAYS;
+      return `<div class="sline"><span>${label}</span><span class="v ${bad ? "warn" : "ok"}">${ts ? `${d === 0 ? "Hôm nay" : d + " ngày trước"} (${fmtDate(ymd(new Date(ts)))})` : "Chưa bao giờ"}</span></div>`; };
+    rows.push(line("Sao lưu dữ liệu lần cuối", m.lastData));
+    if (photoStats.n) rows.push(line("Sao lưu ảnh lần cuối", m.lastPhotos));
+    rows.push(`<div class="muted" style="margin:6px 0 0">App nhắc sao lưu sau ${REMIND_DAYS} ngày. Dữ liệu và ảnh nằm trong bộ nhớ của máy này (vùng riêng của app), không ở trên mạng.</div>`);
+    $("storeInfo").innerHTML = rows.join("");
+  } finally { storeBusy = false; }
+  renderBackupNote();
+}
+$("storeInfo").onclick = async e => {
+  if (!e.target.closest("#btnPersist")) return;
+  let ok = false; try { ok = await navigator.storage.persist(); } catch (x) {}
+  toast(ok ? "Đã bật bộ nhớ bền vững." : "Máy chưa cho bật. Hãy mở app bằng biểu tượng trên màn hình chính và sao lưu đều đặn.");
+  renderStore();
+};
 
 // ---------- khởi động ----------
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 updateTodayLabel();
 render();
+renderStore();
 renderEx();
 </script>
 </body>
