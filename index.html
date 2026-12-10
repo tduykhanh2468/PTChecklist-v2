@@ -235,6 +235,23 @@
   .toast { position:fixed; left:16px; right:16px; bottom:calc(84px + env(safe-area-inset-bottom,0px)); max-width:528px; margin:0 auto; z-index:30; background:var(--text); color:var(--bg); border-radius:12px; padding:8px 8px 8px 16px; display:flex; align-items:center; justify-content:space-between; gap:12px; box-shadow:0 6px 20px rgba(0,0,0,.25); font-size:14px; min-height:48px; }
   .toast[hidden] { display:none; }
   .toast button { background:none; color:inherit; text-decoration:underline; font-weight:700; padding:8px 10px; flex-shrink:0; }
+
+  /* Nâng cấp: Tên thường gọi, Chăm sóc nhanh FB/Zalo, Thực đơn 5 mục tiêu & Đồng bộ Sheets */
+  .nick { display:inline-block; font-size:12px; font-weight:600; background:var(--warn-soft); color:var(--warn); padding:2px 8px; border-radius:99px; vertical-align:middle; margin-left:6px; }
+  .carebar { display:flex; gap:6px; flex-wrap:wrap; margin:0 0 12px; }
+  .carebar .sm, .carebar a.btnlink { display:inline-flex; align-items:center; gap:5px; }
+  a.btnlink.fb { background:var(--accent-soft); color:var(--brand); border-color:transparent; }
+  a.btnlink.zalo { background:var(--ok-soft); color:var(--ok); border-color:transparent; }
+  .nutri-head { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+  .nutri-goal { height:38px; font-size:14px; font-weight:600; background:var(--warn-soft); color:var(--warn); border-color:transparent; }
+  .ngrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
+  .nitem { background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:8px 10px; }
+  .nitem.wide { grid-column:1 / -1; }
+  .nitem .nlbl { font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.03em; }
+  .nitem .nval { font-weight:700; font-size:16px; color:var(--ok); margin-top:2px; font-variant-numeric:tabular-nums; }
+  .nitem .nsub { font-size:12.5px; color:var(--muted); margin-top:1px; }
+  .pkgchips { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
+  .gift-pill { display:inline-block; font-size:11.5px; font-weight:700; background:var(--brand); color:var(--accent-ink); padding:2px 8px; border-radius:99px; margin-right:4px; }
 </style>
 </head>
 <body>
@@ -251,7 +268,7 @@
 <main>
   <div class="view on" id="view-clients">
     <div id="backupNote"></div>
-    <div class="toolbar"><input id="search" type="search" placeholder="Tìm theo tên hoặc số điện thoại..."></div>
+    <div class="toolbar"><input id="search" type="search" placeholder="Tìm theo họ tên, tên thường gọi hoặc SĐT..."></div>
     <div id="todayBox"></div>
     <div id="list"></div>
   </div>
@@ -269,6 +286,13 @@
   <div class="card static" id="storeCard">
     <div class="name">Bộ nhớ & sao lưu</div>
     <div id="storeInfo"><div class="muted">Đang đọc dung lượng...</div></div>
+    <div class="grp">Đồng bộ 2 chiều Google Sheets (Quản Lý Khách Hàng PT)</div>
+    <div id="syncStatus" class="muted" style="margin:0 0 8px">Chưa gắn link cầu nối Google Sheets.</div>
+    <div class="btns">
+      <button class="sm" id="btnSyncPull">⬇ Tải từ Sheets về App</button>
+      <button class="ghost sm" id="btnSyncPush">⬆ Đẩy từ App lên Sheets</button>
+      <button class="ghost sm" id="btnSyncCfg">⚙️ Cài đặt cầu nối</button>
+    </div>
     <div class="grp">Sao lưu · nên cất vào Tệp → iCloud Drive</div>
     <div class="btns">
       <button class="ghost sm" id="btnExport">⬇ Sao lưu dữ liệu</button>
@@ -279,9 +303,9 @@
       <button class="ghost sm" id="btnImport">⬆ Khôi phục từ file (.json dữ liệu / .zip ảnh)</button>
       <input type="file" id="fileImport" accept=".json,.zip,application/json,application/zip" hidden>
     </div>
-    <div class="grp">Nhập từ Excel / Google Sheets</div>
+    <div class="grp">Nhập nhanh từ Excel / Google Sheets</div>
     <div class="btns">
-      <button class="ghost sm" id="btnImpSheet">📥 Nhập khách (Google Sheets)</button>
+      <button class="ghost sm" id="btnImpSheet">📥 Nhập khách (dán bảng Sheets)</button>
       <button class="ghost sm" id="btnImpEx">📥 Nhập bài tập (Excel)</button>
     </div>
     <div class="grp">Thư viện bài tập</div>
@@ -300,24 +324,36 @@
   <form id="form" method="dialog">
     <h2 id="dlgTitle">Khách mới</h2>
     <h3>Thông tin khách</h3>
-    <label>Họ tên *</label>
-    <input id="f_name" required>
     <div class="grid2">
-      <div><label>Số điện thoại</label><input id="f_phone" type="tel" inputmode="tel"></div>
-      <div><label>Ngày sinh (để nhắc 🎂)</label><input id="f_dob" type="date"></div>
+      <div><label>Họ tên *</label><input id="f_name" required placeholder="VD: Nguyễn Thị Kim Ngân"></div>
+      <div><label>Tên thường gọi</label><input id="f_nick" placeholder="VD: Em Yêu, Minh bé..."></div>
     </div>
-    <label>Mục tiêu tập luyện</label>
-    <input id="f_goal" placeholder="VD: giảm mỡ, tăng cơ, phục hồi lưng...">
+    <div class="grid2">
+      <div><label>Số điện thoại (Zalo)</label><input id="f_phone" type="tel" inputmode="tel"></div>
+      <div><label>Ngày sinh (nhắc quà sớm 3 ngày 🎁)</label><input id="f_dob" type="date"></div>
+    </div>
+    <div class="grid2">
+      <div><label>Chiều cao (cm)</label><input id="f_height" type="number" min="0" step="0.5" inputmode="decimal" placeholder="VD: 160"></div>
+      <div><label>Link Facebook</label><input id="f_fb" type="url" placeholder="https://www.facebook.com/..."></div>
+    </div>
+    <label>Mục tiêu tập luyện (tự tính thực đơn)</label>
+    <select id="f_goalSelect"></select>
+    <input id="f_goal" style="margin-top:6px" placeholder="Hoặc ghi chú mục tiêu riêng...">
     <label>Sức khỏe / chấn thương / lưu ý</label>
     <textarea id="f_health"></textarea>
-    <h3>Gói tập</h3>
+    <h3>Gói tập PT</h3>
+    <div class="pkgchips">
+      <button type="button" class="chip" data-pkg="50">⚡ Gói 50 buổi (4 tháng)</button>
+      <button type="button" class="chip" data-pkg="100">⚡ Gói 100 buổi (8 tháng)</button>
+      <button type="button" class="chip" data-pkg="24">Gói 24 buổi (3 tháng)</button>
+    </div>
     <label>Tên gói</label>
-    <input id="f_pkgName" placeholder="VD: Gói 24 buổi / 3 tháng">
+    <input id="f_pkgName" placeholder="VD: Gói 50 buổi / Gói 100 buổi">
     <div class="grid2">
       <div><label>Tổng số buổi</label><input id="f_pkgTotal" type="number" min="0" inputmode="numeric"></div>
       <div><label>Giá (VNĐ)</label><input id="f_pkgPrice" type="number" min="0" inputmode="numeric"></div>
       <div><label>Ngày bắt đầu</label><input id="f_pkgStart" type="date"></div>
-      <div><label>Ngày hết hạn</label><input id="f_pkgEnd" type="date"></div>
+      <div><label>Ngày hết hạn (tự tính 4 / 8 tháng)</label><input id="f_pkgEnd" type="date"></div>
     </div>
     <label>Ghi chú gói (đã thanh toán chưa, ưu đãi...)</label>
     <textarea id="f_pkgNote"></textarea>
@@ -429,7 +465,7 @@
 <!-- Nhập từ Google Sheets -->
 <dialog id="impDlg">
   <h2>Nhập khách từ Google Sheets</h2>
-  <div class="muted">Cách 1: mở Sheets, bôi đen vùng gồm cả hàng tiêu đề, bấm Ctrl+C rồi dán vào ô dưới.<br>Cách 2: Tệp → Tải xuống → Giá trị phân tách bằng dấu phẩy (.csv), rồi chọn file.</div>
+  <div class="muted">Cách 1: mở Sheets (tab <b>Danh sách tổng</b>), bôi đen vùng gồm cả hàng tiêu đề, bấm Ctrl+C rồi dán vào ô dưới.<br>Cách 2: Tệp → Tải xuống → Giá trị phân tách bằng dấu phẩy (.csv), rồi chọn file.</div>
   <textarea id="imp_text" style="min-height:110px;margin-top:8px" placeholder="Dán dữ liệu vào đây..."></textarea>
   <div style="margin-top:8px"><input type="file" id="imp_file" accept=".csv,.tsv,.txt"></div>
   <div class="actions" style="justify-content:flex-start"><button type="button" id="imp_parse">Đọc dữ liệu</button></div>
@@ -437,6 +473,30 @@
   <div class="actions">
     <button type="button" class="ghost" id="imp_cancel">Đóng</button>
     <button type="button" id="imp_go" style="display:none">Nhập vào app</button>
+  </div>
+</dialog>
+
+<!-- Đồng bộ 2 chiều Google Sheets qua Google Apps Script -->
+<dialog id="syncDlg">
+  <h2>Đồng bộ Google Sheets 2 chiều</h2>
+  <div class="muted">Kết nối trực tiếp với file <b>Quản Lý Khách Hàng PT</b> để đồng bộ khách hàng, số đo Kong Gym, gói tập và số buổi đã điểm danh giữa iPhone ↔ Laptop ↔ Google Sheets.</div>
+  <label>Link Web App (Apps Script URL)</label>
+  <input id="sy_url" type="url" placeholder="https://script.google.com/macros/s/.../exec">
+  <label style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:14px;color:var(--text);margin-top:12px">
+    <input type="checkbox" id="sy_auto"> Tự động đẩy ngầm lên Google Sheets khi Điểm danh hoặc Lưu số đo
+  </label>
+  <details style="margin-top:12px">
+    <summary>Hướng dẫn lấy link cầu nối (1 lần duy nhất · 1 phút)</summary>
+    <div class="muted" style="margin-top:6px;line-height:1.5">
+      1. Mở file Google Sheets <b>Quản Lý Khách Hàng PT</b> trên máy tính.<br>
+      2. Chọn menu <b>Tiện ích mở rộng → Apps Script</b>.<br>
+      3. Xóa mã mặc định, dán toàn bộ nội dung file <code>google-sheets-sync.gs</code> trong kho GitHub vào rồi bấm <b>Lưu</b>.<br>
+      4. Bấm <b>Triển khai → Tùy chọn triển khai mới → Ứng dụng web</b> (Thực thi dưới dạng: <i>Tôi</i>; Ai có quyền truy cập: <i>Bất kỳ ai</i>) → bấm <b>Triển khai</b> và chép URL dán vào ô trên.
+    </div>
+  </details>
+  <div class="actions">
+    <button type="button" class="ghost" id="sy_cancel">Đóng</button>
+    <button type="button" id="sy_save">Lưu cài đặt</button>
   </div>
 </dialog>
 
@@ -549,23 +609,159 @@ function setTab(t) {
 document.querySelector("nav").onclick = e => { const b = e.target.closest("button"); if (b) { setTab(b.dataset.tab); render(); renderEx(); } };
 $("btnAdd").onclick = () => tab === "clients" ? openForm() : openEx();
 
+// ---------- thực đơn 5 mục tiêu & chăm sóc nhanh ----------
+const GOALS = [
+  { name: "Giảm mỡ tối đa cắt calo nhiều", carbK: 3, proK: 7.5, veg: 600, nut: 15, tip: "Cắt cơm tối; ăn 15g lạc/hạnh nhân; tăng rau luộc giữ no lâu" },
+  { name: "Giảm mỡ tương đối", carbK: 5, proK: 7, veg: 500, nut: 20, tip: "Ăn cơm sáng + trưa/trước tập; 20g lạc rang/hạt điều không muối" },
+  { name: "Giữ cân", carbK: 7, proK: 6.5, veg: 500, nut: 25, tip: "Chia đều 3 bữa chính cân bằng; 25g hạnh nhân/óc chó/lạc" },
+  { name: "Tăng cơ tương đối", carbK: 9, proK: 8, veg: 500, nut: 30, tip: "Ưu tiên thêm cơm trước & sau buổi tập; 30g hạt hỗn hợp" },
+  { name: "Ưu tiên tăng cân", carbK: 11.5, proK: 8.5, veg: 450, nut: 40, tip: "Chia 3 bữa chính + 1 bữa phụ; 40g lạc/hạt điều/bơ đậu phộng" }
+];
+$("f_goalSelect").innerHTML = `<option value="">— Chọn 1 trong 5 mục tiêu chuẩn —</option>` + GOALS.map(g => `<option value="${esc(g.name)}">${esc(g.name)}</option>`).join("");
+$("f_goalSelect").onchange = () => { if ($("f_goalSelect").value) $("f_goal").value = $("f_goalSelect").value; };
+
+function canonGoal(s) {
+  const f = fold(s).trim(); if (!f) return null;
+  return GOALS.find(g => fold(g.name) === f) || GOALS.find(g => f.includes(fold(g.name))) || null;
+}
+function addMonthsYmd(startStr, months) {
+  if (!startStr || !/^\d{4}-\d{2}-\d{2}$/.test(startStr)) return "";
+  const [y, m, d] = startStr.split("-").map(Number);
+  const targetM = m - 1 + months;
+  const ny = y + Math.floor(targetM / 12), nm = ((targetM % 12) + 12) % 12;
+  const maxD = new Date(ny, nm + 1, 0).getDate();
+  return ymd(new Date(ny, nm, Math.min(d, maxD)));
+}
+function autoPkgMonths(nameStr, totalVal) {
+  const s = String(nameStr || "");
+  if (/\b100\b/.test(s) || Number(totalVal) === 100) return 8;
+  if (/\b50\b/.test(s) || Number(totalVal) === 50) return 4;
+  if (/\b24\b/.test(s) || Number(totalVal) === 24) return 3;
+  return 0;
+}
+document.querySelector(".pkgchips").onclick = e => {
+  const b = e.target.closest("[data-pkg]"); if (!b) return;
+  const n = +b.dataset.pkg, months = n === 100 ? 8 : n === 50 ? 4 : 3;
+  $("f_pkgName").value = `Gói ${n} buổi`;
+  $("f_pkgTotal").value = n;
+  if (!$("f_pkgStart").value) $("f_pkgStart").value = today();
+  $("f_pkgEnd").value = addMonthsYmd($("f_pkgStart").value, months);
+};
+$("f_pkgStart").onchange = () => {
+  const m = autoPkgMonths($("f_pkgName").value, $("f_pkgTotal").value);
+  if (m && $("f_pkgStart").value) $("f_pkgEnd").value = addMonthsYmd($("f_pkgStart").value, m);
+};
+
+function fbMsgUrl(fb) {
+  const s = String(fb || "").trim(); if (!s) return "";
+  if (/m\.me\/|facebook\.com\/messages\//i.test(s)) return /^https?:\/\//i.test(s) ? s : "https://" + s;
+  const idM = /[?&]id=(\d+)/.exec(s);
+  if (idM) return "https://www.facebook.com/messages/t/" + idM[1];
+  const uM = /(?:facebook\.com|fb\.com)\/([A-Za-z0-9._-]+)\/?/i.exec(s);
+  if (uM && !["profile.php", "people", "pages", "groups", "share"].includes(uM[1].toLowerCase())) return "https://m.me/" + uM[1];
+  return /^https?:\/\//i.test(s) ? s : "https://m.me/" + s;
+}
+function clientZaloUrl(c) {
+  if (c.zalo && /^https?:\/\//i.test(c.zalo)) return c.zalo;
+  return zaloUrl(c.zalo || c.phone);
+}
+function chatGreetName(c) {
+  const raw = String(c.name || "").trim();
+  if (/^(chị|anh|cô|chú|bác|em|cháu)\s+/i.test(raw)) return raw;
+  const parts = raw.split(/\s+/);
+  return parts.length >= 2 ? parts.slice(-2).join(" ") : (parts[0] || "bạn");
+}
+function latestWeight(c) {
+  const list = bodyList(c);
+  for (let i = list.length - 1; i >= 0; i--) {
+    const w = num(list[i].m && list[i].m.can);
+    if (w !== null && w > 0) return w;
+  }
+  return null;
+}
+function calcMeal(w, goalObj) {
+  if (!goalObj) return null;
+  const hasW = w !== null && w > 0;
+  const carb = hasW ? Math.round(w * goalObj.carbK / 50) * 50 : null;
+  const bowls = carb !== null ? fmtNum(Math.round(carb / 150 * 10) / 10) : null;
+  const pro = hasW ? Math.round(w * goalObj.proK / 50) * 50 : null;
+  const perMeal = pro !== null ? Math.round(pro / 3) : null;
+  const water = hasW ? String(Math.round(w * 0.04 * 100) / 100).replace(".", ",") : null;
+  const bottles = hasW ? fmtNum(Math.round((w * 0.04 / 0.5) * 10) / 10) : null;
+  return { hasW, w, carb, bowls, pro, perMeal, veg: goalObj.veg, dishes: fmtNum(Math.round(goalObj.veg / 250 * 10) / 10), water, bottles, nut: goalObj.nut, tip: goalObj.tip, goalName: goalObj.name };
+}
+function nutriHtml(c) {
+  const gObj = canonGoal(c.goal) || GOALS[1];
+  const w = latestWeight(c), m = calcMeal(w, gObj);
+  const opts = GOALS.map(g => `<option value="${esc(g.name)}" ${g.name === gObj.name ? "selected" : ""}>${esc(g.name)}</option>`).join("");
+  return `<div class="card static">
+    <div class="nutri-head">
+      <label style="margin:0">Chế độ dinh dưỡng hằng ngày ${m.hasW ? `· ${fmtNum(w)} kg` : ""}</label>
+      ${m.hasW ? `<button type="button" class="sm ghost" data-act="copyMeal">📋 Chép thực đơn</button>` : `<button type="button" class="sm ghost" data-act="bodyNew">+ Nhập cân nặng</button>`}
+    </div>
+    <select class="nutri-goal" data-f="cgoal" aria-label="Mục tiêu dinh dưỡng">${opts}</select>
+    ${m.hasW ? `<div class="ngrid">
+      <div class="nitem"><div class="nlbl">🍚 Tinh bột (cơm chín)</div><div class="nval">${m.carb}g / ngày</div><div class="nsub">≈ ${m.bowls} bát cơm vừa</div></div>
+      <div class="nitem"><div class="nlbl">🥩 Đạm (thịt/cá sống)</div><div class="nval">${m.pro}g / ngày</div><div class="nsub">Chia 2–3 bữa (~${m.perMeal}g/bữa)</div></div>
+      <div class="nitem"><div class="nlbl">🥬 Rau xanh (rau chín)</div><div class="nval">${m.veg}g / ngày</div><div class="nsub">≈ ${m.dishes} đĩa rau luộc/hấp</div></div>
+      <div class="nitem"><div class="nlbl">💧 Nước uống (× 0,04)</div><div class="nval">${m.water} lít / ngày</div><div class="nsub">≈ ${m.bottles} chai 500ml</div></div>
+      <div class="nitem wide"><div class="nlbl">🥜 Chất béo tốt từ hạt · Gợi ý</div><div class="nval">${m.nut}g hạt (lạc / hạnh nhân / hạt điều)</div><div class="nsub">${esc(m.tip)}</div></div>
+    </div>` : `<div class="muted" style="margin-top:8px">Chưa có số cân nặng để tự tính gam cơm, thịt và nước uống. Hãy bấm <b>+ Nhập cân nặng</b> ở mục Số đo.</div>`}
+  </div>`;
+}
+async function copyTextAction(text, okMsg) {
+  try { await navigator.clipboard.writeText(text); toast(okMsg); }
+  catch (e) { window.prompt("Chép nội dung dưới đây:", text); }
+}
+function copyMealPlan(c) {
+  const gObj = canonGoal(c.goal) || GOALS[1], m = calcMeal(latestWeight(c), gObj);
+  if (!m || !m.hasW) { toast("Hãy nhập cân nặng của khách trước."); return; }
+  const n = chatGreetName(c);
+  const txt = `📋 THỰC ĐƠN HẰNG NGÀY CỦA ${n.toUpperCase()} (${fmtNum(m.w)}kg · ${m.goalName})\n`
+    + `• Tinh bột: ${m.carb}g cơm chín (≈ ${m.bowls} bát cơm vừa)\n`
+    + `• Đạm: ${m.pro}g thịt/cá cân tươi sống (~${m.perMeal}g/bữa)\n`
+    + `• Rau xanh: ${m.veg}g rau luộc/hấp chín (≈ ${m.dishes} đĩa)\n`
+    + `• Nước uống: ${m.water} lít/ngày (≈ ${m.bottles} chai 500ml)\n`
+    + `• Chất béo tốt: ${m.nut}g hạt (lạc/hạnh nhân/hạt điều không muối)\n`
+    + `💡 Lưu ý: ${m.tip}.`;
+  copyTextAction(txt, `Đã chép thực đơn của ${n}. Mở Messenger/Zalo dán gửi ngay!`);
+}
+function copyCheckInMsg(c, kind) {
+  const n = chatGreetName(c), wt = weeklyText(c);
+  const txt = kind === "sched"
+    ? `Chào ${n}, lịch tập của mình${wt ? ` (${wt})` : ""} hôm nay vẫn đúng giờ nhé ạ! Nhớ ăn nhẹ trước tập 60–90 phút nha 💪`
+    : `Chào ${n}, hôm nay đã ăn uống như thế nào rồi ạ?`;
+  copyTextAction(txt, `Đã chép tin nhắn cho ${n}. Bấm Messenger hoặc Zalo để dán gửi!`);
+}
+function careBarHtml(c) {
+  const fb = fbMsgUrl(c.fb), zl = clientZaloUrl(c);
+  return `<div class="carebar">
+    <button type="button" class="sm ghost" data-act="msgMeal">💬 Hỏi thăm ăn uống</button>
+    <button type="button" class="sm ghost" data-act="msgSched">📅 Hẹn lịch tập</button>
+    ${fb ? `<a class="btnlink fb" href="${esc(fb)}" target="_blank" rel="noopener">Messenger ↗</a>` : ""}
+    ${zl ? `<a class="btnlink zalo" href="${esc(zl)}" target="_blank" rel="noopener">Zalo ↗</a>` : ""}
+  </div>`;
+}
+
 // ---------- danh sách khách ----------
 function render() {
   renderCal();
   renderBackupNote();
   const q = $("search").value;
   const items = data.clients
-    .filter(c => matchText(q, c.name, c.phone))
+    .filter(c => matchText(q, c.name, c.nickname, c.phone))
     .sort((a, b) => a.name.localeCompare(b.name, "vi"));
   if (!items.length) {
-    $("list").innerHTML = `<div class="empty">${data.clients.length ? "Không tìm thấy khách nào." : "Chưa có khách nào.<br>Bấm “+ Thêm khách” để bắt đầu, hoặc nhập từ Google Sheets ở cuối trang."}</div>`;
+    $("list").innerHTML = `<div class="empty">${data.clients.length ? "Không tìm thấy khách nào." : "Chưa có khách nào.<br>Bấm “+ Thêm khách” để bắt đầu, hoặc tải từ Google Sheets ở cuối trang."}</div>`;
     return;
   }
   $("list").innerHTML = items.map(c => {
-    const wt = weeklyText(c), p = c.pkg || {}, bd = nextBirthday(c.dob);
-    const sub = [c.phone || "Chưa có SĐT", p.name ? (p.total ? `đã tập ${doneCount(c)}/${p.total} buổi` : p.name) : "Chưa có gói"].join(" · ");
+    const wt = weeklyText(c), p = c.pkg || {}, bd = nextBirthday(c.dob), w = latestWeight(c);
+    const sub = [c.phone || (w ? fmtNum(w) + " kg" : "Chưa có SĐT"), p.name ? (p.total ? `đã tập ${doneCount(c)}/${p.total} buổi` : p.name) : (c.goal || "Chưa có gói")].join(" · ");
+    const nickBadge = c.nickname && fold(c.nickname) !== fold(c.name) ? `<span class="nick">${esc(c.nickname)}</span>` : "";
+    const bdayIcon = bd && bd.days <= 7 ? ` <span title="Sinh nhật ${esc(bdayWhen(bd))}">${bd.days <= 3 && bd.days > 0 ? "🎁" : "🎂"}</span>` : "";
     return `<div class="card" data-id="${esc(c.id)}">
-      <div class="row"><span class="name">${esc(c.name)}${bd && bd.days <= 7 ? ` <span title="Sinh nhật ${esc(bdayWhen(bd))}">🎂</span>` : ""}</span><span class="sched">${wt ? esc(wt) : `<span class="muted" style="font-weight:400">Chưa có lịch</span>`}</span></div>
+      <div class="row"><span class="name">${esc(c.name)}${nickBadge}${bdayIcon}</span><span class="sched">${wt ? esc(wt) : `<span class="muted" style="font-weight:400">Chưa có lịch</span>`}</span></div>
       <div class="row"><span class="muted">${esc(sub)}</span>${pkgBadge(p)}</div>
     </div>`;
   }).join("");
@@ -580,8 +776,13 @@ function openForm(id) {
   const p = (c && c.pkg) || {};
   $("dlgTitle").textContent = c ? "Sửa hồ sơ khách" : "Khách mới";
   $("f_name").value = c?.name || "";
+  $("f_nick").value = c?.nickname || "";
   $("f_phone").value = c?.phone || "";
   $("f_dob").value = c?.dob || "";
+  $("f_height").value = c?.height ?? "";
+  $("f_fb").value = c?.fb || "";
+  const cg = canonGoal(c?.goal);
+  $("f_goalSelect").value = cg ? cg.name : "";
   $("f_goal").value = c?.goal || "";
   $("f_health").value = c?.health || "";
   $("f_pkgName").value = p.name || "";
@@ -596,27 +797,35 @@ function openForm(id) {
 $("btnCancel").onclick = () => $("dlg").close();
 $("form").onsubmit = () => {
   const old = editingId ? data.clients.find(x => x.id === editingId) : null;
+  const pName = $("f_pkgName").value.trim(), pTot = $("f_pkgTotal").value === "" ? "" : Number($("f_pkgTotal").value);
+  const pStart = $("f_pkgStart").value;
+  let pEnd = $("f_pkgEnd").value;
+  const autoM = autoPkgMonths(pName, pTot);
+  if (!pEnd && pStart && autoM) pEnd = addMonthsYmd(pStart, autoM);
   const rec = {
     ...(old || {}),
     id: editingId || "c" + Date.now(),
     name: $("f_name").value.trim(),
+    nickname: $("f_nick").value.trim(),
     phone: $("f_phone").value.trim(),
     dob: $("f_dob").value,
-    goal: $("f_goal").value.trim(),
+    height: $("f_height").value === "" ? "" : Number($("f_height").value),
+    fb: $("f_fb").value.trim(),
+    goal: ($("f_goal").value.trim() || $("f_goalSelect").value),
     health: $("f_health").value.trim(),
     pkg: {
-      name: $("f_pkgName").value.trim(),
-      total: $("f_pkgTotal").value === "" ? "" : Number($("f_pkgTotal").value),
+      name: pName,
+      total: pTot,
       price: $("f_pkgPrice").value === "" ? "" : Number($("f_pkgPrice").value),
-      start: $("f_pkgStart").value,
-      end: $("f_pkgEnd").value,
+      start: pStart,
+      end: pEnd,
       note: $("f_pkgNote").value.trim()
     }
   };
   if (!rec.name) return;
   const i = data.clients.findIndex(x => x.id === rec.id);
   if (i >= 0) data.clients[i] = rec; else data.clients.push(rec);
-  save(); render();
+  save(); autoSyncPush(); render();
   if (curId) renderClient();
 };
 $("btnDelete").onclick = () => {
@@ -698,29 +907,38 @@ function renderClient() {
   const plan = [...c.weekly.days].sort((a, b) => a.d - b.d).map(x => ({ tag: DAYS[x.d], t: x.t, si: p.sessions.findIndex(s => s.id === x.s) })).filter(x => x.si >= 0);
   const used = new Set(plan.map(x => x.si));
   p.sessions.forEach((s, si) => { if (!used.has(si)) plan.push({ tag: "—", si }); });
-  const wt = weeklyText(c);
   const checks = data.schedule.filter(s => s.clientId === c.id && s.status === "done").sort((a, b) => b.date.localeCompare(a.date));
   const bd = nextBirthday(c.dob), age = bd ? (bd.days === 0 ? bd.age : bd.age - 1) : null;
-  const info = [c.phone, c.dob ? "Sinh " + fmtDate(c.dob) + (age !== null && age >= 0 ? ` (${age} tuổi)` : "") : "", c.goal].filter(Boolean).map(esc).join(" · ");
-  const bdayNote = bd && bd.days <= 7 ? `<div class="bday"><div class="bline"><span>🎂 ${bd.days === 0 ? `Hôm nay là sinh nhật · tròn <b>${bd.age} tuổi</b>` : `Sinh nhật ${esc(bdayWhen(bd))} · tròn ${bd.age} tuổi`}</span>${bdayActions(c, true)}</div></div>` : "";
+  const w = latestWeight(c);
+  const info = [
+    c.phone,
+    c.height ? `${c.height} cm` : "",
+    w ? `${fmtNum(w)} kg` : "",
+    c.dob ? "Sinh " + fmtDate(c.dob) + (age !== null && age >= 0 ? ` (${age} tuổi)` : "") : "",
+    c.goal
+  ].filter(Boolean).map(esc).join(" · ");
+  const nickBadge = c.nickname && fold(c.nickname) !== fold(c.name) ? ` <span class="nick" style="font-size:14px">${esc(c.nickname)}</span>` : "";
+  const bdayNote = bd && bd.days <= 7 ? `<div class="bday"><div class="bline"><span>${bd.days === 0 ? `🎂 Hôm nay là sinh nhật · tròn <b>${bd.age} tuổi</b>` : bd.days <= 3 ? `<span class="gift-pill">🎁 Nhắc quà sớm</span>Sinh nhật ${esc(bdayWhen(bd))} · tròn ${bd.age} tuổi` : `🎂 Sinh nhật ${esc(bdayWhen(bd))} · tròn ${bd.age} tuổi`}</span>${bdayActions(c, true)}</div></div>` : "";
 
   $("view-client").innerHTML = `
     <div class="row" style="margin-bottom:12px;gap:10px">
       <button class="ghost" data-act="back">← Danh sách</button>
       <button class="ghost" data-act="edit">✏️ Sửa hồ sơ</button>
     </div>
-    <h2 style="font-size:32px;margin-bottom:2px">${esc(c.name)}</h2>
-    <div class="muted" style="margin:0 0 12px">${info || "Chưa có thông tin liên hệ"}</div>
+    <h2 style="font-size:32px;margin-bottom:4px">${esc(c.name)}${nickBadge}</h2>
+    <div class="muted" style="margin:0 0 10px">${info || "Chưa có thông tin liên hệ"}</div>
+    ${careBarHtml(c)}
     ${bdayNote}
     ${c.health ? `<div class="notice">⚠ ${esc(c.health)}</div>` : ""}
     <div class="card static">
       <label style="margin:0 0 6px">Lịch tập trong tuần</label>
       ${weekGrid(c, p)}
       <div class="muted" style="margin:6px 0 0">Bấm vào thứ để bật/tắt ngày tập, rồi gõ giờ (ví dụ 17:00 hoặc 1730). Ô dưới giờ là buổi tập của ngày đó.</div>
-      <div class="row" style="margin-top:10px"><span class="muted" style="margin:0">${pk.name ? esc(pk.name) : "Chưa có gói tập"}${pk.total ? ` · đã tập ${doneCount(c)}/${pk.total} buổi` : ""}</span>${pkgBadge(pk)}</div>
+      <div class="row" style="margin-top:10px"><span class="muted" style="margin:0">${pk.name ? esc(pk.name) : "Chưa có gói tập"}${pk.total ? ` · đã tập ${doneCount(c)}/${pk.total} buổi` : ""}${pk.end ? ` · hạn ${fmtDate(pk.end)}` : ""}</span>${pkgBadge(pk)}</div>
     </div>
 
     ${bodyHtml(c)}
+    ${nutriHtml(c)}
 
     <h3>Chương trình tập luyện</h3>
     <input data-f="pname" value="${esc(p.name)}" style="margin:8px 0;font-weight:600" aria-label="Tên chương trình">
@@ -769,7 +987,7 @@ cv.addEventListener("input", e => {
   const t = e.target, f = t.dataset.f; if (!f) return;
   const c = cur(), p = ensureProg(c), s = t.dataset.s, i = t.dataset.i;
   if (f === "wtime") { const x = c.weekly.days.find(z => z.d === +t.dataset.d); if (x) x.t = t.value; save(); return; }
-  if (f === "wsess") return;
+  if (f === "wsess" || f === "cgoal") return;
   if (f === "pname") p.name = t.value;
   else if (i !== undefined) {
     const it = p.sessions[s].items[i];
@@ -783,6 +1001,9 @@ cv.addEventListener("click", e => {
   const act = b.dataset.act, s = +b.dataset.s, i = +b.dataset.i, c = cur(), p = ensureProg(c);
   if (act === "back") { setTab("clients"); render(); return; }
   if (act === "greet") { copyGreeting(c); return; }
+  if (act === "copyMeal") { copyMealPlan(c); return; }
+  if (act === "msgMeal") { copyCheckInMsg(c, "meal"); return; }
+  if (act === "msgSched") { copyCheckInMsg(c, "sched"); return; }
   if (act === "bodyNew") { openBody(c, null); return; }
   if (act === "bodyZip") { exportPhotosZip(c.id); return; }
   if (act === "bodyShare") { shareEntry(c, b.dataset.id); return; }
@@ -855,7 +1076,10 @@ cv.addEventListener("click", e => {
 cv.addEventListener("change", e => {
   const t = e.target, f = t.dataset.f; if (!f) return;
   const c = cur(), p = ensureProg(c), x = c.weekly.days.find(z => z.d === +t.dataset.d);
-  if (f === "wtime" && x) {
+  if (f === "cgoal") {
+    c.goal = t.value; save(); autoSyncPush(); renderClient(); render();
+    toast(`Đã đổi mục tiêu sang “${c.goal}” & cập nhật thực đơn.`);
+  } else if (f === "wtime" && x) {
     x.t = normTime(t.value); t.value = x.t;
     save(); render();
   } else if (f === "wsess" && x) {
@@ -1106,25 +1330,32 @@ function parseTable(text) {
 }
 const IMP_FIELDS = [
   ["name", "Họ tên *", ["họ và tên", "họ tên", "họ & tên", "name", "tên khách", "khách hàng", "khách"]],
-  ["phone", "Số điện thoại", ["sđt", "sdt", "điện thoại", "phone", "số đt"]],
+  ["nickname", "Tên thường gọi", ["tên thường gọi", "biệt danh", "nickname", "nick"]],
+  ["phone", "Số điện thoại", ["số điện thoại", "sđt", "sdt", "điện thoại", "phone", "số đt"]],
   ["dob", "Ngày sinh", ["ngày sinh", "năm sinh", "dob", "sinh"]],
+  ["height", "Chiều cao (cm)", ["chiều cao", "cao", "height"]],
+  ["weight", "Cân nặng hiện tại (kg)", ["cân nặng", "cân", "weight"]],
   ["goal", "Mục tiêu", ["mục tiêu", "goal"]],
+  ["fb", "Link Facebook", ["link facebook", "facebook", "fb"]],
+  ["zalo", "Link Zalo", ["link zalo", "zalo"]],
   ["health", "Sức khỏe / chấn thương", ["chấn thương", "sức khỏe", "bệnh", "lưu ý"]],
-  ["pkgName", "Tên gói", ["tên gói", "gói tập", "gói"]],
+  ["pkgName", "Tên gói PT", ["gói pt", "tên gói", "gói tập", "gói"]],
   ["pkgTotal", "Tổng số buổi", ["tổng số buổi", "tổng buổi", "số buổi", "buổi"]],
   ["pkgPrice", "Giá", ["giá", "học phí", "số tiền", "tiền"]],
   ["pkgStart", "Ngày bắt đầu", ["ngày bắt đầu", "bắt đầu", "đăng ký", "start"]],
-  ["pkgEnd", "Ngày hết hạn", ["hết hạn", "kết thúc", "end"]],
+  ["pkgEnd", "Ngày hết hạn", ["hạn gói", "hết hạn", "kết thúc", "end"]],
   ["pkgNote", "Ghi chú gói", ["ghi chú", "note"]]
 ];
 let impRows = [];
 function normDate(s) {
   s = (s || "").trim();
-  let m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);
+  // Đọc được cả chuỗi dạng "09/04/2027 (Còn 120 ngày)" từ bảng Danh sách tổng
+  let m = s.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);
   if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
-  m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  m = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
   return m ? `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}` : "";
 }
+const cleanField = s => /^(chưa cập nhật|chờ cập nhật|chưa nhập|chờ chọn gói pt)$/i.test((s || "").trim()) ? "" : (s || "").trim();
 const normNum = s => { const n = parseFloat(String(s || "").replace(/[^\d.,]/g, "").replace(/[.,](?=\d{3}\b)/g, "").replace(",", ".")); return isNaN(n) ? "" : n; };
 function impParse() {
   impRows = parseTable($("imp_text").value);
@@ -1147,20 +1378,53 @@ $("imp_file").onchange = async e => { const f = e.target.files[0]; if (f) { $("i
 $("imp_go").onclick = () => {
   const map = {}; $("imp_map").querySelectorAll("select").forEach(s => map[s.dataset.k] = +s.value);
   if (map.name < 0) { alert("Hãy chọn cột Họ tên."); return; }
-  const get = (r, k) => map[k] >= 0 ? (r[map[k]] || "").trim() : "";
-  let added = 0, dup = 0;
+  const get = (r, k) => map[k] >= 0 ? cleanField(r[map[k]]) : "";
+  let added = 0, updated = 0;
   impRows.slice(1).forEach((r, i) => {
     const name = get(r, "name"); if (!name) return;
-    const phone = get(r, "phone");
-    if (data.clients.some(c => c.name.toLowerCase() === name.toLowerCase() && (c.phone || "") === phone)) { dup++; return; }
-    data.clients.push({
-      id: "c" + Date.now() + "_" + i, name, phone, dob: normDate(get(r, "dob")), goal: get(r, "goal"), health: get(r, "health"),
-      pkg: { name: get(r, "pkgName"), total: normNum(get(r, "pkgTotal")), price: normNum(get(r, "pkgPrice")), start: normDate(get(r, "pkgStart")), end: normDate(get(r, "pkgEnd")), note: get(r, "pkgNote") }
-    });
+    const phone = get(r, "phone"), nickname = get(r, "nickname");
+    const pkgName = get(r, "pkgName");
+    let pkgTotal = normNum(get(r, "pkgTotal"));
+    if (pkgTotal === "" && /\b(50|100|24|36)\b/.test(pkgName)) pkgTotal = Number(RegExp.$1);
+    const pkgStart = normDate(get(r, "pkgStart"));
+    let pkgEnd = normDate(get(r, "pkgEnd"));
+    const autoM = autoPkgMonths(pkgName, pkgTotal);
+    if (!pkgEnd && pkgStart && autoM) pkgEnd = addMonthsYmd(pkgStart, autoM);
+    const wNum = normNum(get(r, "weight")), hNum = normNum(get(r, "height"));
+    const exist = data.clients.find(c => fold(c.name) === fold(name) && (!phone || !c.phone || c.phone === phone));
+    if (exist) {
+      if (nickname) exist.nickname = nickname;
+      if (phone) exist.phone = phone;
+      if (get(r, "dob")) exist.dob = normDate(get(r, "dob")) || exist.dob;
+      if (hNum !== "") exist.height = hNum;
+      if (get(r, "goal")) exist.goal = get(r, "goal");
+      if (get(r, "fb")) exist.fb = get(r, "fb");
+      if (get(r, "zalo")) exist.zalo = get(r, "zalo");
+      if (pkgName) {
+        exist.pkg = exist.pkg || {};
+        exist.pkg.name = pkgName;
+        if (pkgTotal !== "") exist.pkg.total = pkgTotal;
+        if (pkgStart) exist.pkg.start = pkgStart;
+        if (pkgEnd) exist.pkg.end = pkgEnd;
+      }
+      if (wNum !== "" && !(exist.body && exist.body.length)) {
+        exist.body = [{ id: "b" + uid(), date: pkgStart || today(), m: { can: String(wNum) }, note: "Nhập từ Google Sheets", photos: [] }];
+      }
+      updated++;
+      return;
+    }
+    const rec = {
+      id: "c" + Date.now() + "_" + i, name, nickname, phone,
+      dob: normDate(get(r, "dob")), height: hNum, fb: get(r, "fb"), zalo: get(r, "zalo"),
+      goal: get(r, "goal"), health: get(r, "health"),
+      pkg: { name: pkgName, total: pkgTotal, price: normNum(get(r, "pkgPrice")), start: pkgStart, end: pkgEnd, note: get(r, "pkgNote") }
+    };
+    if (wNum !== "") rec.body = [{ id: "b" + uid(), date: pkgStart || today(), m: { can: String(wNum) }, note: "Nhập từ Google Sheets", photos: [] }];
+    data.clients.push(rec);
     added++;
   });
   save(); render(); $("impDlg").close();
-  alert(`Đã nhập ${added} khách.${dup ? ` Bỏ qua ${dup} khách đã có (trùng tên và SĐT).` : ""}\nHãy mở vài khách để kiểm tra ngày tháng và số liệu.`);
+  alert(`Đã nhập mới ${added} khách${updated ? ` và cập nhật ${updated} khách đã có` : ""}.\nHãy mở vài khách để kiểm tra thực đơn và số liệu.`);
 };
 
 // ---------- nhập bài tập từ Excel / Sheets ----------
@@ -1273,14 +1537,14 @@ function checkIn(c, date) {
   const sess = x && c.program ? c.program.sessions.find(s => s.id === x.s) : null;
   const entry = { id: "s" + uid(), clientId: c.id, date, time: x ? (x.t || "") : "", session: sess ? sess.name : "", status: "done", note: "" };
   data.schedule.push(entry);
-  save(); render(); if (curId) renderClient();
+  save(); autoSyncPush(); render(); if (curId) renderClient();
   const p = c.pkg || {}, left = p.total ? p.total - doneCount(c) : null;
   toast(`Đã điểm danh ${c.name}${date !== today() ? " ngày " + fmtDate(date).slice(0, 5) : ""}${left === null ? "" : left > 0 ? ` · còn ${left} buổi` : " · đã hết buổi trong gói"}`, () => removeCheck(entry.id));
   return true;
 }
 function removeCheck(id) {
   data.schedule = data.schedule.filter(x => x.id !== id);
-  save(); render(); if (curId) renderClient();
+  save(); autoSyncPush(); render(); if (curId) renderClient();
 }
 
 // ---------- Lịch tập: Tháng → Tuần → Ngày (đầu danh sách khách) ----------
@@ -1401,17 +1665,27 @@ function zaloUrl(phone) {
   if (s.startsWith("84")) s = "0" + s.slice(2);
   return s.length >= 9 ? "https://zalo.me/" + s : "";
 }
+function gcalRemindUrl(c) {
+  const bd = nextBirthday(c.dob); if (!bd) return "";
+  const rem = plusDays(bd.date, -3);
+  const ds = ymd(rem).replace(/-/g, "");
+  const title = `🎁 Nhắc sớm 3 ngày: Chuẩn bị quà sinh nhật ${c.nickname || c.name} (SN ${dm(bd.date)})`;
+  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${ds}T080000/${ds}T083000&recur=RRULE:FREQ=YEARLY`;
+}
 function bdayActions(c, inPage) {
-  const z = zaloUrl(c.phone);
-  return `<span class="mv"><button class="sm" ${inPage ? `data-act="greet"` : `data-greet="${esc(c.id)}"`}>Chép lời chúc</button>${z ? `<a class="btnlink" href="${esc(z)}" target="_blank" rel="noopener">Mở Zalo</a>` : ""}</span>`;
+  const z = clientZaloUrl(c), fb = fbMsgUrl(c.fb), gc = gcalRemindUrl(c);
+  return `<span class="mv"><button class="sm" ${inPage ? `data-act="greet"` : `data-greet="${esc(c.id)}"`}>Chép lời chúc</button>${fb ? `<a class="btnlink fb" href="${esc(fb)}" target="_blank" rel="noopener">Messenger</a>` : ""}${z ? `<a class="btnlink zalo" href="${esc(z)}" target="_blank" rel="noopener">Zalo</a>` : ""}${inPage && gc ? `<a class="btnlink" href="${esc(gc)}" target="_blank" rel="noopener" title="Ghim nhắc sớm 3 ngày lên Google Lịch">📅 Lịch</a>` : ""}</span>`;
 }
 function bdayHtml() {
   const list = data.clients.map(c => ({ c, bd: nextBirthday(c.dob) })).filter(x => x.bd && x.bd.days <= 7)
     .sort((a, b) => a.bd.days - b.bd.days || a.c.name.localeCompare(b.c.name, "vi"));
   if (!list.length) return "";
-  return `<div class="bday">${list.map(({ c, bd }) => bd.days === 0
-    ? `<div class="bline" data-open="${esc(c.id)}"><span>🎂 Hôm nay sinh nhật <b>${esc(c.name)}</b> · ${bd.age} tuổi</span>${bdayActions(c)}</div>`
-    : `<div class="bline bsoon" data-open="${esc(c.id)}"><span>🎂 <b>${esc(c.name)}</b> · ${esc(bdayWhen(bd))}</span><span class="muted" style="margin:0">tròn ${bd.age} tuổi</span></div>`).join("")}</div>`;
+  return `<div class="bday">${list.map(({ c, bd }) => {
+    const label = c.nickname && fold(c.nickname) !== fold(c.name) ? `${c.name} (${c.nickname})` : c.name;
+    if (bd.days === 0) return `<div class="bline" data-open="${esc(c.id)}"><span>🎂 Hôm nay sinh nhật <b>${esc(label)}</b> · ${bd.age} tuổi</span>${bdayActions(c)}</div>`;
+    if (bd.days <= 3) return `<div class="bline bsoon" data-open="${esc(c.id)}"><span><span class="gift-pill">🎁 Chuẩn bị quà</span><b>${esc(label)}</b> · ${esc(bdayWhen(bd))}</span><span class="muted" style="margin:0">tròn ${bd.age} tuổi</span></div>`;
+    return `<div class="bline bsoon" data-open="${esc(c.id)}"><span>🎂 <b>${esc(label)}</b> · ${esc(bdayWhen(bd))}</span><span class="muted" style="margin:0">tròn ${bd.age} tuổi</span></div>`;
+  }).join("")}</div>`;
 }
 function greetText(c) {
   const n = firstName(c);
@@ -1419,8 +1693,8 @@ function greetText(c) {
 }
 async function copyGreeting(c) {
   const text = greetText(c);
-  try { await navigator.clipboard.writeText(text); toast(`Đã chép lời chúc cho ${firstName(c)}. Mở Zalo rồi dán để gửi.`); }
-  catch (e) { window.prompt("Chép lời chúc dưới đây rồi dán vào Zalo:", text); }
+  try { await navigator.clipboard.writeText(text); toast(`Đã chép lời chúc cho ${firstName(c)}. Mở Messenger/Zalo rồi dán để gửi.`); }
+  catch (e) { window.prompt("Chép lời chúc dưới đây rồi dán vào Messenger/Zalo:", text); }
 }
 
 // Mở lại app sang ngày mới thì tự cập nhật ngày
@@ -1431,7 +1705,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) { up
 // Số đo lưu trong hồ sơ khách (c.body: mỗi lần đo một bản ghi, lần sớm nhất = đầu vào).
 // Ảnh lưu trong IndexedDB (kho ảnh của trình duyệt, nằm trong bộ nhớ máy): giữ NGUYÊN FILE GỐC (blob, orig: true)
 // + 1 ảnh nhỏ 240px để hiện danh sách. Ảnh lưu trước đây là ảnh đã thu nhỏ (trường "full" dạng dataURL).
-const MEAS = [["can", "Cân nặng", "kg"], ["bf", "Body Fat", "%"], ["vai", "Vai", "cm"], ["nguc", "Ngực", "cm"], ["eo", "Eo", "cm"], ["bung", "Bụng", "cm"],
+const MEAS = [["can", "Cân nặng", "kg"], ["bf", "Body Fat", "%"], ["vai", "Vai", "cm"], ["nguc", "Ngực", "cm"], ["eo", "Eo", "cm"], ["bung", "Bụng", "cm"], ["mong", "Mông", "cm"],
   ["duiT", "Đùi trái", "cm"], ["duiP", "Đùi phải", "cm"], ["tayT", "Tay trái", "cm"], ["tayP", "Tay phải", "cm"]];
 const num = v => { const n = parseFloat(String(v ?? "").replace(",", ".")); return isNaN(n) ? null : n; };
 const fmtNum = n => String(Math.round(n * 10) / 10).replace(".", ",");
@@ -1619,7 +1893,7 @@ $("b_save").onclick = async () => {
   const entry = { id: ctx.id || "b" + uid(), date, m, note: $("b_note").value.trim(), photos: kept };
   const i = c.body.findIndex(x => x.id === entry.id);
   if (i >= 0) c.body[i] = entry; else c.body.push(entry);
-  bodyOpen = true; save();
+  bodyOpen = true; save(); autoSyncPush(); render();
   $("b_save").disabled = false; bodyCtx = null; $("bodyDlg").close();
   if (curId === c.id) renderClient();
   renderStore();
@@ -1630,7 +1904,7 @@ $("b_del").onclick = async () => {
   const ctx = bodyCtx; if (!ctx || !ctx.id) return;
   if (!confirm("Xóa lần đo này cùng các ảnh của nó? Không thể hoàn tác.")) return;
   const c = ctx.c, e = (c.body || []).find(x => x.id === ctx.id);
-  c.body = (c.body || []).filter(x => x.id !== ctx.id); save();
+  c.body = (c.body || []).filter(x => x.id !== ctx.id); save(); autoSyncPush(); render();
   bodyCtx = null; $("bodyDlg").close();
   try { await photoDel((e && e.photos) || []); } catch (x) {}
   if (curId === c.id) renderClient();
@@ -1899,12 +2173,178 @@ $("storeInfo").onclick = async e => {
   renderStore();
 };
 
+// ---------- Đồng bộ 2 chiều Google Sheets (Apps Script Bridge) ----------
+const SYNC_KEY = "pt-sheets-sync-v1";
+function getSyncCfg() {
+  try { return JSON.parse(localStorage.getItem(SYNC_KEY)) || { url: "", auto: true, lastSync: null }; }
+  catch (e) { return { url: "", auto: true, lastSync: null }; }
+}
+function setSyncCfg(cfg) {
+  try { localStorage.setItem(SYNC_KEY, JSON.stringify(cfg)); } catch (e) {}
+  renderSyncStatus();
+}
+function renderSyncStatus() {
+  const el = $("syncStatus"); if (!el) return;
+  const cfg = getSyncCfg();
+  if (!cfg.url) {
+    el.innerHTML = `Chưa gắn link cầu nối. Bấm <b>⚙️ Cài đặt cầu nối</b> để nối trực tiếp với file <b>Quản Lý Khách Hàng PT</b>.`;
+    return;
+  }
+  const t = cfg.lastSync ? `Lần đồng bộ cuối: ${new Date(cfg.lastSync).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })} · ${fmtDate(ymd(new Date(cfg.lastSync)))}` : "Đã gắn link cầu nối · sẵn sàng đồng bộ";
+  el.innerHTML = `<span style="color:var(--ok);font-weight:600">✓ Đã kết nối Sheets</span> · ${esc(t)}${cfg.auto ? " · Tự động đẩy: Bật" : ""}`;
+}
+$("btnSyncCfg").onclick = () => {
+  const cfg = getSyncCfg();
+  $("sy_url").value = cfg.url || "";
+  $("sy_auto").checked = cfg.auto !== false;
+  $("syncDlg").showModal();
+};
+$("sy_cancel").onclick = () => $("syncDlg").close();
+$("sy_save").onclick = () => {
+  const url = $("sy_url").value.trim();
+  if (url && !/^https:\/\/script\.google\.com\/macros\/s\//i.test(url)) {
+    alert("Link cầu nối phải là URL Web App của Google Apps Script (bắt đầu bằng https://script.google.com/macros/s/...).");
+    return;
+  }
+  setSyncCfg({ ...getSyncCfg(), url, auto: $("sy_auto").checked });
+  $("syncDlg").close();
+  toast(url ? "Đã lưu cầu nối Google Sheets." : "Đã tắt cầu nối Google Sheets.");
+};
+
+function mergeClientFromSheet(sc, idx) {
+  const exist = data.clients.find(c => fold(c.name) === fold(sc.name) || (sc.nickname && c.nickname && fold(c.nickname) === fold(sc.nickname) && fold(c.name) === fold(sc.name)));
+  const pkgName = cleanField(sc.pkgName || "");
+  let pkgTotal = sc.pkgTotal ? Number(sc.pkgTotal) : "";
+  if (pkgTotal === "" && /\b(50|100|24|36)\b/.test(pkgName)) pkgTotal = Number(RegExp.$1);
+  const pkgStart = normDate(sc.pkgStart || "");
+  let pkgEnd = normDate(sc.pkgEnd || "");
+  const autoM = autoPkgMonths(pkgName, pkgTotal);
+  if (!pkgEnd && pkgStart && autoM) pkgEnd = addMonthsYmd(pkgStart, autoM);
+  const incomingBody = Array.isArray(sc.body) ? sc.body : [];
+
+  if (exist) {
+    if (cleanField(sc.nickname)) exist.nickname = cleanField(sc.nickname);
+    if (cleanField(sc.phone)) exist.phone = cleanField(sc.phone);
+    if (normDate(sc.dob)) exist.dob = normDate(sc.dob);
+    if (sc.height && !isNaN(Number(sc.height))) exist.height = Number(sc.height);
+    if (cleanField(sc.goal)) exist.goal = cleanField(sc.goal);
+    if (cleanField(sc.fb)) exist.fb = cleanField(sc.fb);
+    if (cleanField(sc.zalo)) exist.zalo = cleanField(sc.zalo);
+    if (pkgName) {
+      exist.pkg = exist.pkg || {};
+      exist.pkg.name = pkgName;
+      if (pkgTotal !== "") exist.pkg.total = pkgTotal;
+      if (pkgStart) exist.pkg.start = pkgStart;
+      if (pkgEnd) exist.pkg.end = pkgEnd;
+    }
+    // Gộp các lần đo từ Sheets mà không làm mất ảnh local đã chụp trên máy
+    exist.body = exist.body || [];
+    incomingBody.forEach(b => {
+      if (!b || !b.date || !b.m) return;
+      const found = exist.body.find(eb => eb.date === b.date);
+      if (found) found.m = { ...found.m, ...b.m };
+      else exist.body.push({ id: "b" + uid(), date: b.date, m: b.m, note: b.note || "Đồng bộ từ Sheets", photos: [] });
+    });
+    return "updated";
+  }
+  data.clients.push({
+    id: "c" + Date.now() + "_" + idx,
+    name: sc.name.trim(),
+    nickname: cleanField(sc.nickname),
+    phone: cleanField(sc.phone),
+    dob: normDate(sc.dob),
+    height: sc.height && !isNaN(Number(sc.height)) ? Number(sc.height) : "",
+    fb: cleanField(sc.fb),
+    zalo: cleanField(sc.zalo),
+    goal: cleanField(sc.goal) || "Giảm mỡ tương đối",
+    health: cleanField(sc.note),
+    pkg: { name: pkgName, total: pkgTotal, price: "", start: pkgStart, end: pkgEnd, note: "" },
+    body: incomingBody.map(b => ({ id: "b" + uid(), date: b.date || today(), m: b.m || {}, note: b.note || "Đồng bộ từ Sheets", photos: [] }))
+  });
+  return "added";
+}
+
+async function syncPull() {
+  const cfg = getSyncCfg();
+  if (!cfg.url) { $("btnSyncCfg").click(); return; }
+  $("btnSyncPull").disabled = true;
+  toast("Đang tải dữ liệu học viên từ Google Sheets...");
+  try {
+    const r = await fetch(cfg.url + (cfg.url.includes("?") ? "&" : "?") + "action=pull", { method: "GET" });
+    const res = await r.json();
+    if (!res || !Array.isArray(res.clients)) throw new Error(res && res.error ? res.error : "Dữ liệu trả về không hợp lệ");
+    let added = 0, updated = 0;
+    res.clients.forEach((sc, idx) => {
+      if (!sc || !sc.name) return;
+      const st = mergeClientFromSheet(sc, idx);
+      if (st === "added") added++; else updated++;
+    });
+    // Nếu trên máy khác có gửi giáo án & lịch điểm danh lên Sheets thì gộp luôn
+    if (res.appBackup && Array.isArray(res.appBackup.schedule)) {
+      const haveS = new Set(data.schedule.map(s => s.id));
+      res.appBackup.schedule.forEach(s => { if (s && s.id && !haveS.has(s.id)) data.schedule.push(s); });
+    }
+    save();
+    setSyncCfg({ ...cfg, lastSync: Date.now() });
+    render(); if (curId) renderClient();
+    toast(`Đã đồng bộ từ Sheets: +${added} khách mới, cập nhật ${updated} khách.`);
+  } catch (err) {
+    alert("Không tải được từ Google Sheets: " + err.message);
+  } finally {
+    $("btnSyncPull").disabled = false;
+  }
+}
+
+let autoPushTimer = null;
+function autoSyncPush() {
+  const cfg = getSyncCfg();
+  if (!cfg.url || cfg.auto === false) return;
+  clearTimeout(autoPushTimer);
+  autoPushTimer = setTimeout(() => syncPush(true), 1800);
+}
+
+async function syncPush(silent) {
+  const cfg = getSyncCfg();
+  if (!cfg.url) { if (!silent) $("btnSyncCfg").click(); return; }
+  if (!silent) { $("btnSyncPush").disabled = true; toast("Đang đẩy dữ liệu lên Google Sheets..."); }
+  try {
+    const payload = {
+      action: "push",
+      clients: data.clients.map(c => ({
+        id: c.id, name: c.name, nickname: c.nickname || "", phone: c.phone || "",
+        dob: c.dob || "", height: c.height || "", fb: c.fb || "", zalo: c.zalo || "",
+        goal: c.goal || "", health: c.health || "",
+        doneCount: doneCount(c),
+        pkg: c.pkg || {},
+        body: bodyList(c).map(b => ({ date: b.date, m: b.m, note: b.note || "" }))
+      })),
+      appBackup: { schedule: data.schedule }
+    };
+    const r = await fetch(cfg.url, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+    const res = await r.json();
+    if (!res || !res.ok) throw new Error(res && res.error ? res.error : "Lỗi ghi Sheets");
+    setSyncCfg({ ...cfg, lastSync: Date.now() });
+    if (!silent) toast(`Đã đồng bộ ${data.clients.length} khách & điểm danh lên Google Sheets!`);
+  } catch (err) {
+    if (!silent) alert("Không đẩy được lên Google Sheets: " + err.message);
+  } finally {
+    if (!silent) $("btnSyncPush").disabled = false;
+  }
+}
+$("btnSyncPull").onclick = syncPull;
+$("btnSyncPush").onclick = () => syncPush(false);
+
 // ---------- khởi động ----------
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 updateTodayLabel();
 render();
 renderStore();
+renderSyncStatus();
 renderEx();
 </script>
 </body>
