@@ -2960,15 +2960,17 @@ function cloudAutoPush() {
 
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v15";
+const APP_VER = "v16";
 const photoDownInflight = new Map();
 async function compressForCloud(blob) {
-  if (!blob || blob.size <= 1200000) return blob;
+  if (!blob) return blob;
+  const isJpeg = blob.type === "image/jpeg" || blob.type === "image/jpg";
+  if (isJpeg && blob.size <= 1200000) return blob;
   const url = URL.createObjectURL(blob);
   try {
     const img = new Image(); img.src = url; await img.decode();
     const canvas = shrinkTo(img, 1440);
-    return await new Promise(res => canvas.toBlob(b => res(b || blob), "image/jpeg", 0.84));
+    return await new Promise(res => canvas.toBlob(b => res(b || blob), "image/jpeg", 0.85));
   } catch (e) { return blob; }
   finally { URL.revokeObjectURL(url); }
 }
@@ -3005,6 +3007,9 @@ async function cloudDownloadPhoto(id, clientId) {
         const img = new Image(); img.src = url; await img.decode();
         w = img.naturalWidth; h = img.naturalHeight;
         thumb = shrinkTo(shrinkTo(img, 960), 240, 0.72);
+      } catch (decErr) {
+        toast("⚠️ Ảnh cũ định dạng HEIC — mở iPhone bản v16 bấm 'Đẩy lại toàn bộ ảnh' để tự đổi sang JPG nhé!");
+        return null;
       } finally { URL.revokeObjectURL(url); }
       const rec = { id, clientId: clientId || "", thumb, type: blob.type || "image/jpeg", name: "", size: blob.size, w, h, orig: true, cloudSynced: true, created: Date.now() };
       try { await photoPut({ ...rec, blob }); }
