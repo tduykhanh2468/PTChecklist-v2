@@ -1579,7 +1579,8 @@ $("fileImport").onchange = async e => {
         try { await photoClear(); for (const p of photos) await restorePhoto(p); thumbCache.clear(); sizeCache.clear(); }
         catch (x) { alert("Không khôi phục được ảnh (bộ nhớ trình duyệt có thể đã đầy). Các dữ liệu khác vẫn được khôi phục."); }
       }
-      data = d; save(); setTab("clients"); render(); renderEx(); renderStore();
+      data = d; save(); setTab("clients"); render(); renderBell(); renderEx(); renderStore();
+      if (sb && cloudUser) cloudPush(false);
     }
   } catch (err) { alert("File không hợp lệ."); }
   e.target.value = "";
@@ -2875,10 +2876,12 @@ async function initCloud() {
     const u = sess && sess.session ? sess.session.user : null;
     if (u) await activateUserSession(u, true);
     else deactivateUserSession();
-    sb.auth.onAuthStateChange(async (_ev, s) => {
+    sb.auth.onAuthStateChange((_ev, s) => {
       const nextU = s ? s.user : null;
-      if (nextU && nextU.id !== activeUserId) await activateUserSession(nextU, true);
-      else if (!nextU && activeUserId) deactivateUserSession();
+      setTimeout(() => {
+        if (nextU && nextU.id !== activeUserId) activateUserSession(nextU, false);
+        else if (!nextU && activeUserId) deactivateUserSession();
+      }, 0);
     });
   } catch (e) {
     showLoginGate();
@@ -2898,20 +2901,20 @@ async function cloudPull(silent) {
         localStorage.setItem(uKey, JSON.stringify(data));
         localStorage.setItem(tKey, String(remoteTs || Date.now()));
         render(); renderBell(); if (curId) renderClient(); renderEx(); renderStore();
-        if (!silent) toast(`☁️ Đã tải ${data.clients.length} học viên mới nhất từ Cloud!`);
+        toast(`☁️ Đã tải ${data.clients.length} học viên từ Cloud!`);
       } else if (localTs > remoteTs + 2000 && data.clients.length) {
-        await cloudPush(true);
-        if (!silent) toast(`☁️ Đã đồng bộ ${data.clients.length} học viên lên Cloud!`);
+        await cloudPush(false);
       } else if (!silent) {
-        toast("☁️ Dữ liệu trên máy đã khớp 100% với Cloud!");
+        toast(`☁️ Dữ liệu (${data.clients.length} học viên) đã khớp 100% với Cloud!`);
       }
       setCloudCfg({ ...getCloudCfg(), lastSync: Date.now() });
     } else if (data.clients.length) {
-      await cloudPush(true);
-      if (!silent) toast(`☁️ Đã lưu ${data.clients.length} học viên vào tài khoản Gmail của anh!`);
+      await cloudPush(false);
+    } else if (!silent) {
+      toast("☁️ Tài khoản mới — chưa có học viên trên Cloud.");
     }
   } catch (e) {
-    if (!silent) toast("Không đồng bộ được Cloud: " + (e.message || "lỗi mạng"));
+    toast("⚠️ Lỗi tải Cloud: " + (e.message || "kiểm tra mạng"));
   }
 }
 async function cloudPush(silent) {
@@ -2923,9 +2926,9 @@ async function cloudPush(silent) {
     if (error) throw error;
     localStorage.setItem(tKey, String(Date.parse(nowIso)));
     setCloudCfg({ ...getCloudCfg(), lastSync: Date.now() });
-    if (!silent) toast("☁️ Đã đồng bộ lên Cloud!");
+    if (!silent) toast(`☁️ Đã lưu ${data.clients.length} học viên lên Cloud!`);
   } catch (e) {
-    if (!silent) toast("Lỗi đẩy Cloud: " + (e.message || "lỗi mạng"));
+    toast("⚠️ Lỗi lưu Cloud: " + (e.message || "kiểm tra mạng"));
   }
 }
 function cloudAutoPush() {
