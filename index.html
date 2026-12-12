@@ -2790,9 +2790,9 @@ function openAuthDlg() {
   $("authLoggedIn").style.display = loggedIn ? "" : "none";
   if (loggedIn) {
     $("a_userEmail").textContent = cloudUser.email || "Tài khoản Cloud";
-    $("a_syncMeta").textContent = cfg.lastSync
+    $("a_syncMeta").textContent = (cfg.lastSync
       ? `Đồng bộ gần nhất lúc ${new Date(cfg.lastSync).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })} · tự động lưu mọi thay đổi.`
-      : "Đã bật đồng bộ Cloud tự động giữa các máy.";
+      : "Đã bật đồng bộ Cloud tự động giữa các máy.") + ` (Bản ${APP_VER})`;
   } else {
     $("a_email").value = cfg.email || "";
     $("a_pass").value = "";
@@ -2932,7 +2932,7 @@ async function cloudPull(silent) {
     } else if (!silent) {
       toast("☁️ Tài khoản mới — chưa có học viên trên Cloud.");
     }
-    cloudSyncPendingPhotos();
+    await cloudSyncPendingPhotos(!silent);
   } catch (e) {
     toast("⚠️ Lỗi tải Cloud: " + (e.message || "kiểm tra mạng"));
   }
@@ -2959,6 +2959,7 @@ function cloudAutoPush() {
 
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
+const APP_VER = "v14";
 const photoDownInflight = new Map();
 async function compressForCloud(blob) {
   if (!blob || blob.size <= 1200000) return blob;
@@ -2970,7 +2971,7 @@ async function compressForCloud(blob) {
   } catch (e) { return blob; }
   finally { URL.revokeObjectURL(url); }
 }
-async function cloudUploadPhoto(rec) {
+async function cloudUploadPhoto(rec, showErr) {
   if (!sb || !cloudUser || !rec || !rec.id) return false;
   let blob = photoBlob(rec);
   if (!blob && typeof rec.full === "string" && rec.full.startsWith("data:")) {
@@ -2982,7 +2983,10 @@ async function cloudUploadPhoto(rec) {
   const { error } = await sb.storage.from(PHOTO_BUCKET).upload(path, uploadBlob, {
     upsert: true, contentType: uploadBlob.type || "image/jpeg"
   });
-  if (error) return false;
+  if (error) {
+    if (showErr) toast("⚠️ Lỗi đẩy ảnh Cloud: " + (error.message || "kiểm tra bucket pt-photos"));
+    return false;
+  }
   try { await photoPut({ ...rec, cloudSynced: true }); } catch (e) {}
   return true;
 }
@@ -3019,22 +3023,36 @@ async function cloudDeletePhotos(ids) {
   } catch (e) {}
 }
 let photoSyncRunning = false;
-async function cloudSyncPendingPhotos() {
+async function cloudSyncPendingPhotos(manual) {
   if (!sb || !cloudUser || photoSyncRunning) return;
   photoSyncRunning = true;
   try {
-    const needed = new Set();
-    data.clients.forEach(c => (c.body || []).forEach(b => (b.photos || []).forEach(pid => needed.add(pid))));
+    const needed = new Map();
+    data.clients.forEach(c => (c.body || []).forEach(b => (b.photos || []).forEach(pid => needed.set(pid, c.id))));
     const local = await photoAll();
-    let uploaded = 0;
+    const localMap = new Map(local.map(r => [r.id, r]));
+    let uploaded = 0, downloaded = 0, firstErr = false;
     for (const r of local) {
       if (needed.has(r.id) && !r.cloudSynced) {
-        const ok = await cloudUploadPhoto(r);
-        if (ok) uploaded++;
+        const ok = await cloudUploadPhoto(r, !firstErr);
+        if (ok) uploaded++; else firstErr = true;
       }
     }
-    if (uploaded) toast(`🖼️ Đã đồng bộ ${uploaded} ảnh lên Cloud!`);
-  } catch (e) {}
+    for (const [pid, cid] of needed.entries()) {
+      if (!localMap.has(pid)) {
+        const got = await cloudDownloadPhoto(pid, cid);
+        if (got) downloaded++;
+      }
+    }
+    if (downloaded && curId) hydrateThumbs($("view-client"));
+    if (uploaded || downloaded) {
+      toast(`🖼️ Đồng bộ ảnh xong: ${uploaded ? `↑${uploaded} ảnh lên` : ""}${uploaded && downloaded ? " · " : ""}${downloaded ? `↓${downloaded} ảnh về` : ""}!`);
+    } else if (manual && needed.size) {
+      toast(`🖼️ Đã kiểm tra ${needed.size} ảnh — chưa có ảnh mới cần tải.`);
+    }
+  } catch (e) {
+    if (manual) toast("⚠️ Lỗi đồng bộ ảnh: " + (e.message || "lỗi mạng"));
+  }
   finally { photoSyncRunning = false; }
 }
 $("btnCloudCfg").onclick = () => {
