@@ -52,6 +52,16 @@
   .hdr-right { display:flex; align-items:center; gap:8px; flex-shrink:0; }
   .iconbtn { width:34px; height:34px; padding:0; border-radius:99px; display:inline-flex; align-items:center; justify-content:center; background:var(--card); color:var(--text); border:1px solid var(--line); font-size:16px; line-height:1; }
   .iconbtn:hover { background:var(--surface-2); filter:none; }
+  .bellbtn { position:relative; }
+  .bell-dot { position:absolute; top:-4px; right:-4px; min-width:18px; height:18px; padding:0 4px; border-radius:99px; background:var(--bad); color:#fff; font-size:11px; font-weight:700; display:inline-flex; align-items:center; justify-content:center; border:2px solid var(--bg); line-height:1; }
+  .bell-dot[hidden] { display:none; }
+  .notif-item { background:var(--surface-2); border:1px solid var(--line); border-left:4px solid var(--brand); border-radius:12px; padding:11px 12px; margin-bottom:8px; cursor:pointer; }
+  .notif-item.n-bad { border-left-color:var(--bad); background:var(--bad-soft); }
+  .notif-item.n-warn { border-left-color:var(--warn); background:var(--warn-soft); }
+  .notif-item.n-ok { border-left-color:var(--ok); }
+  .notif-head { display:flex; align-items:center; justify-content:space-between; gap:8px; font-weight:700; font-size:14px; }
+  .notif-desc { font-size:13px; color:var(--text); margin-top:4px; line-height:1.4; }
+  .notif-act { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
   .today { color:var(--muted); font-size:13px; white-space:nowrap; }
   main { max-width:560px; margin:0 auto; padding:14px 16px calc(110px + env(safe-area-inset-bottom,0px)); }
 
@@ -284,6 +294,7 @@
   <h1>Sổ tập PT <b>Khánh Duy</b></h1>
   <div class="hdr-right">
     <span class="today" id="todayLbl"></span>
+    <button type="button" class="iconbtn bellbtn" id="btnBell" title="Thông báo & Cảnh báo" aria-label="Thông báo và cảnh báo">🔔<span class="bell-dot" id="bellCount" hidden>0</span></button>
     <button type="button" class="iconbtn" id="btnTheme" title="Đổi giao diện Sáng / Tối" aria-label="Đổi Sáng hoặc Tối">🌙</button>
   </div>
 </header>
@@ -393,10 +404,12 @@
     <input id="f_pkgName" placeholder="VD: Gói 50 buổi / Gói 100 buổi">
     <div class="grid2">
       <div><label>Tổng số buổi</label><input id="f_pkgTotal" type="number" min="0" inputmode="numeric"></div>
-      <div><label>Giá (VNĐ)</label><input id="f_pkgPrice" type="number" min="0" inputmode="numeric"></div>
+      <div><label>Đã tập trước đó (buổi)</label><input id="f_pkgUsed" type="number" min="0" inputmode="numeric" placeholder="0"></div>
       <div><label>Ngày bắt đầu</label><input id="f_pkgStart" type="date"></div>
       <div><label>Ngày hết hạn (tự tính 4 / 8 tháng)</label><input id="f_pkgEnd" type="date"></div>
     </div>
+    <label>Giá gói (VNĐ)</label>
+    <input id="f_pkgPrice" type="number" min="0" inputmode="numeric">
     <label>Ghi chú gói (đã thanh toán chưa, ưu đãi...)</label>
     <textarea id="f_pkgNote"></textarea>
     <div class="actions">
@@ -494,6 +507,16 @@
       <button type="submit">Lưu cấu hình</button>
     </div>
   </form>
+</dialog>
+
+<!-- Trung tâm thông báo & cảnh báo tiến độ gói tập -->
+<dialog id="notifDlg">
+  <div class="row" style="align-items:center;margin-bottom:10px">
+    <h2 style="margin:0">🔔 Thông báo & Cảnh báo</h2>
+    <button type="button" class="sm ghost" id="n_close" autofocus>Đóng</button>
+  </div>
+  <div class="muted" id="n_summary" style="margin:0 0 12px">Đối chiếu tiến độ gói tập theo nhịp chuẩn 4 buổi/tuần & lịch sinh nhật.</div>
+  <div id="n_list"></div>
 </dialog>
 
 <!-- Xem ảnh lớn -->
@@ -639,7 +662,28 @@ function weeklyText(c) {
   return ds.map(x => DAYS[x.d] + (x.t ? " " + fmtTime(x.t) : "")).join(" · ");
 }
 function doneCount(c) {
-  return data.schedule.filter(s => s.clientId === c.id && s.status === "done" && (!c.pkg || !c.pkg.start || s.date >= c.pkg.start)).length;
+  const init = Number((c.pkg && c.pkg.usedInit) || 0);
+  const logged = data.schedule.filter(s => s.clientId === c.id && s.status === "done" && (!c.pkg || !c.pkg.start || s.date >= c.pkg.start)).length;
+  return init + logged;
+}
+function pkgPaceInfo(c, stdPerWeek = 4) {
+  const p = c.pkg || {}, total = Number(p.total || 0);
+  const done = doneCount(c), left = total > 0 ? Math.max(0, total - done) : 0;
+  if (!total || !p.end) return null;
+  const dLeft = daysLeft(p.end);
+  if (left <= 0) return { status: "done", total, done, left: 0, dLeft };
+  if (dLeft < 0) return { status: "expired", total, done, left, dLeft, overdueDays: -dLeft };
+  const weeksLeft = Math.max(dLeft / 7, 1 / 7);
+  const needPerWeek = left / weeksLeft;
+  const maxAtStd = Math.floor(weeksLeft * stdPerWeek);
+  const shortfall = Math.max(0, left - maxAtStd);
+  if (needPerWeek > stdPerWeek + 0.05) {
+    return { status: "behind", total, done, left, dLeft, weeksLeft, needPerWeek, maxAtStd, shortfall };
+  }
+  if (dLeft <= 14 || left <= 5) {
+    return { status: "soon", total, done, left, dLeft, weeksLeft, needPerWeek, maxAtStd, shortfall: 0 };
+  }
+  return { status: "ok", total, done, left, dLeft, weeksLeft, needPerWeek, maxAtStd, shortfall: 0 };
 }
 function pkgBadge(p) {
   if (!p || !p.end) return `<span class="badge b-none">Chưa có hạn gói</span>`;
@@ -830,6 +874,7 @@ function render() {
   renderMiniBday();
   renderCal();
   renderBackupNote();
+  if (typeof renderBell === "function") renderBell();
   const q = $("search").value;
   const items = data.clients
     .filter(c => matchText(q, c.name, c.nickname, c.phone))
@@ -839,13 +884,18 @@ function render() {
     return;
   }
   $("list").innerHTML = items.map(c => {
-    const wt = weeklyText(c), p = c.pkg || {}, bd = nextBirthday(c.dob), w = latestWeight(c);
+    const wt = weeklyText(c), p = c.pkg || {}, bd = nextBirthday(c.dob), w = latestWeight(c), pace = pkgPaceInfo(c);
     const sub = [c.phone || (w ? fmtNum(w) + " kg" : "Chưa có SĐT"), p.name ? (p.total ? `đã tập ${doneCount(c)}/${p.total} buổi` : p.name) : (c.goal || "Chưa có gói")].join(" · ");
     const nickBadge = c.nickname && fold(c.nickname) !== fold(c.name) ? `<span class="nick">${esc(c.nickname)}</span>` : "";
     const bdayIcon = bd && bd.days <= 7 ? ` <span title="Sinh nhật ${esc(bdayWhen(bd))}">${bd.days <= 3 && bd.days > 0 ? "🎁" : "🎂"}</span>` : "";
+    const paceBadge = pace && pace.status === "behind"
+      ? `<span class="badge b-bad">⚠️ Cần ${pace.needPerWeek.toFixed(1)}b/tuần</span>`
+      : pace && pace.status === "expired"
+      ? `<span class="badge b-bad">🔴 Quá hạn · còn ${pace.left}b</span>`
+      : pkgBadge(p);
     return `<div class="card" data-id="${esc(c.id)}">
       <div class="row"><span class="name">${esc(c.name)}${nickBadge}${bdayIcon}</span><span class="sched">${wt ? esc(wt) : `<span class="muted" style="font-weight:400">Chưa có lịch</span>`}</span></div>
-      <div class="row"><span class="muted">${esc(sub)}</span>${pkgBadge(p)}</div>
+      <div class="row"><span class="muted">${esc(sub)}</span>${paceBadge}</div>
     </div>`;
   }).join("");
 }
@@ -870,6 +920,7 @@ function openForm(id) {
   $("f_health").value = c?.health || "";
   $("f_pkgName").value = p.name || "";
   $("f_pkgTotal").value = p.total ?? "";
+  $("f_pkgUsed").value = p.usedInit ? p.usedInit : "";
   $("f_pkgPrice").value = p.price ?? "";
   $("f_pkgStart").value = p.start || "";
   $("f_pkgEnd").value = p.end || "";
@@ -881,6 +932,7 @@ $("btnCancel").onclick = () => $("dlg").close();
 $("form").onsubmit = () => {
   const old = editingId ? data.clients.find(x => x.id === editingId) : null;
   const pName = $("f_pkgName").value.trim(), pTot = $("f_pkgTotal").value === "" ? "" : Number($("f_pkgTotal").value);
+  const pUsed = $("f_pkgUsed").value === "" ? 0 : Number($("f_pkgUsed").value);
   const pStart = $("f_pkgStart").value;
   let pEnd = $("f_pkgEnd").value;
   const autoM = autoPkgMonths(pName, pTot);
@@ -899,6 +951,7 @@ $("form").onsubmit = () => {
     pkg: {
       name: pName,
       total: pTot,
+      usedInit: pUsed,
       price: $("f_pkgPrice").value === "" ? "" : Number($("f_pkgPrice").value),
       start: pStart,
       end: pEnd,
@@ -2697,12 +2750,103 @@ $("btnCloudLogin").onclick = async () => {
 $("btnCloudSync").onclick = () => cloudPull(false);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && sb && cloudUser) cloudPull(true); });
 
+// ---------- chuông thông báo & cảnh báo tiến độ gói tập ----------
+function collectNotifications() {
+  const items = [];
+  data.clients.forEach(c => {
+    const label = c.nickname && fold(c.nickname) !== fold(c.name) ? `${c.name} (${c.nickname})` : c.name;
+    const pace = pkgPaceInfo(c, 4);
+    if (pace) {
+      if (pace.status === "expired") {
+        items.push({
+          prio: 1, level: "n-bad", clientId: c.id,
+          title: `🔴 ${label} — Quá hạn gói ${pace.overdueDays} ngày`,
+          desc: `Đã tập ${pace.done}/${pace.total} buổi, vẫn còn <b>${pace.left} buổi</b> chưa tập (hạn ${fmtDate(c.pkg.end)}).`,
+          remind: `Chào ${firstName(c)}, gói PT của mình đã hết hạn ngày ${fmtDate(c.pkg.end)} và vẫn còn ${pace.left} buổi. Mình trao đổi lại lịch tập / gia hạn hỗ trợ để hoàn thành hết buổi nhé!`
+        });
+      } else if (pace.status === "behind") {
+        const wTxt = (Math.round(pace.weeksLeft * 10) / 10).toString().replace(".", ",");
+        const nTxt = (Math.round(pace.needPerWeek * 10) / 10).toString().replace(".", ",");
+        items.push({
+          prio: 2, level: "n-bad", clientId: c.id,
+          title: `⚠️ ${label} — Nguy cơ không kịp hết gói`,
+          desc: `Còn <b>${pace.left}/${pace.total} buổi</b> trong <b>${pace.dLeft} ngày</b> (~${wTxt} tuần) · cần tập <b>${nTxt} buổi/tuần</b> (vượt chuẩn 4b/tuần${pace.shortfall > 0 ? `, nếu giữ 4b/tuần sẽ dư ~${pace.shortfall} buổi` : ""}).`,
+          remind: `Chào ${firstName(c)}, anh kiểm tra tiến độ gói PT thì mình còn ${pace.left} buổi và còn ${pace.dLeft} ngày là hết hạn (${fmtDate(c.pkg.end)}). Mình cố gắng sắp xếp đi đều tầm ${Math.ceil(pace.needPerWeek)} buổi/tuần để kịp tập hết gói nha 💪`
+        });
+      } else if (pace.status === "soon") {
+        items.push({
+          prio: 3, level: "n-warn", clientId: c.id,
+          title: `🟡 ${label} — Sắp hết gói / hết buổi`,
+          desc: `Còn <b>${pace.left}/${pace.total} buổi</b> · hạn gói <b>${fmtDate(c.pkg.end)}</b> (còn ${pace.dLeft} ngày). Nhắc học viên chuẩn bị gia hạn.`,
+          remind: `Chào ${firstName(c)}, gói PT hiện tại của mình còn ${pace.left} buổi (hạn ${fmtDate(c.pkg.end)}). Mình báo trước để sắp xếp lịch và gia hạn tiếp cho liền mạch nhé!`
+        });
+      }
+    }
+    const bd = nextBirthday(c.dob);
+    if (bd && bd.days <= 7) {
+      items.push({
+        prio: bd.days <= 3 ? 3 : 4, level: "n-warn", clientId: c.id,
+        title: `${bd.days <= 3 ? "🎁" : "🎂"} Sinh nhật ${label} (${bdayWhen(bd)})`,
+        desc: bd.days <= 3 && bd.days > 0
+          ? `Nhắc chuẩn bị quà sớm! Sinh nhật tròn <b>${bd.age} tuổi</b> vào ngày ${fmtDate(c.dob).slice(0, 5)}.`
+          : `Sinh nhật tròn <b>${bd.age} tuổi</b> (${fmtDate(c.dob).slice(0, 5)}).`,
+        remind: `Chúc mừng sinh nhật ${firstName(c)}! 🎂🎉 Chúc ${firstName(c)} tuổi mới thật nhiều sức khỏe, luôn vui vẻ và ngày càng khỏe đẹp nhé! 💪`
+      });
+    }
+  });
+  return items.sort((a, b) => a.prio - b.prio);
+}
+function renderBell() {
+  const dot = $("bellCount"); if (!dot) return;
+  const list = collectNotifications();
+  if (list.length) {
+    dot.textContent = list.length > 99 ? "99+" : String(list.length);
+    dot.hidden = false;
+  } else {
+    dot.hidden = true;
+  }
+}
+function openNotifDlg() {
+  const list = collectNotifications();
+  const red = list.filter(x => x.level === "n-bad").length;
+  const warn = list.filter(x => x.level === "n-warn").length;
+  $("n_summary").textContent = list.length
+    ? `Có ${list.length} thông báo (${red ? red + " cảnh báo gấp" : ""}${red && warn ? " · " : ""}${warn ? warn + " nhắc nhở" : ""}) — chuẩn đối chiếu 4 buổi/tuần.`
+    : "Tất cả học viên đều đang đúng tiến độ gói tập (4 buổi/tuần) và chưa có cảnh báo mới.";
+  $("n_list").innerHTML = list.length ? list.map((it, idx) => `
+    <div class="notif-item ${it.level}" data-n-open="${esc(it.clientId)}">
+      <div class="notif-head"><span>${esc(it.title)}</span><span style="font-size:12px;color:var(--muted)">Xem →</span></div>
+      <div class="notif-desc">${it.desc}</div>
+      ${it.remind ? `<div class="notif-act"><button type="button" class="sm ghost" data-n-copy="${idx}">💬 Chép tin nhắc khách</button></div>` : ""}
+    </div>`).join("")
+    : `<div class="empty">🎉 Không có cảnh báo nào lúc này!<br>Khi có khách sắp trễ tiến độ gói (vượt 4b/tuần) hoặc sắp sinh nhật, chuông sẽ tự báo ở đây.</div>`;
+  $("notifDlg")._items = list;
+  $("notifDlg").showModal();
+}
+$("btnBell").onclick = openNotifDlg;
+$("n_close").onclick = () => $("notifDlg").close();
+$("n_list").onclick = async e => {
+  const cp = e.target.closest("[data-n-copy]");
+  if (cp) {
+    e.stopPropagation();
+    const it = ($("notifDlg")._items || [])[+cp.dataset.nCopy];
+    if (it && it.remind) {
+      try { await navigator.clipboard.writeText(it.remind); toast("Đã chép tin nhắn nhắc khách! Mở Zalo/Messenger dán gửi nhé."); }
+      catch (err) { window.prompt("Chép tin nhắn dưới đây:", it.remind); }
+    }
+    return;
+  }
+  const row = e.target.closest("[data-n-open]");
+  if (row) { $("notifDlg").close(); showClient(row.dataset.nOpen); }
+};
+
 // ---------- khởi động ----------
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 initTheme();
 updateTodayLabel();
 render();
+renderBell();
 renderStore();
 renderSyncStatus();
 renderEx();
