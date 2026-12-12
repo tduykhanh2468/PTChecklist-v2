@@ -1,7 +1,7 @@
 {
-  "name": "Sổ tập PT Khánh Duy",
-  "short_name": "PT Khánh Duy",
-  "description": "Quản lý khách, giáo án và lịch tập của HLV Khánh Duy",
+  "name": "PT CheckList",
+  "short_name": "PT CheckList",
+  "description": "Quản lý khách hàng, giáo án, lịch tập và thu nhập cho PT",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

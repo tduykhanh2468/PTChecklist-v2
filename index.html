@@ -6,9 +6,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<title>Sổ tập PT Khánh Duy</title>
-<meta name="apple-mobile-web-app-title" content="PT Khánh Duy">
-<meta name="application-name" content="Sổ tập PT Khánh Duy">
+<title>PT CheckList</title>
+<meta name="apple-mobile-web-app-title" content="PT CheckList">
+<meta name="application-name" content="PT CheckList">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="theme-color" id="metaTheme" content="#F1F4F2">
@@ -689,13 +689,21 @@
   .cli-m-row:first-child { border-top:0; }
   .ck-mhdr { font-size:11px; font-weight:700; color:var(--brand); text-transform:uppercase; letter-spacing:.04em; padding:7px 2px 2px; margin-top:4px; }
   .ck-mhdr:first-child { margin-top:0; padding-top:2px; }
+  .hdr-brand { display:flex; align-items:center; gap:8px; min-width:0; }
+  .hdr-user {
+    font-size:12.5px; font-weight:700; color:var(--brand);
+    background:var(--accent-soft); padding:4px 10px; border-radius:99px;
+    max-width:155px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    line-height:1.2;
+  }
+  .hdr-user[hidden] { display:none; }
 </style>
 </head>
 <body class="locked">
-<section id="authGate" class="auth-gate" aria-label="Đăng nhập Sổ tập PT">
+<section id="authGate" class="auth-gate" aria-label="Đăng nhập PT CheckList">
   <div class="gate-card">
     <div class="gate-logo">🏋️</div>
-    <h1 class="gate-title">Sổ tập PT <b>Khánh Duy</b></h1>
+    <h1 class="gate-title">PT <b>CheckList</b></h1>
     <p class="gate-sub">Quản lý học viên, lịch tập, thực đơn 5 mục tiêu & cảnh báo tiến độ gói tập — đồng bộ tự động trên iPhone, Laptop và PC.</p>
     <div id="gateLoading" class="muted" style="margin:12px 0">Đang kiểm tra tài khoản...</div>
     <div id="gateActions" style="display:none">
@@ -708,7 +716,10 @@
   </div>
 </section>
 <header>
-  <h1>Sổ tập PT <b id="hdrBrandName">Khánh Duy</b></h1>
+  <div class="hdr-brand">
+    <h1>PT <b>CheckList</b></h1>
+    <span class="hdr-user" id="hdrUserName" hidden></span>
+  </div>
   <div class="hdr-right">
     <span class="today" id="todayLbl" style="display:none"></span>
     <button type="button" class="acct-pill" id="btnAccount" style="display:none" title="Tài khoản Cloud">Đăng nhập</button>
@@ -2580,11 +2591,17 @@ function getIncCfg() {
     r3: Number(s.r3) >= 0 ? Number(s.r3) : DEF_INC_CFG.r3
   };
 }
+function getGoogleDisplayName() {
+  if (typeof cloudUser === "undefined" || !cloudUser) return "";
+  const m = cloudUser.user_metadata || {};
+  return String(m.full_name || m.name || m.preferred_username || (cloudUser.email ? cloudUser.email.split("@")[0] : "")).trim();
+}
 function getPtProfile() {
   const p = (data && data.profile) || {};
   const email = (typeof cloudUser !== "undefined" && cloudUser && cloudUser.email) ? cloudUser.email : "";
   const isOwner = !email || email.toLowerCase() === OWNER_EMAIL;
-  const fallbackName = isOwner ? "Khánh Duy" : email.split("@")[0];
+  const gName = getGoogleDisplayName();
+  const fallbackName = gName || (isOwner ? "Khánh Duy" : "");
   return {
     name: (p.name || "").trim() || fallbackName,
     gym: (p.gym || "").trim() || (isOwner ? "Kong Gym" : ""),
@@ -2599,9 +2616,14 @@ function ptInitials(name) {
 }
 function applyBrandName() {
   const prof = getPtProfile();
-  const el = $("hdrBrandName");
-  if (el) el.textContent = prof.name;
-  document.title = `Sổ tập PT ${prof.name}`;
+  const display = prof.name || getGoogleDisplayName();
+  const el = $("hdrUserName");
+  if (el) {
+    el.textContent = display;
+    el.title = display;
+    el.hidden = !display;
+  }
+  document.title = display ? `PT CheckList · ${display}` : "PT CheckList";
 }
 function fmtTrieu(n) {
   return (Math.round((Number(n) || 0) / 1000) / 1000).toString().replace(".", ",") + "tr";
@@ -4556,7 +4578,7 @@ $("renewForm").onsubmit = () => {
 
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v24";
+const APP_VER = "v25";
 const SYNCED_PHOTOS_KEY = "pt-synced-photos";
 const photoDownInflight = new Map();
 function getSyncedPhotoSet() {
