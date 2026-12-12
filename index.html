@@ -579,6 +579,7 @@
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
         <button type="button" id="a_syncNow" style="flex:1">☁️ Đồng bộ ngay</button>
+        <button type="button" class="ghost" id="a_syncPhotos">🖼️ Đẩy lại toàn bộ ảnh</button>
         <button type="button" class="danger" id="a_logout">🚪 Đăng xuất</button>
       </div>
     </div>
@@ -2959,7 +2960,7 @@ function cloudAutoPush() {
 
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v14";
+const APP_VER = "v15";
 const photoDownInflight = new Map();
 async function compressForCloud(blob) {
   if (!blob || blob.size <= 1200000) return blob;
@@ -3023,7 +3024,7 @@ async function cloudDeletePhotos(ids) {
   } catch (e) {}
 }
 let photoSyncRunning = false;
-async function cloudSyncPendingPhotos(manual) {
+async function cloudSyncPendingPhotos(manual, forceAll) {
   if (!sb || !cloudUser || photoSyncRunning) return;
   photoSyncRunning = true;
   try {
@@ -3033,7 +3034,7 @@ async function cloudSyncPendingPhotos(manual) {
     const localMap = new Map(local.map(r => [r.id, r]));
     let uploaded = 0, downloaded = 0, firstErr = false;
     for (const r of local) {
-      if (needed.has(r.id) && !r.cloudSynced) {
+      if ((needed.has(r.id) || forceAll) && (forceAll || !r.cloudSynced)) {
         const ok = await cloudUploadPhoto(r, !firstErr);
         if (ok) uploaded++; else firstErr = true;
       }
@@ -3047,14 +3048,18 @@ async function cloudSyncPendingPhotos(manual) {
     if (downloaded && curId) hydrateThumbs($("view-client"));
     if (uploaded || downloaded) {
       toast(`🖼️ Đồng bộ ảnh xong: ${uploaded ? `↑${uploaded} ảnh lên` : ""}${uploaded && downloaded ? " · " : ""}${downloaded ? `↓${downloaded} ảnh về` : ""}!`);
-    } else if (manual && needed.size) {
-      toast(`🖼️ Đã kiểm tra ${needed.size} ảnh — chưa có ảnh mới cần tải.`);
+    } else if (manual) {
+      toast(`🖼️ Hồ sơ có ${needed.size} ảnh · Máy này có ${local.length} ảnh (đã kiểm tra xong).`);
     }
   } catch (e) {
     if (manual) toast("⚠️ Lỗi đồng bộ ảnh: " + (e.message || "lỗi mạng"));
   }
   finally { photoSyncRunning = false; }
 }
+$("a_syncPhotos").onclick = async () => {
+  toast("🖼️ Đang đẩy & tải toàn bộ ảnh...");
+  await cloudSyncPendingPhotos(true, true);
+};
 $("btnCloudCfg").onclick = () => {
   const cfg = getCloudCfg();
   $("c_url").value = cfg.url || "";

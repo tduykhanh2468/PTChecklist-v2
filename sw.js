@@ -1,10 +1,15 @@
 // Service worker: ưu tiên mạng (để luôn có bản mới), mất mạng thì dùng bản đã lưu.
-const CACHE = "pt-app-v14";
+const CACHE = "pt-app-v15";
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(["./", "./index.html", "./manifest.json", "./icon.svg"])));
   self.skipWaiting();
 });
-self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
+self.addEventListener("activate", e => {
+  e.waitUntil(
+    caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
   e.respondWith(
