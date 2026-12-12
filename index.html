@@ -873,10 +873,12 @@
     <div id="rnCurInfo" class="muted" style="margin:0 0 10px"></div>
     <label>Kiểu áp dụng gói mới</label>
     <select id="rn_mode">
-      <option value="fresh">🔄 Bắt đầu gói mới ngay (cất gói cũ vào Lịch sử gói)</option>
-      <option value="stack">➕ Cộng dồn nối tiếp vào gói đang tập (bảo lưu buổi còn dư)</option>
+      <option value="carry">🛡️ Bảo lưu buổi dư sang gói mới (mở sau khi xong gói mới, trong hạn gói mới)</option>
+      <option value="fresh">🔄 Bắt đầu gói mới ngay (không mang buổi dư cũ)</option>
+      <option value="stack">➕ Cộng dồn nối tiếp vào gói đang tập (nối dài hạn cũ)</option>
       <option value="queue">⏳ Xếp hàng "Gói chờ kích hoạt" (tập xong gói cũ tự bật)</option>
     </select>
+    <div id="rnCarryHint" class="notice" style="display:none;margin:8px 0 0"></div>
     <div class="pkgchips" id="rnPresets" style="margin-top:10px">
       <button type="button" class="chip" data-rpkg="50">⚡ Gói 50 buổi (4 tháng)</button>
       <button type="button" class="chip" data-rpkg="100">⚡ Gói 100 buổi (8 tháng)</button>
@@ -1303,14 +1305,22 @@ function doneCount(c) {
   const logged = data.schedule.filter(s => s.clientId === c.id && s.status === "done" && (!c.pkg || !c.pkg.start || s.date >= c.pkg.start)).length;
   return init + logged;
 }
+function carryStatusText(c) {
+  const p = c.pkg || {}, tot = Number(p.total || 0), co = Number(p.carryOver || 0);
+  if (!co) return "";
+  const done = doneCount(c), coDone = Math.max(0, done - tot);
+  if (done < tot) return `🔒 +${co}b bảo lưu gói trước (mở sau khi tập xong ${tot}b gói chính${p.end ? `, chỉ trong hạn ${fmtDate(p.end)}` : ""})`;
+  if (coDone < co) return `🔓 Đang tập buổi bảo lưu: ${coDone}/${co}b${p.end ? ` (hạn ${fmtDate(p.end)})` : ""}`;
+  return `✅ Đã tập trọn ${tot}b + ${co}b bảo lưu`;
+}
 function pkgPaceInfo(c, stdPerWeek = 4) {
-  const p = c.pkg || {}, total = Number(p.total || 0);
+  const p = c.pkg || {}, baseTot = Number(p.total || 0), co = Number(p.carryOver || 0), total = baseTot + co;
   const done = doneCount(c), left = total > 0 ? Math.max(0, total - done) : 0;
   if (!total) return null;
-  if (left <= 0) return { status: "done", total, done, left: 0, dLeft: p.end ? daysLeft(p.end) : null };
-  if (!p.end) return left <= 10 ? { status: "soon", total, done, left, dLeft: null } : null;
+  if (left <= 0) return { status: "done", total, baseTot, carryOver: co, done, left: 0, dLeft: p.end ? daysLeft(p.end) : null };
+  if (!p.end) return left <= 10 ? { status: "soon", total, baseTot, carryOver: co, done, left, dLeft: null } : null;
   const dLeft = daysLeft(p.end);
-  if (dLeft < 0) return { status: "expired", total, done, left, dLeft, overdueDays: -dLeft };
+  if (dLeft < 0) return { status: "expired", total, baseTot, carryOver: co, done, left, dLeft, overdueDays: -dLeft };
   const weeksLeft = Math.max(dLeft / 7, 1 / 7);
   const needPerWeek = left / weeksLeft;
   const maxAtStd = Math.floor(weeksLeft * stdPerWeek);
@@ -1318,16 +1328,16 @@ function pkgPaceInfo(c, stdPerWeek = 4) {
   const dElapsed = p.start ? Math.max(1, -daysLeft(p.start)) : null;
   const curPace = dElapsed ? done / (dElapsed / 7) : null;
   if (needPerWeek > stdPerWeek + 0.05) {
-    return { status: "behind", total, done, left, dLeft, weeksLeft, needPerWeek, curPace, maxAtStd, shortfall };
+    return { status: "behind", total, baseTot, carryOver: co, done, left, dLeft, weeksLeft, needPerWeek, curPace, maxAtStd, shortfall };
   }
   if (curPace !== null && dElapsed >= 21 && curPace < needPerWeek - 0.3 && needPerWeek >= 2.8) {
     const estShortfall = Math.max(0, Math.round(left - curPace * weeksLeft));
-    return { status: "slow", total, done, left, dLeft, weeksLeft, needPerWeek, curPace, maxAtStd, shortfall: estShortfall };
+    return { status: "slow", total, baseTot, carryOver: co, done, left, dLeft, weeksLeft, needPerWeek, curPace, maxAtStd, shortfall: estShortfall };
   }
   if (dLeft <= 14 || left <= 10) {
-    return { status: "soon", total, done, left, dLeft, weeksLeft, needPerWeek, curPace, maxAtStd, shortfall: 0 };
+    return { status: "soon", total, baseTot, carryOver: co, done, left, dLeft, weeksLeft, needPerWeek, curPace, maxAtStd, shortfall: 0 };
   }
-  return { status: "ok", total, done, left, dLeft, weeksLeft, needPerWeek, curPace, maxAtStd, shortfall: 0 };
+  return { status: "ok", total, baseTot, carryOver: co, done, left, dLeft, weeksLeft, needPerWeek, curPace, maxAtStd, shortfall: 0 };
 }
 function pkgBadge(p) {
   if (!p || !p.end) return `<span class="badge b-none">Chưa có hạn gói</span>`;
@@ -1522,7 +1532,7 @@ $("miniBday").onclick = e => { const b = e.target.closest("[data-open]"); if (b)
 // ---------- danh sách khách (tách Đang tập & Đã hết hạn) ----------
 let clientFilter = "active";
 function isClientExpired(c) {
-  const p = c.pkg || {}, tot = Number(p.total || 0);
+  const p = c.pkg || {}, tot = Number(p.total || 0) + Number(p.carryOver || 0);
   if (tot > 0 && doneCount(c) >= tot) return true;
   if (p.end && daysLeft(p.end) < 0) return true;
   return false;
@@ -1824,7 +1834,7 @@ function renderClient() {
         <div class="infocell"><div class="il">Ngày sinh</div><div class="iv">${c.dob ? esc(fmtDate(c.dob) + (age !== null && age >= 0 ? ` (${age}t)` : "")) : "—"}</div></div>
         <div class="infocell"><div class="il">Chiều cao / Cân nặng</div><div class="iv">${esc([c.height ? c.height + " cm" : "", w ? fmtNum(w) + " kg" : ""].filter(Boolean).join(" · ") || "—")}</div></div>
         <div class="infocell wide"><div class="il">Mục tiêu</div><div class="iv">${esc(c.goal || "Chưa chọn")}</div></div>
-        <div class="infocell wide"><div class="il">Gói PT hiện tại</div><div class="iv">${pk.name ? esc(pk.name) : "Chưa có gói"}${pk.total ? ` · đã tập ${doneCount(c)}/${pk.total} buổi` : ""}${pk.start ? ` · từ ${fmtDate(pk.start)}` : ""}${pk.end ? ` → ${fmtDate(pk.end)}` : ""}</div></div>
+        <div class="infocell wide"><div class="il">Gói PT hiện tại</div><div class="iv">${pk.name ? esc(pk.name) : "Chưa có gói"}${pk.total ? ` · đã tập ${doneCount(c)}/${pk.total}${pk.carryOver ? ` (+${pk.carryOver}b bảo lưu)` : ""} buổi` : ""}${pk.start ? ` · từ ${fmtDate(pk.start)}` : ""}${pk.end ? ` → ${fmtDate(pk.end)}` : ""}</div>${pk.carryOver ? `<div class="muted" style="margin-top:4px;color:var(--brand);font-weight:600">${esc(carryStatusText(c))}</div>` : ""}</div>
         ${c.health ? `<div class="infocell wide"><div class="il">Lưu ý sức khỏe / chấn thương</div><div class="iv" style="color:var(--warn)">⚠ ${esc(c.health)}</div></div>` : ""}
       </div>
       ${gcal ? `<div style="margin-top:10px"><a class="btnlink" href="${esc(gcal)}" target="_blank" rel="noopener">📅 Ghim nhắc sinh nhật sớm 3 ngày lên Google Lịch</a></div>` : ""}
@@ -4461,18 +4471,41 @@ function cloudAutoPush() {
   cloudPushTimer = setTimeout(() => cloudPush(true), 1500);
 }
 
-// ---------- gia hạn / mua gói mới + tự tính vào Hoa hồng bán gói (Com Bán) ----------
+// ---------- gia hạn / mua gói mới + bảo lưu 1 đời gói + tự tính vào Hoa hồng (Com Bán) ----------
 let renewClientId = null;
+function calcCarryFromPkg(c) {
+  const pk = (c && c.pkg) || {}, baseTot = Number(pk.total || 0), oldCo = Number(pk.carryOver || 0);
+  const done = c ? doneCount(c) : 0;
+  // Chỉ phần buổi dư của CHÍNH gói hiện tại (baseTot - done) mới được bảo lưu sang gói sau.
+  // Phần bảo lưu từ gói trước nữa (oldCo) nếu chưa tập xong sẽ hết hiệu lực, KHÔNG chuyển sang gói sau nữa.
+  const eligible = baseTot > 0 ? Math.max(0, baseTot - done) : 0;
+  const expiredOldCarry = oldCo > 0 ? Math.max(0, oldCo - Math.max(0, done - baseTot)) : 0;
+  return { eligible, expiredOldCarry, baseTot, oldCo, done };
+}
+function updateRenewCarryHint() {
+  const box = $("rnCarryHint"); if (!box) return;
+  const c = data.clients.find(x => x.id === renewClientId);
+  if (!c || $("rn_mode").value !== "carry") { box.style.display = "none"; return; }
+  const { eligible, expiredOldCarry } = calcCarryFromPkg(c);
+  const endTxt = $("rn_end").value ? fmtDate($("rn_end").value) : "hạn gói mới";
+  const parts = [];
+  if (eligible > 0) parts.push(`🛡️ Sẽ bảo lưu <b>${eligible} buổi dư</b> của gói hiện tại → mở khóa sau khi tập xong gói mới, chỉ có hiệu lực trong hạn gói mới (${endTxt}).`);
+  else parts.push("Gói chính hiện tại đã tập đủ buổi (0 buổi dư bảo lưu).");
+  if (expiredOldCarry > 0) parts.push(`⚠️ ${expiredOldCarry} buổi bảo lưu từ gói trước nữa sẽ hết hiệu lực (không cộng tiếp sang gói thứ 3).`);
+  box.innerHTML = parts.join("<br>");
+  box.style.display = "";
+}
 function openRenewForm(clientId) {
   const c = data.clients.find(x => x.id === clientId); if (!c) return;
   renewClientId = c.id;
-  const pk = c.pkg || {}, tot = Number(pk.total || 0), done = doneCount(c), left = tot > 0 ? Math.max(0, tot - done) : 0;
+  const pk = c.pkg || {}, tot = Number(pk.total || 0), co = Number(pk.carryOver || 0), done = doneCount(c);
+  const { eligible } = calcCarryFromPkg(c);
   const expired = isClientExpired(c);
   $("rnTitle").textContent = `🔄 Gia hạn · ${c.name}`;
   $("rnCurInfo").textContent = tot
-    ? `Gói hiện tại: ${pk.name || `Gói ${tot} buổi`} · đã tập ${done}/${tot}b${left ? ` (còn ${left}b)` : " (đã xong)"}${pk.end ? ` · hạn ${fmtDate(pk.end)}` : ""}`
+    ? `Gói hiện tại: ${pk.name || `Gói ${tot} buổi`} · đã tập ${done}/${tot}${co ? ` (+${co}b bảo lưu)` : ""}b${eligible ? ` · còn ${eligible}b gói chính` : " · đã xong gói chính"}${pk.end ? ` · hạn ${fmtDate(pk.end)}` : ""}`
     : "Chưa có gói hiện tại — tạo gói mới và tính vào Hoa hồng bán gói.";
-  $("rn_mode").value = (expired || !tot || left <= 0) ? "fresh" : "stack";
+  $("rn_mode").value = (expired && eligible > 0) ? "carry" : (expired || !tot || eligible <= 0) ? "fresh" : "stack";
   $("rn_name").value = pk.name || "Gói 50 buổi";
   $("rn_total").value = tot || 50;
   const defPrice = typeof effectivePkgPrice === "function" ? effectivePkgPrice({ name: $("rn_name").value, total: Number($("rn_total").value), price: pk.price }).price : (pk.price || "");
@@ -4484,6 +4517,7 @@ function openRenewForm(clientId) {
   $("rn_payDate").value = today();
   $("rn_note").value = "";
   $("rn_addSale").checked = true;
+  updateRenewCarryHint();
   $("renewDlg").showModal();
 }
 $("rnPresets").onclick = e => {
@@ -4498,13 +4532,16 @@ $("rnPresets").onclick = e => {
     const ep = effectivePkgPrice({ name: `Gói ${n} buổi`, total: n, price: "" });
     if (ep && ep.price > 0) $("rn_price").value = ep.price;
   }
+  updateRenewCarryHint();
 };
-$("rn_start").onchange = $("rn_mode").onchange = () => {
+$("rn_start").onchange = $("rn_mode").onchange = $("rn_end").onchange = () => {
   const c = data.clients.find(x => x.id === renewClientId), pk = (c && c.pkg) || {};
   const m = autoPkgMonths($("rn_name").value, $("rn_total").value);
-  if (!m) return;
-  const baseStart = ($("rn_mode").value === "stack" && pk.end && !isClientExpired(c)) ? pk.end : ($("rn_start").value || today());
-  $("rn_end").value = addMonthsYmd(baseStart, m);
+  if (m && event && event.target !== $("rn_end")) {
+    const baseStart = ($("rn_mode").value === "stack" && pk.end && !isClientExpired(c)) ? pk.end : ($("rn_start").value || today());
+    $("rn_end").value = addMonthsYmd(baseStart, m);
+  }
+  updateRenewCarryHint();
 };
 $("rnCancel").onclick = () => $("renewDlg").close();
 function activateNextPkg(clientId) {
@@ -4517,7 +4554,7 @@ function activateNextPkg(clientId) {
   }
   const np = c.nextPkg;
   const start = today(), m = autoPkgMonths(np.name, np.total) || 4;
-  c.pkg = { name: np.name, total: Number(np.total), usedInit: 0, price: np.price || "", start, end: np.end || addMonthsYmd(start, m), note: np.note || "" };
+  c.pkg = { name: np.name, total: Number(np.total), carryOver: Number(np.carryOver || 0), usedInit: 0, price: np.price || "", start, end: np.end || addMonthsYmd(start, m), note: np.note || "" };
   delete c.nextPkg;
   save(); autoSyncPush(); render(); if (curId === c.id) renderClient();
   toast(`▶ Đã kích hoạt ${c.pkg.name} cho ${c.name}!`);
@@ -4537,20 +4574,27 @@ $("renewForm").onsubmit = () => {
   const old = c.pkg || {}, oldDone = doneCount(c), oldTot = Number(old.total || 0);
   c.pkgHistory = c.pkgHistory || [];
 
-  if (mode === "fresh") {
+  if (mode === "carry") {
+    const { eligible, expiredOldCarry } = calcCarryFromPkg(c);
     if (oldTot || old.name) {
-      c.pkgHistory.push({ name: old.name || `Gói ${oldTot} buổi`, total: oldTot, done: oldDone, price: old.price || "", start: old.start || "", end: old.end || "", archivedAt: today(), note: old.note || "Gói trước đó" });
+      const hNotes = [old.note, eligible ? `Bảo lưu ${eligible}b sang gói mới` : "", expiredOldCarry ? `Hủy ${expiredOldCarry}b bảo lưu cũ (hết 1 đời gói)` : ""].filter(Boolean).join(" · ");
+      c.pkgHistory.push({ name: old.name || `Gói ${oldTot} buổi`, total: oldTot, carryOver: Number(old.carryOver || 0), done: oldDone, price: old.price || "", start: old.start || "", end: old.end || "", archivedAt: today(), note: hNotes });
     }
-    c.pkg = { name: newName, total: newTotal, usedInit: 0, price: newPrice, start, end, note };
+    c.pkg = { name: newName, total: newTotal, carryOver: eligible, usedInit: 0, price: newPrice, start, end, note };
+  } else if (mode === "fresh") {
+    if (oldTot || old.name) {
+      c.pkgHistory.push({ name: old.name || `Gói ${oldTot} buổi`, total: oldTot, carryOver: Number(old.carryOver || 0), done: oldDone, price: old.price || "", start: old.start || "", end: old.end || "", archivedAt: today(), note: old.note || "Gói trước đó" });
+    }
+    c.pkg = { name: newName, total: newTotal, carryOver: 0, usedInit: 0, price: newPrice, start, end, note };
   } else if (mode === "stack") {
     const oldLeft = oldTot > 0 ? Math.max(0, oldTot - oldDone) : 0;
     if (oldTot || old.name) {
       c.pkgHistory.push({ name: old.name || `Gói ${oldTot} buổi`, total: oldTot, done: oldDone, price: old.price || "", start: old.start || "", end: old.end || "", archivedAt: today(), note: `Mua nối tiếp khi còn ${oldLeft}b` });
     }
     const baseEnd = (old.end && daysLeft(old.end) >= 0) ? addMonthsYmd(old.end, autoM) : end;
-    c.pkg = { name: newName + (oldLeft ? ` (+${oldLeft}b cũ)` : ""), total: oldTot + newTotal, usedInit: Number(old.usedInit || 0), price: newPrice, start: old.start || start, end: baseEnd, note };
+    c.pkg = { name: newName + (oldLeft ? ` (+${oldLeft}b cũ)` : ""), total: oldTot + newTotal, carryOver: Number(old.carryOver || 0), usedInit: Number(old.usedInit || 0), price: newPrice, start: old.start || start, end: baseEnd, note };
   } else if (mode === "queue") {
-    c.nextPkg = { name: newName, total: newTotal, price: newPrice, start, end, note, paidAt: payDate };
+    c.nextPkg = { name: newName, total: newTotal, carryOver: 0, price: newPrice, start, end, note, paidAt: payDate };
   }
 
   let saleAdded = false;
@@ -4565,7 +4609,7 @@ $("renewForm").onsubmit = () => {
         clientName: c.name,
         pkgName: `${newName} (Gia hạn)`,
         amount: amt,
-        note: note || (mode === "stack" ? "Khách đang tập mua nối tiếp" : mode === "queue" ? "Gói chờ kích hoạt" : "Khách cũ gia hạn")
+        note: note || (mode === "carry" ? "Gia hạn kèm bảo lưu 1 đời gói" : mode === "stack" ? "Khách đang tập mua nối tiếp" : mode === "queue" ? "Gói chờ kích hoạt" : "Khách cũ gia hạn")
       });
       saleAdded = true;
     }
@@ -4573,12 +4617,12 @@ $("renewForm").onsubmit = () => {
   save(); autoSyncPush(); render();
   if (typeof renderIncome === "function") renderIncome();
   if (curId === c.id) renderClient();
-  toast(`✅ Đã gia hạn ${newName} cho ${c.name}${saleAdded ? " & cộng vào Hoa hồng bán gói 💰" : ""}!`);
+  toast(`✅ Đã gia hạn ${newName} cho ${c.name}${mode === "carry" && c.pkg.carryOver ? ` (+${c.pkg.carryOver}b bảo lưu)` : ""}${saleAdded ? " & cộng Hoa hồng 💰" : ""}!`);
 };
 
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v25";
+const APP_VER = "v26";
 const SYNCED_PHOTOS_KEY = "pt-synced-photos";
 const photoDownInflight = new Map();
 function getSyncedPhotoSet() {
