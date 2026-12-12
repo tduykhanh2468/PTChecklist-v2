@@ -669,21 +669,28 @@ function doneCount(c) {
 function pkgPaceInfo(c, stdPerWeek = 4) {
   const p = c.pkg || {}, total = Number(p.total || 0);
   const done = doneCount(c), left = total > 0 ? Math.max(0, total - done) : 0;
-  if (!total || !p.end) return null;
+  if (!total) return null;
+  if (left <= 0) return { status: "done", total, done, left: 0, dLeft: p.end ? daysLeft(p.end) : null };
+  if (!p.end) return left <= 10 ? { status: "soon", total, done, left, dLeft: null } : null;
   const dLeft = daysLeft(p.end);
-  if (left <= 0) return { status: "done", total, done, left: 0, dLeft };
   if (dLeft < 0) return { status: "expired", total, done, left, dLeft, overdueDays: -dLeft };
   const weeksLeft = Math.max(dLeft / 7, 1 / 7);
   const needPerWeek = left / weeksLeft;
   const maxAtStd = Math.floor(weeksLeft * stdPerWeek);
   const shortfall = Math.max(0, left - maxAtStd);
+  const dElapsed = p.start ? Math.max(1, -daysLeft(p.start)) : null;
+  const curPace = dElapsed ? done / (dElapsed / 7) : null;
   if (needPerWeek > stdPerWeek + 0.05) {
-    return { status: "behind", total, done, left, dLeft, weeksLeft, needPerWeek, maxAtStd, shortfall };
+    return { status: "behind", total, done, left, dLeft, weeksLeft, needPerWeek, curPace, maxAtStd, shortfall };
   }
-  if (dLeft <= 14 || left <= 5) {
-    return { status: "soon", total, done, left, dLeft, weeksLeft, needPerWeek, maxAtStd, shortfall: 0 };
+  if (curPace !== null && dElapsed >= 21 && curPace < needPerWeek - 0.3 && needPerWeek >= 2.8) {
+    const estShortfall = Math.max(0, Math.round(left - curPace * weeksLeft));
+    return { status: "slow", total, done, left, dLeft, weeksLeft, needPerWeek, curPace, maxAtStd, shortfall: estShortfall };
   }
-  return { status: "ok", total, done, left, dLeft, weeksLeft, needPerWeek, maxAtStd, shortfall: 0 };
+  if (dLeft <= 14 || left <= 10) {
+    return { status: "soon", total, done, left, dLeft, weeksLeft, needPerWeek, curPace, maxAtStd, shortfall: 0 };
+  }
+  return { status: "ok", total, done, left, dLeft, weeksLeft, needPerWeek, curPace, maxAtStd, shortfall: 0 };
 }
 function pkgBadge(p) {
   if (!p || !p.end) return `<span class="badge b-none">Chưa có hạn gói</span>`;
@@ -2773,12 +2780,28 @@ function collectNotifications() {
           desc: `Còn <b>${pace.left}/${pace.total} buổi</b> trong <b>${pace.dLeft} ngày</b> (~${wTxt} tuần) · cần tập <b>${nTxt} buổi/tuần</b> (vượt chuẩn 4b/tuần${pace.shortfall > 0 ? `, nếu giữ 4b/tuần sẽ dư ~${pace.shortfall} buổi` : ""}).`,
           remind: `Chào ${firstName(c)}, anh kiểm tra tiến độ gói PT thì mình còn ${pace.left} buổi và còn ${pace.dLeft} ngày là hết hạn (${fmtDate(c.pkg.end)}). Mình cố gắng sắp xếp đi đều tầm ${Math.ceil(pace.needPerWeek)} buổi/tuần để kịp tập hết gói nha 💪`
         });
+      } else if (pace.status === "slow") {
+        const cTxt = (Math.round(pace.curPace * 10) / 10).toString().replace(".", ",");
+        const nTxt = (Math.round(pace.needPerWeek * 10) / 10).toString().replace(".", ",");
+        items.push({
+          prio: 2.5, level: "n-warn", clientId: c.id,
+          title: `🟠 ${label} — Đang đi chậm (${cTxt}b/tuần)`,
+          desc: `Còn <b>${pace.left}/${pace.total} buổi</b> trong <b>${pace.dLeft} ngày</b> · cần tăng lên <b>${nTxt} buổi/tuần</b>${pace.shortfall > 0 ? ` (nếu giữ nhịp cũ sẽ dư ~${pace.shortfall} buổi)` : ""}.`,
+          remind: `Chào ${firstName(c)}, anh xem lại tiến độ gói PT thì mình đang đi trung bình ${cTxt} buổi/tuần. Mình còn ${pace.left} buổi và hạn tới ${fmtDate(c.pkg.end)}, cố gắng đi đều ${Math.ceil(pace.needPerWeek)} buổi/tuần để kịp tập hết gói nha 💪`
+        });
       } else if (pace.status === "soon") {
         items.push({
           prio: 3, level: "n-warn", clientId: c.id,
-          title: `🟡 ${label} — Sắp hết gói / hết buổi`,
-          desc: `Còn <b>${pace.left}/${pace.total} buổi</b> · hạn gói <b>${fmtDate(c.pkg.end)}</b> (còn ${pace.dLeft} ngày). Nhắc học viên chuẩn bị gia hạn.`,
-          remind: `Chào ${firstName(c)}, gói PT hiện tại của mình còn ${pace.left} buổi (hạn ${fmtDate(c.pkg.end)}). Mình báo trước để sắp xếp lịch và gia hạn tiếp cho liền mạch nhé!`
+          title: `🟡 ${label} — Sắp hết buổi / sắp hết gói`,
+          desc: `Còn <b>${pace.left}/${pace.total} buổi</b>${c.pkg.end ? ` · hạn gói <b>${fmtDate(c.pkg.end)}</b> (còn ${pace.dLeft} ngày)` : " (chưa nhập ngày bắt đầu/hết hạn)"}. Nhắc học viên chuẩn bị gia hạn.`,
+          remind: `Chào ${firstName(c)}, gói PT hiện tại của mình chỉ còn ${pace.left} buổi${c.pkg.end ? ` (hạn ${fmtDate(c.pkg.end)})` : ""}. Anh báo trước để mình sắp xếp gia hạn tiếp cho liền mạch nhé!`
+        });
+      } else if (pace.status === "done") {
+        items.push({
+          prio: 3.5, level: "n-ok", clientId: c.id,
+          title: `✅ ${label} — Đã hoàn thành ${pace.done}/${pace.total} buổi`,
+          desc: `Học viên đã tập hết gói hiện tại${c.pkg.end ? ` (hạn ${fmtDate(c.pkg.end)})` : ""} — liên hệ tổng kết kết quả và tư vấn gói mới.`,
+          remind: `Chúc mừng ${firstName(c)} đã hoàn thành trọn vẹn gói ${pace.total} buổi! 🎉 Mình hẹn đo lại chỉ số cơ thể tổng kết kết quả và lên lộ trình gói tiếp theo nha 💪`
         });
       }
     }
