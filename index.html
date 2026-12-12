@@ -524,23 +524,29 @@
   </form>
 </dialog>
 
-<!-- Màn hình đăng nhập gọn kiểu ecashmi (không cần dán URL/Key) -->
+<!-- Màn hình đăng nhập 1 chạm bằng Google kiểu ecashmi -->
 <dialog id="authDlg">
   <form id="authForm" method="dialog">
     <div class="row" style="align-items:center;margin-bottom:6px">
-      <h2 style="margin:0" id="authTitle">☁️ Đăng nhập Cloud</h2>
+      <h2 style="margin:0" id="authTitle">☁️ Đăng nhập Google</h2>
       <button type="button" class="sm ghost" id="a_close">Đóng</button>
     </div>
     <div id="authLoggedOut">
-      <div class="muted" style="margin:0 0 12px">Đăng nhập 1 lần để tự động đồng bộ toàn bộ học viên, lịch tập, số đo & chuông cảnh báo giữa <b>iPhone, Laptop và PC</b>.</div>
-      <label>Email của anh</label>
-      <input id="a_email" type="email" autocomplete="email" placeholder="tduykhanh2468@gmail.com">
-      <label>Mật khẩu (tối thiểu 6 ký tự)</label>
-      <input id="a_pass" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu (lần đầu sẽ tự tạo tài khoản)">
-      <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px">
-        <button type="button" id="a_submit" style="width:100%">🔑 Đăng nhập / Đăng ký ngay</button>
-        <button type="button" class="ghost" id="a_google" style="width:100%">🌐 Tiếp tục bằng Google</button>
-      </div>
+      <div class="muted" style="margin:0 0 14px">Đăng nhập 1 chạm bằng Gmail để tự tạo tài khoản và đồng bộ toàn bộ học viên, lịch tập, số đo & chuông cảnh báo giữa <b>iPhone, Laptop và PC</b>.</div>
+      <button type="button" id="a_google" style="width:100%;height:48px;font-size:15.5px;display:flex;align-items:center;justify-content:center;gap:8px">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.35 11.1H12v2.9h5.35c-.23 1.45-1.65 4.25-5.35 4.25-3.22 0-5.85-2.66-5.85-5.95s2.63-5.95 5.85-5.95c1.83 0 3.06.78 3.76 1.45l2.56-2.48C16.72 3.8 14.57 2.9 12 2.9 6.97 2.9 2.9 6.97 2.9 12s4.07 9.1 9.1 9.1c5.25 0 8.73-3.69 8.73-8.89 0-.6-.06-1.05-.13-1.11z"/></svg>
+        Tiếp tục bằng Google
+      </button>
+      <details style="margin-top:14px">
+        <summary style="font-size:13px;color:var(--muted)">Dùng Email & mật khẩu (tùy chọn phụ)</summary>
+        <div style="margin-top:8px">
+          <label>Email</label>
+          <input id="a_email" type="email" autocomplete="email" placeholder="tduykhanh2468@gmail.com">
+          <label>Mật khẩu (tối thiểu 6 ký tự)</label>
+          <input id="a_pass" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu">
+          <button type="button" class="ghost" id="a_submit" style="width:100%;margin-top:10px">🔑 Đăng nhập bằng Email</button>
+        </div>
+      </details>
     </div>
     <div id="authLoggedIn" style="display:none">
       <div class="card static" style="margin:10px 0">
