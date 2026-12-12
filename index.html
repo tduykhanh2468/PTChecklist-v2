@@ -505,6 +505,9 @@
   .pkgchips { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
   .gift-pill { display:inline-block; font-size:11px; font-weight:700; background:var(--brand-grad); color:var(--accent-ink); padding:2px 8px; border-radius:99px; margin-right:4px; }
 
+  .cfilter { display:grid; grid-template-columns:1fr 1fr; gap:4px; background:var(--surface-2); border:1px solid var(--line); border-radius:12px; padding:4px; margin:0 0 12px; }
+  .cfbtn { background:transparent; color:var(--muted); border:0; border-radius:9px; padding:8px 6px; font-size:13px; font-weight:600; cursor:pointer; text-align:center; }
+  .cfbtn.on { background:var(--card); color:var(--text); box-shadow:0 1px 3px rgba(0,0,0,.08); }
   .dtabs {
     display:grid; grid-template-columns:repeat(4,1fr); gap:4px;
     background:var(--surface-2); border:1px solid var(--line); border-radius:16px;
@@ -726,6 +729,7 @@
     <div id="cloudBanner"></div>
     <div id="backupNote"></div>
     <div class="toolbar"><input id="search" type="search" placeholder="Tìm theo họ tên, tên thường gọi hoặc SĐT..."></div>
+    <div id="clientFilter"></div>
     <div id="miniBday"></div>
     <div id="list"></div>
   </div>
@@ -1466,7 +1470,14 @@ function renderMiniBday() {
 }
 $("miniBday").onclick = e => { const b = e.target.closest("[data-open]"); if (b) showClient(b.dataset.open); };
 
-// ---------- danh sách khách ----------
+// ---------- danh sách khách (tách Đang tập & Đã hết hạn) ----------
+let clientFilter = "active";
+function isClientExpired(c) {
+  const p = c.pkg || {}, tot = Number(p.total || 0);
+  if (tot > 0 && doneCount(c) >= tot) return true;
+  if (p.end && daysLeft(p.end) < 0) return true;
+  return false;
+}
 function render() {
   renderMiniBday();
   renderCal();
@@ -1474,23 +1485,43 @@ function render() {
   if (typeof renderAccount === "function") renderAccount();
   renderBackupNote();
   if (typeof renderBell === "function") renderBell();
-  const q = $("search").value;
-  const items = data.clients
+  const q = $("search").value.trim();
+  const activeAll = data.clients.filter(c => !isClientExpired(c));
+  const expiredAll = data.clients.filter(c => isClientExpired(c));
+  const cf = $("clientFilter");
+  if (cf) {
+    cf.innerHTML = data.clients.length ? `<div class="cfilter">
+      <button type="button" class="cfbtn ${clientFilter === "active" ? "on" : ""}" data-cf="active">🔥 Đang tập (${activeAll.length})</button>
+      <button type="button" class="cfbtn ${clientFilter === "expired" ? "on" : ""}" data-cf="expired">📦 Đã hết hạn (${expiredAll.length})</button>
+    </div>` : "";
+  }
+  const source = q ? data.clients : (clientFilter === "expired" ? expiredAll : activeAll);
+  const items = source
     .filter(c => matchText(q, c.name, c.nickname, c.phone))
     .sort((a, b) => a.name.localeCompare(b.name, "vi"));
   if (!items.length) {
-    $("list").innerHTML = `<div class="empty">${data.clients.length ? "Không tìm thấy khách nào." : "Chưa có khách nào.<br>Bấm “+ Thêm khách” để bắt đầu, hoặc tải từ Google Sheets ở cuối trang."}</div>`;
+    $("list").innerHTML = `<div class="empty">${!data.clients.length
+      ? "Chưa có khách nào.<br>Bấm “+ Thêm khách” để bắt đầu."
+      : q ? "Không tìm thấy khách nào phù hợp."
+      : clientFilter === "expired"
+      ? "Chưa có học viên nào hết hạn hoặc hoàn thành gói.<br>Khi khách tập hết buổi hoặc quá hạn gói sẽ tự lưu đầy đủ hồ sơ ở mục này."
+      : "Không có học viên đang tập."}</div>`;
     return;
   }
-  $("list").innerHTML = items.map(c => {
+  const expBanner = (!q && clientFilter === "expired")
+    ? `<div class="muted" style="margin:0 0 10px;padding:8px 10px;background:var(--surface-2);border-radius:10px">📦 Lưu trữ nguyên vẹn toàn bộ hồ sơ, số đo, ảnh, lịch tập & thực đơn của khách đã hết hạn. Bấm vào khách → <b>Sửa hồ sơ</b> để gia hạn gói mới (khách sẽ tự quay lại mục Đang tập).</div>`
+    : "";
+  $("list").innerHTML = expBanner + items.map(c => {
     const wt = weeklyText(c), p = c.pkg || {}, bd = nextBirthday(c.dob), w = latestWeight(c), pace = pkgPaceInfo(c);
     const sub = [c.phone || (w ? fmtNum(w) + " kg" : "Chưa có SĐT"), p.name ? (p.total ? `đã tập ${doneCount(c)}/${p.total} buổi` : p.name) : (c.goal || "Chưa có gói")].join(" · ");
     const nickBadge = c.nickname && fold(c.nickname) !== fold(c.name) ? `<span class="nick">${esc(c.nickname)}</span>` : "";
     const bdayIcon = bd && bd.days <= 7 ? ` <span title="Sinh nhật ${esc(bdayWhen(bd))}">${bd.days <= 3 && bd.days > 0 ? "🎁" : "🎂"}</span>` : "";
-    const paceBadge = pace && pace.status === "behind"
+    const paceBadge = pace && pace.status === "done"
+      ? `<span class="badge b-ok">✅ Đã xong ${pace.done}/${pace.total}b</span>`
+      : pace && pace.status === "behind"
       ? `<span class="badge b-bad">⚠️ Cần ${pace.needPerWeek.toFixed(1)}b/tuần</span>`
       : pace && pace.status === "expired"
-      ? `<span class="badge b-bad">🔴 Quá hạn · còn ${pace.left}b</span>`
+      ? `<span class="badge b-bad">🔴 Hết hạn · còn ${pace.left}b</span>`
       : pkgBadge(p);
     return `<div class="card" data-id="${esc(c.id)}">
       <div class="row"><span class="name">${esc(c.name)}${nickBadge}${bdayIcon}</span><span class="sched">${wt ? esc(wt) : `<span class="muted" style="font-weight:400">Chưa có lịch</span>`}</span></div>
@@ -1498,6 +1529,10 @@ function render() {
     </div>`;
   }).join("");
 }
+$("clientFilter").onclick = e => {
+  const b = e.target.closest("[data-cf]");
+  if (b) { clientFilter = b.dataset.cf; render(); }
+};
 $("list").onclick = e => { const card = e.target.closest(".card"); if (card) showClient(card.dataset.id); };
 $("search").oninput = render;
 
@@ -4338,7 +4373,7 @@ function cloudAutoPush() {
 
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v22";
+const APP_VER = "v23";
 const SYNCED_PHOTOS_KEY = "pt-synced-photos";
 const photoDownInflight = new Map();
 function getSyncedPhotoSet() {
