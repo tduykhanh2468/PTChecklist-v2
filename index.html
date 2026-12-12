@@ -2024,30 +2024,33 @@ function shrinkTo(src, max, q) {
   g.drawImage(src, 0, 0, canvas.width, canvas.height);
   return q ? canvas.toDataURL("image/jpeg", q) : canvas;
 }
-// Giữ nguyên file gốc 100% (đọc hết dữ liệu ngay khi chọn ảnh), chỉ tạo thêm ảnh nhỏ để hiện danh sách
+// Chuyển ảnh chọn (kể cả HEIC của iPhone) sang JPG chuẩn sắc nét (≤ 1440px) và lưu dạng ArrayBuffer (bền vững trên iOS Safari)
 async function makePhoto(file) {
-  const blob = new Blob([await file.arrayBuffer()], { type: file.type || "image/jpeg" });
-  const url = URL.createObjectURL(blob);
+  const rawBlob = new Blob([await file.arrayBuffer()], { type: file.type || "image/jpeg" });
+  const url = URL.createObjectURL(rawBlob);
   try {
     const img = new Image(); img.src = url; await img.decode();
     const thumb = shrinkTo(shrinkTo(img, 960), 240, 0.72);
-    return { id: "p" + uid(), blob, type: blob.type, name: file.name || "", size: blob.size, w: img.naturalWidth, h: img.naturalHeight, thumb, isNew: true };
+    const canvas = shrinkTo(img, 1440);
+    const jpgBlob = await new Promise(res => canvas.toBlob(b => res(b || rawBlob), "image/jpeg", 0.86));
+    const buf = await jpgBlob.arrayBuffer();
+    return { id: "p" + uid(), blob: jpgBlob, buf, type: "image/jpeg", name: file.name || "", size: buf.byteLength, w: canvas.width, h: canvas.height, thumb, isNew: true };
   } finally { URL.revokeObjectURL(url); }
 }
-// Lưu ảnh gốc vào kho; nếu trình duyệt không nhận kiểu Blob thì lưu dạng dữ liệu thô (ArrayBuffer)
+// Lưu dạng ArrayBuffer (buf) vào IndexedDB để tránh lỗi hỏng Blob trên iOS Safari WebKit
 async function storePhoto(p, clientId) {
-  const base = { id: p.id, clientId, thumb: p.thumb, type: p.type, name: p.name, size: p.size, w: p.w, h: p.h, orig: true, created: Date.now() };
-  let savedRec = null;
-  try { savedRec = { ...base, blob: p.blob }; await photoPut(savedRec); }
-  catch (e) { savedRec = { ...base, buf: await p.blob.arrayBuffer() }; await photoPut(savedRec); }
-  if (typeof cloudUploadPhoto === "function") cloudUploadPhoto(savedRec).catch(() => {});
+  const buf = p.buf || (p.blob ? await p.blob.arrayBuffer() : null);
+  const base = { id: p.id, clientId, thumb: p.thumb, type: p.type || "image/jpeg", name: p.name || "", size: buf ? buf.byteLength : p.size, w: p.w, h: p.h, orig: true, created: Date.now() };
+  const savedRec = buf ? { ...base, buf } : { ...base, blob: p.blob };
+  await photoPut(savedRec);
+  if (typeof cloudUploadPhoto === "function") cloudUploadPhoto(savedRec, true).catch(() => {});
 }
-// Khôi phục 1 ảnh từ file sao lưu: ảnh gốc → đổi lại thành file nguyên bản; ảnh cũ (đã thu nhỏ) giữ như trước
+// Khôi phục 1 ảnh từ file sao lưu: lưu dạng ArrayBuffer an toàn trên mọi trình duyệt
 async function restorePhoto(p) {
   let blob = null;
   if (p.orig && typeof p.full === "string" && p.full.startsWith("data:")) { try { blob = await (await fetch(p.full)).blob(); } catch (x) {} }
-  const base = { id: p.id, clientId: p.clientId, thumb: p.thumb, created: p.created, type: p.type || (blob ? blob.type : ""), name: p.name || "", size: blob ? blob.size : p.size, w: p.w, h: p.h, orig: !!(p.orig && blob) };
-  if (blob) { try { await photoPut({ ...base, blob }); } catch (x) { await photoPut({ ...base, buf: await blob.arrayBuffer() }); } }
+  const base = { id: p.id, clientId: p.clientId, thumb: p.thumb, created: p.created, type: p.type || (blob ? blob.type : "image/jpeg"), name: p.name || "", size: blob ? blob.size : p.size, w: p.w, h: p.h, orig: !!(p.orig && blob) };
+  if (blob) { const buf = await blob.arrayBuffer(); await photoPut({ ...base, buf }); }
   else await photoPut({ ...base, full: p.full });
 }
 const photoBlob = r => r.blob instanceof Blob ? r.blob : r.buf ? new Blob([r.buf], { type: r.type || "image/jpeg" }) : null;
@@ -2222,12 +2225,33 @@ async function openPhoto(id, cap) {
     if (!r) { $("ph_info").textContent = "Không tìm thấy ảnh."; return; }
     const blob = photoBlob(r);
     img.onload = () => {
-      img.onload = null;
-      $("ph_info").textContent = `${img.naturalWidth}×${img.naturalHeight}${blob ? ` · ${fmtMB(blob.size)}` : ""} · ${r.orig ? "ảnh gốc" : "ảnh đã thu nhỏ (lưu trước đây)"} · chạm ảnh để xem cỡ thật`;
+      img.onload = null; img.onerror = null;
+      $("ph_info").textContent = `${img.naturalWidth}×${img.naturalHeight}${blob ? ` · ${fmtMB(blob.size)}` : ""} · chạm ảnh để xem cỡ thật`;
     };
-    if (blob) { if (phUrl) URL.revokeObjectURL(phUrl); phUrl = URL.createObjectURL(blob); img.src = phUrl; }
+    img.onerror = async () => {
+      img.onerror = null;
+      if (typeof cloudDownloadPhoto === "function") {
+        $("ph_info").textContent = "☁️ Đang khôi phục ảnh từ Cloud...";
+        const cr = await cloudDownloadPhoto(id, curId);
+        const cb = cr ? photoBlob(cr) : null;
+        if (cb && cb.size > 100) {
+          if (phUrl) URL.revokeObjectURL(phUrl);
+          phUrl = URL.createObjectURL(cb);
+          img.src = phUrl;
+          return;
+        }
+      }
+      if (r.thumb) {
+        img.src = r.thumb;
+        $("ph_info").textContent = "Đang hiển thị bản thu nhỏ (ảnh cũ bị lỗi trên iOS — hãy xóa và chọn lại ảnh này 1 lần nhé).";
+      } else {
+        $("ph_info").textContent = "Không mở được ảnh gốc.";
+      }
+    };
+    if (blob && blob.size > 100) { if (phUrl) URL.revokeObjectURL(phUrl); phUrl = URL.createObjectURL(blob); img.src = phUrl; }
     else if (r.full) img.src = r.full;
-    else { $("ph_info").textContent = "Không tìm thấy dữ liệu ảnh gốc (chỉ còn ảnh nhỏ). Hãy khôi phục từ file ảnh ZIP nếu có."; return; }
+    else if (r.thumb) { img.src = r.thumb; $("ph_info").textContent = "Đang hiển thị bản thu nhỏ (hãy xóa và chọn lại ảnh này để đồng bộ bản nét)."; return; }
+    else { $("ph_info").textContent = "Không tìm thấy dữ liệu ảnh gốc."; return; }
     // Chuẩn bị sẵn file ảnh gốc để nút Chia sẻ mở ngay (iPhone chỉ cho mở bảng Chia sẻ ngay sau khi bấm)
     const fb = blob || (r.full ? await (await fetch(r.full)).blob() : null);
     if (fb) {
@@ -2960,8 +2984,18 @@ function cloudAutoPush() {
 
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v16";
+const APP_VER = "v17";
+const SYNCED_PHOTOS_KEY = "pt-synced-photos";
 const photoDownInflight = new Map();
+function getSyncedPhotoSet() {
+  try { return new Set(JSON.parse(localStorage.getItem(SYNCED_PHOTOS_KEY)) || []); } catch (e) { return new Set(); }
+}
+function markPhotoSynced(id) {
+  try {
+    const s = getSyncedPhotoSet(); s.add(id);
+    localStorage.setItem(SYNCED_PHOTOS_KEY, JSON.stringify([...s]));
+  } catch (e) {}
+}
 async function compressForCloud(blob) {
   if (!blob) return blob;
   const isJpeg = blob.type === "image/jpeg" || blob.type === "image/jpg";
@@ -2977,11 +3011,12 @@ async function compressForCloud(blob) {
 async function cloudUploadPhoto(rec, showErr) {
   if (!sb || !cloudUser || !rec || !rec.id) return false;
   let blob = photoBlob(rec);
-  if (!blob && typeof rec.full === "string" && rec.full.startsWith("data:")) {
+  if ((!blob || blob.size < 100) && typeof rec.full === "string" && rec.full.startsWith("data:")) {
     try { blob = await (await fetch(rec.full)).blob(); } catch (e) {}
   }
-  if (!blob) return false;
+  if (!blob || blob.size < 100) return false;
   const uploadBlob = await compressForCloud(blob);
+  if (!uploadBlob || uploadBlob.size < 100) return false;
   const path = `${cloudUser.id}/${rec.id}`;
   const { error } = await sb.storage.from(PHOTO_BUCKET).upload(path, uploadBlob, {
     upsert: true, contentType: uploadBlob.type || "image/jpeg"
@@ -2990,7 +3025,7 @@ async function cloudUploadPhoto(rec, showErr) {
     if (showErr) toast("⚠️ Lỗi đẩy ảnh Cloud: " + (error.message || "kiểm tra bucket pt-photos"));
     return false;
   }
-  try { await photoPut({ ...rec, cloudSynced: true }); } catch (e) {}
+  markPhotoSynced(rec.id);
   return true;
 }
 async function cloudDownloadPhoto(id, clientId) {
@@ -3000,7 +3035,7 @@ async function cloudDownloadPhoto(id, clientId) {
     try {
       const path = `${cloudUser.id}/${id}`;
       const { data: blob, error } = await sb.storage.from(PHOTO_BUCKET).download(path);
-      if (error || !blob) return null;
+      if (error || !blob || blob.size < 100) return null;
       let thumb = "", w = 0, h = 0;
       const url = URL.createObjectURL(blob);
       try {
@@ -3008,14 +3043,15 @@ async function cloudDownloadPhoto(id, clientId) {
         w = img.naturalWidth; h = img.naturalHeight;
         thumb = shrinkTo(shrinkTo(img, 960), 240, 0.72);
       } catch (decErr) {
-        toast("⚠️ Ảnh cũ định dạng HEIC — mở iPhone bản v16 bấm 'Đẩy lại toàn bộ ảnh' để tự đổi sang JPG nhé!");
+        toast("⚠️ Ảnh cũ định dạng HEIC — hãy xóa ảnh đó và chọn lại trên iPhone (bản v17) nhé!");
         return null;
       } finally { URL.revokeObjectURL(url); }
-      const rec = { id, clientId: clientId || "", thumb, type: blob.type || "image/jpeg", name: "", size: blob.size, w, h, orig: true, cloudSynced: true, created: Date.now() };
-      try { await photoPut({ ...rec, blob }); }
-      catch (e) { await photoPut({ ...rec, buf: await blob.arrayBuffer() }); }
+      const buf = await blob.arrayBuffer();
+      const rec = { id, clientId: clientId || "", thumb, type: blob.type || "image/jpeg", name: "", size: buf.byteLength, w, h, orig: true, created: Date.now(), buf };
+      await photoPut(rec);
+      markPhotoSynced(id);
       if (thumb) thumbCache.set(id, thumb);
-      return { ...rec, blob };
+      return rec;
     } catch (e) { return null; }
     finally { photoDownInflight.delete(id); }
   })();
@@ -3037,9 +3073,10 @@ async function cloudSyncPendingPhotos(manual, forceAll) {
     data.clients.forEach(c => (c.body || []).forEach(b => (b.photos || []).forEach(pid => needed.set(pid, c.id))));
     const local = await photoAll();
     const localMap = new Map(local.map(r => [r.id, r]));
+    const syncedSet = getSyncedPhotoSet();
     let uploaded = 0, downloaded = 0, firstErr = false;
     for (const r of local) {
-      if ((needed.has(r.id) || forceAll) && (forceAll || !r.cloudSynced)) {
+      if ((needed.has(r.id) || forceAll) && (forceAll || !syncedSet.has(r.id))) {
         const ok = await cloudUploadPhoto(r, !firstErr);
         if (ok) uploaded++; else firstErr = true;
       }
