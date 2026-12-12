@@ -2008,7 +2008,11 @@ const photoPut = rec => photoTx("readwrite", st => st.put(rec));
 const photoGet = id => photoTx("readonly", st => st.get(id));
 const photoAll = () => photoTx("readonly", st => st.getAll()).then(r => r || []);
 const photoClear = () => photoTx("readwrite", st => st.clear());
-const photoDel = ids => ids && ids.length ? photoTx("readwrite", st => { ids.forEach(id => st.delete(id)); return null; }) : Promise.resolve();
+const photoDel = ids => {
+  if (!ids || !ids.length) return Promise.resolve();
+  if (typeof cloudDeletePhotos === "function") cloudDeletePhotos(ids);
+  return photoTx("readwrite", st => { ids.forEach(id => st.delete(id)); return null; });
+};
 
 // Thu nhỏ ảnh: ảnh lớn tối đa 1280px (~200–300 KB), ảnh nhỏ 240px để hiện danh sách
 function shrinkTo(src, max, q) {
@@ -2032,8 +2036,10 @@ async function makePhoto(file) {
 // Lưu ảnh gốc vào kho; nếu trình duyệt không nhận kiểu Blob thì lưu dạng dữ liệu thô (ArrayBuffer)
 async function storePhoto(p, clientId) {
   const base = { id: p.id, clientId, thumb: p.thumb, type: p.type, name: p.name, size: p.size, w: p.w, h: p.h, orig: true, created: Date.now() };
-  try { await photoPut({ ...base, blob: p.blob }); }
-  catch (e) { await photoPut({ ...base, buf: await p.blob.arrayBuffer() }); }
+  let savedRec = null;
+  try { savedRec = { ...base, blob: p.blob }; await photoPut(savedRec); }
+  catch (e) { savedRec = { ...base, buf: await p.blob.arrayBuffer() }; await photoPut(savedRec); }
+  if (typeof cloudUploadPhoto === "function") cloudUploadPhoto(savedRec).catch(() => {});
 }
 // Khôi phục 1 ảnh từ file sao lưu: ảnh gốc → đổi lại thành file nguyên bản; ảnh cũ (đã thu nhỏ) giữ như trước
 async function restorePhoto(p) {
@@ -2049,8 +2055,16 @@ async function hydrateThumbs(root) {
   for (const img of root.querySelectorAll("img[data-pid]")) {
     const id = img.dataset.pid;
     let t = thumbCache.get(id);
-    if (t === undefined) { try { const r = await photoGet(id); t = r ? r.thumb : ""; if (r) sizeCache.set(id, recSize(r)); } catch (e) { t = ""; } thumbCache.set(id, t); }
-    if (t) img.src = t; else img.alt = "Không tìm thấy ảnh";
+    if (!t) {
+      try {
+        let r = await photoGet(id);
+        if (!r && typeof cloudDownloadPhoto === "function") r = await cloudDownloadPhoto(id, curId);
+        t = r ? r.thumb : "";
+        if (r) sizeCache.set(id, recSize(r));
+      } catch (e) { t = ""; }
+      if (t) thumbCache.set(id, t);
+    }
+    if (t) img.src = t; else img.alt = "Đang đồng bộ ảnh...";
   }
   // Tổng dung lượng ảnh của khách đang xem
   const el = root.querySelector("[data-bodysize]"); if (!el) return;
@@ -2199,7 +2213,12 @@ async function openPhoto(id, cap) {
   img.src = thumbCache.get(id) || "";
   $("photoDlg").showModal();
   try {
-    const r = await photoGet(id); if (!r) { $("ph_info").textContent = "Không tìm thấy ảnh."; return; }
+    let r = await photoGet(id);
+    if (!r && typeof cloudDownloadPhoto === "function") {
+      $("ph_info").textContent = "☁️ Đang tải ảnh từ Cloud...";
+      r = await cloudDownloadPhoto(id, curId);
+    }
+    if (!r) { $("ph_info").textContent = "Không tìm thấy ảnh."; return; }
     const blob = photoBlob(r);
     img.onload = () => {
       img.onload = null;
@@ -2913,6 +2932,7 @@ async function cloudPull(silent) {
     } else if (!silent) {
       toast("☁️ Tài khoản mới — chưa có học viên trên Cloud.");
     }
+    cloudSyncPendingPhotos();
   } catch (e) {
     toast("⚠️ Lỗi tải Cloud: " + (e.message || "kiểm tra mạng"));
   }
@@ -2935,6 +2955,87 @@ function cloudAutoPush() {
   if (!sb || !cloudUser) return;
   clearTimeout(cloudPushTimer);
   cloudPushTimer = setTimeout(() => cloudPush(true), 1500);
+}
+
+// ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
+const PHOTO_BUCKET = "pt-photos";
+const photoDownInflight = new Map();
+async function compressForCloud(blob) {
+  if (!blob || blob.size <= 1200000) return blob;
+  const url = URL.createObjectURL(blob);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const canvas = shrinkTo(img, 1440);
+    return await new Promise(res => canvas.toBlob(b => res(b || blob), "image/jpeg", 0.84));
+  } catch (e) { return blob; }
+  finally { URL.revokeObjectURL(url); }
+}
+async function cloudUploadPhoto(rec) {
+  if (!sb || !cloudUser || !rec || !rec.id) return false;
+  let blob = photoBlob(rec);
+  if (!blob && typeof rec.full === "string" && rec.full.startsWith("data:")) {
+    try { blob = await (await fetch(rec.full)).blob(); } catch (e) {}
+  }
+  if (!blob) return false;
+  const uploadBlob = await compressForCloud(blob);
+  const path = `${cloudUser.id}/${rec.id}`;
+  const { error } = await sb.storage.from(PHOTO_BUCKET).upload(path, uploadBlob, {
+    upsert: true, contentType: uploadBlob.type || "image/jpeg"
+  });
+  if (error) return false;
+  try { await photoPut({ ...rec, cloudSynced: true }); } catch (e) {}
+  return true;
+}
+async function cloudDownloadPhoto(id, clientId) {
+  if (!sb || !cloudUser || !id) return null;
+  if (photoDownInflight.has(id)) return photoDownInflight.get(id);
+  const p = (async () => {
+    try {
+      const path = `${cloudUser.id}/${id}`;
+      const { data: blob, error } = await sb.storage.from(PHOTO_BUCKET).download(path);
+      if (error || !blob) return null;
+      let thumb = "", w = 0, h = 0;
+      const url = URL.createObjectURL(blob);
+      try {
+        const img = new Image(); img.src = url; await img.decode();
+        w = img.naturalWidth; h = img.naturalHeight;
+        thumb = shrinkTo(shrinkTo(img, 960), 240, 0.72);
+      } finally { URL.revokeObjectURL(url); }
+      const rec = { id, clientId: clientId || "", thumb, type: blob.type || "image/jpeg", name: "", size: blob.size, w, h, orig: true, cloudSynced: true, created: Date.now() };
+      try { await photoPut({ ...rec, blob }); }
+      catch (e) { await photoPut({ ...rec, buf: await blob.arrayBuffer() }); }
+      if (thumb) thumbCache.set(id, thumb);
+      return { ...rec, blob };
+    } catch (e) { return null; }
+    finally { photoDownInflight.delete(id); }
+  })();
+  photoDownInflight.set(id, p);
+  return p;
+}
+async function cloudDeletePhotos(ids) {
+  if (!sb || !cloudUser || !ids || !ids.length) return;
+  try {
+    await sb.storage.from(PHOTO_BUCKET).remove(ids.map(id => `${cloudUser.id}/${id}`));
+  } catch (e) {}
+}
+let photoSyncRunning = false;
+async function cloudSyncPendingPhotos() {
+  if (!sb || !cloudUser || photoSyncRunning) return;
+  photoSyncRunning = true;
+  try {
+    const needed = new Set();
+    data.clients.forEach(c => (c.body || []).forEach(b => (b.photos || []).forEach(pid => needed.add(pid))));
+    const local = await photoAll();
+    let uploaded = 0;
+    for (const r of local) {
+      if (needed.has(r.id) && !r.cloudSynced) {
+        const ok = await cloudUploadPhoto(r);
+        if (ok) uploaded++;
+      }
+    }
+    if (uploaded) toast(`🖼️ Đã đồng bộ ${uploaded} ảnh lên Cloud!`);
+  } catch (e) {}
+  finally { photoSyncRunning = false; }
 }
 $("btnCloudCfg").onclick = () => {
   const cfg = getCloudCfg();
