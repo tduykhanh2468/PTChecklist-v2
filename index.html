@@ -855,6 +855,44 @@
   </form>
 </dialog>
 
+<!-- Gia hạn / Mua gói mới (lưu lịch sử gói & tự tính Hoa hồng Com Bán) -->
+<dialog id="renewDlg">
+  <form id="renewForm" method="dialog">
+    <h2 id="rnTitle">🔄 Gia hạn / Mua gói mới</h2>
+    <div id="rnCurInfo" class="muted" style="margin:0 0 10px"></div>
+    <label>Kiểu áp dụng gói mới</label>
+    <select id="rn_mode">
+      <option value="fresh">🔄 Bắt đầu gói mới ngay (cất gói cũ vào Lịch sử gói)</option>
+      <option value="stack">➕ Cộng dồn nối tiếp vào gói đang tập (bảo lưu buổi còn dư)</option>
+      <option value="queue">⏳ Xếp hàng "Gói chờ kích hoạt" (tập xong gói cũ tự bật)</option>
+    </select>
+    <div class="pkgchips" id="rnPresets" style="margin-top:10px">
+      <button type="button" class="chip" data-rpkg="50">⚡ Gói 50 buổi (4 tháng)</button>
+      <button type="button" class="chip" data-rpkg="100">⚡ Gói 100 buổi (8 tháng)</button>
+      <button type="button" class="chip" data-rpkg="24">Gói 24 buổi (3 tháng)</button>
+    </div>
+    <label>Tên gói mới *</label>
+    <input id="rn_name" required placeholder="VD: Gói 50 buổi / Gói 100 buổi">
+    <div class="grid2">
+      <div><label>Số buổi mới *</label><input id="rn_total" type="number" min="1" required inputmode="numeric"></div>
+      <div><label>Giá gói (VNĐ) — tính Hoa hồng</label><input id="rn_price" type="number" min="0" inputmode="numeric" placeholder="VD: 15000000"></div>
+      <div><label>Ngày bắt đầu gói mới</label><input id="rn_start" type="date"></div>
+      <div><label>Ngày hết hạn gói mới</label><input id="rn_end" type="date"></div>
+    </div>
+    <label>Ngày chốt / thanh toán (tính vào Hoa hồng tháng này)</label>
+    <input id="rn_payDate" type="date">
+    <label>Ghi chú gia hạn</label>
+    <input id="rn_note" placeholder="VD: Chuyển khoản đủ, ưu đãi khách cũ...">
+    <label style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:14px;color:var(--text);margin-top:12px">
+      <input type="checkbox" id="rn_addSale" checked> 💰 Tự động cộng vào mục <b>Hoa hồng bán gói (Com Bán)</b>
+    </label>
+    <div class="actions">
+      <button type="button" class="ghost" id="rnCancel">Hủy</button>
+      <button type="submit">✓ Xác nhận gia hạn</button>
+    </div>
+  </form>
+</dialog>
+
 <!-- Bài tập trong thư viện -->
 <dialog id="exDlg">
   <form id="exForm" method="dialog">
@@ -1762,18 +1800,41 @@ function renderClient() {
   ` : `
     ${bdayNote}
     <div class="card static">
-      <div class="row"><span class="name">Thông tin học viên</span><button class="sm ghost" data-act="edit">✏️ Chỉnh sửa</button></div>
+      <div class="row" style="flex-wrap:wrap;gap:6px">
+        <span class="name">Thông tin học viên</span>
+        <span class="mv">
+          <button class="sm" data-act="renew">🔄 Gia hạn / Mua gói mới</button>
+          <button class="sm ghost" data-act="edit">✏️ Sửa</button>
+        </span>
+      </div>
       <div class="infogrid">
         <div class="infocell"><div class="il">Tên thường gọi</div><div class="iv">${esc(c.nickname || "—")}</div></div>
         <div class="infocell"><div class="il">Số điện thoại</div><div class="iv">${esc(c.phone || "—")}</div></div>
         <div class="infocell"><div class="il">Ngày sinh</div><div class="iv">${c.dob ? esc(fmtDate(c.dob) + (age !== null && age >= 0 ? ` (${age}t)` : "")) : "—"}</div></div>
         <div class="infocell"><div class="il">Chiều cao / Cân nặng</div><div class="iv">${esc([c.height ? c.height + " cm" : "", w ? fmtNum(w) + " kg" : ""].filter(Boolean).join(" · ") || "—")}</div></div>
         <div class="infocell wide"><div class="il">Mục tiêu</div><div class="iv">${esc(c.goal || "Chưa chọn")}</div></div>
-        <div class="infocell wide"><div class="il">Gói PT</div><div class="iv">${pk.name ? esc(pk.name) : "Chưa có gói"}${pk.total ? ` · đã tập ${doneCount(c)}/${pk.total} buổi` : ""}${pk.start ? ` · từ ${fmtDate(pk.start)}` : ""}${pk.end ? ` → ${fmtDate(pk.end)}` : ""}</div></div>
+        <div class="infocell wide"><div class="il">Gói PT hiện tại</div><div class="iv">${pk.name ? esc(pk.name) : "Chưa có gói"}${pk.total ? ` · đã tập ${doneCount(c)}/${pk.total} buổi` : ""}${pk.start ? ` · từ ${fmtDate(pk.start)}` : ""}${pk.end ? ` → ${fmtDate(pk.end)}` : ""}</div></div>
         ${c.health ? `<div class="infocell wide"><div class="il">Lưu ý sức khỏe / chấn thương</div><div class="iv" style="color:var(--warn)">⚠ ${esc(c.health)}</div></div>` : ""}
       </div>
       ${gcal ? `<div style="margin-top:10px"><a class="btnlink" href="${esc(gcal)}" target="_blank" rel="noopener">📅 Ghim nhắc sinh nhật sớm 3 ngày lên Google Lịch</a></div>` : ""}
     </div>
+    ${c.nextPkg ? `<div class="card static" style="border-left:4px solid var(--brand)">
+      <div class="row"><span class="name">⏳ Gói chờ kích hoạt</span><button class="sm" data-act="activateNext">▶ Kích hoạt ngay</button></div>
+      <div class="muted" style="margin-top:4px">${esc(c.nextPkg.name || `Gói ${c.nextPkg.total} buổi`)} · ${c.nextPkg.total} buổi${c.nextPkg.price ? ` · ${fmtVnd(c.nextPkg.price)}` : ""}${c.nextPkg.start ? ` · dự kiến ${fmtDate(c.nextPkg.start)}` : ""}</div>
+    </div>` : ""}
+    ${(() => {
+      const hist = Array.isArray(c.pkgHistory) ? c.pkgHistory : [];
+      const totalPkgs = hist.length + (pk.total ? 1 : 0) + (c.nextPkg ? 1 : 0);
+      const totalSessAll = hist.reduce((s, h) => s + Number(h.done || 0), 0) + doneCount(c);
+      if (!hist.length) return "";
+      return `<div class="card static">
+        <div class="row"><span class="name">📜 Lịch sử các gói đã mua</span><span class="badge b-ok">${totalPkgs} gói · ${totalSessAll}b</span></div>
+        ${hist.slice().reverse().map(h => `<div style="padding:8px 0;border-top:1px solid var(--line);margin-top:8px;font-size:13px">
+          <div class="row"><b>${esc(h.name || `Gói ${h.total || ""} buổi`)}</b><span class="muted" style="margin:0">${h.done ?? 0}/${h.total || "?"} buổi</span></div>
+          <div class="muted" style="margin-top:2px">${h.start ? fmtDate(h.start) : "—"}${h.end ? ` → ${fmtDate(h.end)}` : ""}${h.price ? ` · ${fmtVnd(h.price)}` : ""}${h.note ? ` · ${esc(h.note)}` : ""}</div>
+        </div>`).join("")}
+      </div>`;
+    })()}
   `;
 
   $("view-client").innerHTML = `
@@ -1849,6 +1910,8 @@ cv.addEventListener("click", e => {
   if (act === "bodyEdit") { openBody(c, b.dataset.id); return; }
   if (act === "photo") { openPhoto(b.dataset.pid, b.dataset.cap); return; }
   if (act === "edit") return openForm(curId);
+  if (act === "renew") return openRenewForm(curId);
+  if (act === "activateNext") return activateNextPkg(curId);
   if (act === "addItem") return openAdd(s);
   if (act === "toggleDay") {
     const d = +b.dataset.d, k = c.weekly.days.findIndex(z => z.d === d);
@@ -2387,8 +2450,13 @@ function checkIn(c, date) {
     status: "done", note: ""
   };
   data.schedule.push(entry);
-  save(); autoSyncPush(); render(); if (curId) renderClient();
   const p = c.pkg || {}, left = p.total ? p.total - doneCount(c) : null;
+  if (left !== null && left <= 0 && c.nextPkg) {
+    activateNextPkg(c.id);
+    toast(`Đã điểm danh buổi cuối cho ${c.name} & tự động kích hoạt ${c.pkg.name}! 🎉`);
+    return true;
+  }
+  save(); autoSyncPush(); render(); if (curId) renderClient();
   toast(`Đã điểm danh ${c.name}${date !== today() ? " ngày " + fmtDate(date).slice(0, 5) : ""}${left === null ? "" : left > 0 ? ` · còn ${left} buổi` : " · đã hết buổi trong gói"}`, () => removeCheck(entry.id));
   return true;
 }
@@ -4371,9 +4439,124 @@ function cloudAutoPush() {
   cloudPushTimer = setTimeout(() => cloudPush(true), 1500);
 }
 
+// ---------- gia hạn / mua gói mới + tự tính vào Hoa hồng bán gói (Com Bán) ----------
+let renewClientId = null;
+function openRenewForm(clientId) {
+  const c = data.clients.find(x => x.id === clientId); if (!c) return;
+  renewClientId = c.id;
+  const pk = c.pkg || {}, tot = Number(pk.total || 0), done = doneCount(c), left = tot > 0 ? Math.max(0, tot - done) : 0;
+  const expired = isClientExpired(c);
+  $("rnTitle").textContent = `🔄 Gia hạn · ${c.name}`;
+  $("rnCurInfo").textContent = tot
+    ? `Gói hiện tại: ${pk.name || `Gói ${tot} buổi`} · đã tập ${done}/${tot}b${left ? ` (còn ${left}b)` : " (đã xong)"}${pk.end ? ` · hạn ${fmtDate(pk.end)}` : ""}`
+    : "Chưa có gói hiện tại — tạo gói mới và tính vào Hoa hồng bán gói.";
+  $("rn_mode").value = (expired || !tot || left <= 0) ? "fresh" : "stack";
+  $("rn_name").value = pk.name || "Gói 50 buổi";
+  $("rn_total").value = tot || 50;
+  const defPrice = typeof effectivePkgPrice === "function" ? effectivePkgPrice({ name: $("rn_name").value, total: Number($("rn_total").value), price: pk.price }).price : (pk.price || "");
+  $("rn_price").value = defPrice || "";
+  const baseStart = (!expired && pk.end && $("rn_mode").value === "stack") ? pk.end : today();
+  $("rn_start").value = today();
+  const autoM = autoPkgMonths($("rn_name").value, $("rn_total").value) || 4;
+  $("rn_end").value = addMonthsYmd(baseStart, autoM);
+  $("rn_payDate").value = today();
+  $("rn_note").value = "";
+  $("rn_addSale").checked = true;
+  $("renewDlg").showModal();
+}
+$("rnPresets").onclick = e => {
+  const b = e.target.closest("[data-rpkg]"); if (!b) return;
+  const n = +b.dataset.rpkg, months = n === 100 ? 8 : n === 50 ? 4 : 3;
+  $("rn_name").value = `Gói ${n} buổi`;
+  $("rn_total").value = n;
+  const c = data.clients.find(x => x.id === renewClientId), pk = (c && c.pkg) || {};
+  const baseStart = ($("rn_mode").value === "stack" && pk.end && !isClientExpired(c)) ? pk.end : ($("rn_start").value || today());
+  $("rn_end").value = addMonthsYmd(baseStart, months);
+  if (typeof effectivePkgPrice === "function") {
+    const ep = effectivePkgPrice({ name: `Gói ${n} buổi`, total: n, price: "" });
+    if (ep && ep.price > 0) $("rn_price").value = ep.price;
+  }
+};
+$("rn_start").onchange = $("rn_mode").onchange = () => {
+  const c = data.clients.find(x => x.id === renewClientId), pk = (c && c.pkg) || {};
+  const m = autoPkgMonths($("rn_name").value, $("rn_total").value);
+  if (!m) return;
+  const baseStart = ($("rn_mode").value === "stack" && pk.end && !isClientExpired(c)) ? pk.end : ($("rn_start").value || today());
+  $("rn_end").value = addMonthsYmd(baseStart, m);
+};
+$("rnCancel").onclick = () => $("renewDlg").close();
+function activateNextPkg(clientId) {
+  const c = data.clients.find(x => x.id === clientId);
+  if (!c || !c.nextPkg) return;
+  const old = c.pkg || {};
+  if (old.total || old.name) {
+    c.pkgHistory = c.pkgHistory || [];
+    c.pkgHistory.push({ ...old, done: doneCount(c), archivedAt: today(), note: old.note || "Hoàn thành gói" });
+  }
+  const np = c.nextPkg;
+  const start = today(), m = autoPkgMonths(np.name, np.total) || 4;
+  c.pkg = { name: np.name, total: Number(np.total), usedInit: 0, price: np.price || "", start, end: np.end || addMonthsYmd(start, m), note: np.note || "" };
+  delete c.nextPkg;
+  save(); autoSyncPush(); render(); if (curId === c.id) renderClient();
+  toast(`▶ Đã kích hoạt ${c.pkg.name} cho ${c.name}!`);
+}
+$("renewForm").onsubmit = () => {
+  const c = data.clients.find(x => x.id === renewClientId); if (!c) return;
+  const mode = $("rn_mode").value;
+  const newName = $("rn_name").value.trim() || `Gói ${$("rn_total").value} buổi`;
+  const newTotal = Number($("rn_total").value || 0);
+  if (!newTotal) return;
+  const newPrice = $("rn_price").value === "" ? "" : Number($("rn_price").value);
+  const start = $("rn_start").value || today();
+  const autoM = autoPkgMonths(newName, newTotal) || 4;
+  const end = $("rn_end").value || addMonthsYmd(start, autoM);
+  const payDate = $("rn_payDate").value || today();
+  const note = $("rn_note").value.trim();
+  const old = c.pkg || {}, oldDone = doneCount(c), oldTot = Number(old.total || 0);
+  c.pkgHistory = c.pkgHistory || [];
+
+  if (mode === "fresh") {
+    if (oldTot || old.name) {
+      c.pkgHistory.push({ name: old.name || `Gói ${oldTot} buổi`, total: oldTot, done: oldDone, price: old.price || "", start: old.start || "", end: old.end || "", archivedAt: today(), note: old.note || "Gói trước đó" });
+    }
+    c.pkg = { name: newName, total: newTotal, usedInit: 0, price: newPrice, start, end, note };
+  } else if (mode === "stack") {
+    const oldLeft = oldTot > 0 ? Math.max(0, oldTot - oldDone) : 0;
+    if (oldTot || old.name) {
+      c.pkgHistory.push({ name: old.name || `Gói ${oldTot} buổi`, total: oldTot, done: oldDone, price: old.price || "", start: old.start || "", end: old.end || "", archivedAt: today(), note: `Mua nối tiếp khi còn ${oldLeft}b` });
+    }
+    const baseEnd = (old.end && daysLeft(old.end) >= 0) ? addMonthsYmd(old.end, autoM) : end;
+    c.pkg = { name: newName + (oldLeft ? ` (+${oldLeft}b cũ)` : ""), total: oldTot + newTotal, usedInit: Number(old.usedInit || 0), price: newPrice, start: old.start || start, end: baseEnd, note };
+  } else if (mode === "queue") {
+    c.nextPkg = { name: newName, total: newTotal, price: newPrice, start, end, note, paidAt: payDate };
+  }
+
+  let saleAdded = false;
+  if ($("rn_addSale").checked) {
+    const amt = Number(newPrice || 0) || (typeof effectivePkgPrice === "function" ? effectivePkgPrice({ name: newName, total: newTotal, price: "" }).price : 0);
+    if (amt > 0) {
+      data.sales = data.sales || [];
+      data.sales.push({
+        id: "sl" + uid(),
+        date: payDate,
+        clientId: c.id,
+        clientName: c.name,
+        pkgName: `${newName} (Gia hạn)`,
+        amount: amt,
+        note: note || (mode === "stack" ? "Khách đang tập mua nối tiếp" : mode === "queue" ? "Gói chờ kích hoạt" : "Khách cũ gia hạn")
+      });
+      saleAdded = true;
+    }
+  }
+  save(); autoSyncPush(); render();
+  if (typeof renderIncome === "function") renderIncome();
+  if (curId === c.id) renderClient();
+  toast(`✅ Đã gia hạn ${newName} cho ${c.name}${saleAdded ? " & cộng vào Hoa hồng bán gói 💰" : ""}!`);
+};
+
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v23";
+const APP_VER = "v24";
 const SYNCED_PHOTOS_KEY = "pt-synced-photos";
 const photoDownInflight = new Map();
 function getSyncedPhotoSet() {
