@@ -62,6 +62,11 @@
   .notif-head { display:flex; align-items:center; justify-content:space-between; gap:8px; font-weight:700; font-size:14px; }
   .notif-desc { font-size:13px; color:var(--text); margin-top:4px; line-height:1.4; }
   .notif-act { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+  .acct-pill { height:34px; padding:0 11px; border-radius:99px; font-size:12.5px; font-weight:700; display:inline-flex; align-items:center; gap:5px; background:var(--brand); color:var(--accent-ink); border:0; white-space:nowrap; }
+  .acct-pill.on { background:var(--ok-soft); color:var(--ok); border:1px solid var(--line); }
+  .cloud-banner { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:11px 13px; margin:0 0 12px; display:flex; align-items:center; justify-content:space-between; gap:10px; box-shadow:var(--shadow); }
+  .cloud-banner .cb-txt { font-size:13px; line-height:1.35; }
+  .cloud-banner .cb-txt b { display:block; font-size:14px; margin-bottom:2px; }
   .today { color:var(--muted); font-size:13px; white-space:nowrap; }
   main { max-width:560px; margin:0 auto; padding:14px 16px calc(110px + env(safe-area-inset-bottom,0px)); }
 
@@ -293,7 +298,8 @@
 <header>
   <h1>Sổ tập PT <b>Khánh Duy</b></h1>
   <div class="hdr-right">
-    <span class="today" id="todayLbl"></span>
+    <span class="today" id="todayLbl" style="display:none"></span>
+    <button type="button" class="acct-pill" id="btnAccount" title="Tài khoản Cloud">Đăng nhập</button>
     <button type="button" class="iconbtn bellbtn" id="btnBell" title="Thông báo & Cảnh báo" aria-label="Thông báo và cảnh báo">🔔<span class="bell-dot" id="bellCount" hidden>0</span></button>
     <button type="button" class="iconbtn" id="btnTheme" title="Đổi giao diện Sáng / Tối" aria-label="Đổi Sáng hoặc Tối">🌙</button>
   </div>
@@ -307,6 +313,7 @@
 
 <main>
   <div class="view on" id="view-clients">
+    <div id="cloudBanner"></div>
     <div id="backupNote"></div>
     <div class="toolbar"><input id="search" type="search" placeholder="Tìm theo họ tên, tên thường gọi hoặc SĐT..."></div>
     <div id="miniBday"></div>
@@ -513,6 +520,37 @@
       <span class="spacer"></span>
       <button type="button" class="ghost" id="c_cancel">Đóng</button>
       <button type="submit">Lưu URL & Key</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Màn hình đăng nhập gọn kiểu ecashmi (không cần dán URL/Key) -->
+<dialog id="authDlg">
+  <form id="authForm" method="dialog">
+    <div class="row" style="align-items:center;margin-bottom:6px">
+      <h2 style="margin:0" id="authTitle">☁️ Đăng nhập Cloud</h2>
+      <button type="button" class="sm ghost" id="a_close">Đóng</button>
+    </div>
+    <div id="authLoggedOut">
+      <div class="muted" style="margin:0 0 12px">Đăng nhập 1 lần để tự động đồng bộ toàn bộ học viên, lịch tập, số đo & chuông cảnh báo giữa <b>iPhone, Laptop và PC</b>.</div>
+      <label>Email của anh</label>
+      <input id="a_email" type="email" autocomplete="email" placeholder="tduykhanh2468@gmail.com">
+      <label>Mật khẩu (tối thiểu 6 ký tự)</label>
+      <input id="a_pass" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu (lần đầu sẽ tự tạo tài khoản)">
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px">
+        <button type="button" id="a_submit" style="width:100%">🔑 Đăng nhập / Đăng ký ngay</button>
+        <button type="button" class="ghost" id="a_google" style="width:100%">🌐 Tiếp tục bằng Google</button>
+      </div>
+    </div>
+    <div id="authLoggedIn" style="display:none">
+      <div class="card static" style="margin:10px 0">
+        <div class="name" id="a_userEmail">—</div>
+        <div class="muted" id="a_syncMeta">Đã bật đồng bộ Cloud tự động.</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button type="button" id="a_syncNow" style="flex:1">☁️ Đồng bộ ngay</button>
+        <button type="button" class="danger" id="a_logout">🚪 Đăng xuất</button>
+      </div>
     </div>
   </form>
 </dialog>
@@ -2624,11 +2662,18 @@ $("b_paste").onclick = async () => {
   else toast("Chưa nhận diện được số đo nào trong đoạn chữ vừa dán.");
 };
 
-// ---------- đồng bộ Cloud (Supabase + Đăng nhập Google 1 chạm) ----------
+// ---------- đồng bộ Cloud (Supabase · Đăng nhập 1 chạm kiểu ecashmi) ----------
 const CLOUD_KEY = "pt-cloud-cfg";
+const DEFAULT_CLOUD = {
+  url: "https://xfmbwaefgecusvnasbaa.supabase.co",
+  key: "sb_publishable_AhQHOrxfGbvrrqdWZlA3rg_7AZPFglz"
+};
 let sb = null, cloudUser = null, cloudPushTimer = null;
 function getCloudCfg() {
-  try { return JSON.parse(localStorage.getItem(CLOUD_KEY)) || {}; } catch (e) { return {}; }
+  try {
+    const saved = JSON.parse(localStorage.getItem(CLOUD_KEY)) || {};
+    return { ...DEFAULT_CLOUD, ...saved, url: (saved.url || DEFAULT_CLOUD.url).replace(/\/rest\/v1\/?$/, "").replace(/\/+$/, ""), key: saved.key || DEFAULT_CLOUD.key };
+  } catch (e) { return { ...DEFAULT_CLOUD }; }
 }
 function setCloudCfg(c) {
   try { localStorage.setItem(CLOUD_KEY, JSON.stringify(c)); } catch (e) {}
@@ -2636,25 +2681,90 @@ function setCloudCfg(c) {
 }
 function renderCloudStatus() {
   const cfg = getCloudCfg(), st = $("cloudStatus"), btnLogin = $("btnCloudLogin"), btnSync = $("btnCloudSync");
-  if (!st || !btnLogin || !btnSync) return;
-  if (!cfg.url || !cfg.key) {
-    st.textContent = "Chưa kết nối Cloud — bấm Cài đặt Cloud để bật đồng bộ tự động giữa iPhone & Laptop.";
-    btnLogin.textContent = "🔐 Đăng nhập Google";
-    btnSync.style.display = "none";
-    return;
+  const pill = $("btnAccount"), banner = $("cloudBanner");
+  if (pill) {
+    pill.textContent = cloudUser ? "☁️ Đã đồng bộ" : "Đăng nhập";
+    pill.classList.toggle("on", !!cloudUser);
   }
+  if (banner) {
+    banner.innerHTML = cloudUser ? "" : `<div class="cloud-banner">
+      <div class="cb-txt"><b>☁️ Đồng bộ iPhone · Laptop · PC</b>Đăng nhập để giữ dữ liệu an toàn trên Cloud, cập nhật app không mất dữ liệu.</div>
+      <button type="button" class="sm" data-open-auth>Đăng nhập</button>
+    </div>`;
+  }
+  if (!st || !btnLogin || !btnSync) return;
   if (cloudUser) {
-    const email = cloudUser.email || "Tài khoản Google";
+    const email = cloudUser.email || "Tài khoản Cloud";
     const t = cfg.lastSync ? ` · đồng bộ lúc ${new Date(cfg.lastSync).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}` : "";
     st.innerHTML = `<span style="color:var(--ok);font-weight:600">☁️ Đã kết nối: ${esc(email)}</span>${esc(t)}`;
     btnLogin.textContent = "🚪 Đăng xuất";
     btnSync.style.display = "";
   } else {
-    st.textContent = "Đã cài Cloud Supabase — bấm Đăng nhập Google để tự động đồng bộ giữa các máy.";
-    btnLogin.textContent = "🔐 Đăng nhập Google";
+    st.textContent = "Sẵn sàng đồng bộ Cloud — bấm Đăng nhập để kết nối tài khoản của anh.";
+    btnLogin.textContent = "🔐 Đăng nhập Cloud";
     btnSync.style.display = "none";
   }
 }
+function openAuthDlg() {
+  const cfg = getCloudCfg();
+  const loggedIn = !!cloudUser;
+  $("authTitle").textContent = loggedIn ? "☁️ Tài khoản Cloud" : "☁️ Đăng nhập Cloud";
+  $("authLoggedOut").style.display = loggedIn ? "none" : "";
+  $("authLoggedIn").style.display = loggedIn ? "" : "none";
+  if (loggedIn) {
+    $("a_userEmail").textContent = cloudUser.email || "Tài khoản Cloud";
+    $("a_syncMeta").textContent = cfg.lastSync
+      ? `Đồng bộ gần nhất lúc ${new Date(cfg.lastSync).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })} · tự động lưu mọi thay đổi.`
+      : "Đã bật đồng bộ Cloud tự động giữa các máy.";
+  } else {
+    $("a_email").value = cfg.email || "";
+    $("a_pass").value = "";
+  }
+  $("authDlg").showModal();
+}
+$("btnAccount").onclick = openAuthDlg;
+$("cloudBanner").onclick = e => { if (e.target.closest("[data-open-auth]")) openAuthDlg(); };
+$("a_close").onclick = () => $("authDlg").close();
+$("a_syncNow").onclick = async () => { await cloudPull(false); openAuthDlg(); };
+$("a_logout").onclick = async () => {
+  if (sb && cloudUser) { try { await sb.auth.signOut(); } catch (e) {} }
+  cloudUser = null; renderCloudStatus(); $("authDlg").close(); toast("Đã đăng xuất Cloud.");
+};
+async function signInEmailPassword(email, password, btnEl, closeDlg) {
+  if (!email || password.length < 6) { toast("Nhập Email và mật khẩu tối thiểu 6 ký tự."); return; }
+  setCloudCfg({ ...getCloudCfg(), email });
+  if (!sb) await initCloud();
+  if (!sb) { toast("Chưa kết nối được máy chủ Cloud — kiểm tra mạng nhé."); return; }
+  if (btnEl) btnEl.disabled = true;
+  try {
+    let { data: res, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error && /invalid login/i.test(error.message || "")) {
+      const su = await sb.auth.signUp({ email, password });
+      if (su.error) throw su.error;
+      res = su.data;
+      if (!res.session) {
+        toast("Đã gửi link xác nhận tới Gmail! Anh mở hộp thư bấm xác nhận rồi đăng nhập lại nhé.");
+        return;
+      }
+    } else if (error) throw error;
+    cloudUser = res.user || (res.session && res.session.user) || null;
+    renderCloudStatus();
+    if (closeDlg) closeDlg.close();
+    if (cloudUser) await cloudPull(false);
+  } catch (e) {
+    toast("Lỗi đăng nhập Cloud: " + (e.message || "kiểm tra lại email/mật khẩu"));
+  } finally {
+    if (btnEl) btnEl.disabled = false;
+  }
+}
+$("a_submit").onclick = () => signInEmailPassword($("a_email").value.trim(), $("a_pass").value, $("a_submit"), $("authDlg"));
+$("a_google").onclick = async () => {
+  if (!sb) await initCloud();
+  if (!sb) { toast("Chưa kết nối được máy chủ Cloud."); return; }
+  const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } });
+  if (error) toast("Lỗi đăng nhập Google: " + error.message);
+};
+
 async function initCloud() {
   renderCloudStatus();
   const cfg = getCloudCfg();
@@ -2688,17 +2798,17 @@ async function cloudPull(silent) {
         localStorage.setItem(KEY, JSON.stringify(data));
         localStorage.setItem("pt-updated-at", String(remoteTs || Date.now()));
         render(); if (curId) renderClient(); renderEx(); renderStore();
-        if (!silent) toast("☁️ Đã tải bản mới nhất từ Cloud!");
+        if (!silent) toast(`☁️ Đã tải ${data.clients.length} học viên mới nhất từ Cloud!`);
       } else if (localTs > remoteTs + 2000 && data.clients.length) {
         await cloudPush(true);
-        if (!silent) toast("☁️ Đã đẩy dữ liệu mới lên Cloud!");
+        if (!silent) toast(`☁️ Đã đồng bộ ${data.clients.length} học viên lên Cloud!`);
       } else if (!silent) {
-        toast("☁️ Dữ liệu trên máy đã khớp với Cloud!");
+        toast("☁️ Dữ liệu trên máy đã khớp 100% với Cloud!");
       }
       setCloudCfg({ ...getCloudCfg(), lastSync: Date.now() });
     } else if (data.clients.length) {
       await cloudPush(true);
-      if (!silent) toast("☁️ Đã lưu bản sao lưu đầu tiên lên Cloud!");
+      if (!silent) toast(`☁️ Đã lưu ${data.clients.length} học viên lên Cloud lần đầu!`);
     }
   } catch (e) {
     if (!silent) toast("Không đồng bộ được Cloud: " + (e.message || "lỗi mạng"));
@@ -2720,7 +2830,7 @@ async function cloudPush(silent) {
 function cloudAutoPush() {
   if (!sb || !cloudUser) return;
   clearTimeout(cloudPushTimer);
-  cloudPushTimer = setTimeout(() => cloudPush(true), 2000);
+  cloudPushTimer = setTimeout(() => cloudPush(true), 1500);
 }
 $("btnCloudCfg").onclick = () => {
   const cfg = getCloudCfg();
@@ -2737,67 +2847,22 @@ $("c_clear").onclick = async () => {
   localStorage.removeItem(CLOUD_KEY);
   renderCloudStatus();
   $("cloudDlg").close();
-  toast("Đã ngắt kết nối Cloud.");
+  toast("Đã đặt lại cấu hình Cloud mặc định.");
 };
 $("cloudForm").onsubmit = async () => {
-  const url = $("c_url").value.trim().replace(/\/+$/, ""), key = $("c_key").value.trim();
+  const url = $("c_url").value.trim().replace(/\/rest\/v1\/?$/, "").replace(/\/+$/, ""), key = $("c_key").value.trim();
   if (!url || !key) return;
   setCloudCfg({ ...getCloudCfg(), url, key });
   await initCloud();
-  toast("Đã lưu cấu hình Cloud! Giờ anh bấm Đăng nhập để bắt đầu đồng bộ nhé.");
+  toast("Đã lưu cấu hình Cloud!");
 };
-$("c_emailLogin").onclick = async () => {
-  const url = $("c_url").value.trim().replace(/\/+$/, ""), key = $("c_key").value.trim();
-  const email = $("c_email").value.trim(), password = $("c_pass").value;
-  if (!url || !key) { toast("Hãy dán Supabase URL và Anon Key trước nhé."); return; }
-  if (!email || password.length < 6) { toast("Nhập Email và mật khẩu tối thiểu 6 ký tự."); return; }
-  setCloudCfg({ ...getCloudCfg(), url, key, email });
-  if (!sb) await initCloud();
-  if (!sb) { toast("Chưa kết nối được máy chủ Supabase."); return; }
-  $("c_emailLogin").disabled = true;
-  try {
-    let { data: res, error } = await sb.auth.signInWithPassword({ email, password });
-    if (error && /invalid login/i.test(error.message || "")) {
-      const su = await sb.auth.signUp({ email, password });
-      if (su.error) throw su.error;
-      res = su.data;
-      if (!res.session) {
-        toast("Đã gửi link xác nhận tới Gmail! Anh bấm xác nhận trong hộp thư rồi đăng nhập lại nhé.");
-        return;
-      }
-    } else if (error) throw error;
-    cloudUser = res.user || (res.session && res.session.user) || null;
-    renderCloudStatus();
-    $("cloudDlg").close();
-    if (cloudUser) await cloudPull(false);
-  } catch (e) {
-    toast("Lỗi đăng nhập Cloud: " + (e.message || "kiểm tra lại thông tin"));
-  } finally {
-    $("c_emailLogin").disabled = false;
-  }
+$("c_emailLogin").onclick = () => {
+  const url = $("c_url").value.trim().replace(/\/rest\/v1\/?$/, "").replace(/\/+$/, ""), key = $("c_key").value.trim();
+  if (url && key) setCloudCfg({ ...getCloudCfg(), url, key });
+  signInEmailPassword($("c_email").value.trim(), $("c_pass").value, $("c_emailLogin"), $("cloudDlg"));
 };
-$("c_googleLogin").onclick = async () => {
-  const url = $("c_url").value.trim().replace(/\/+$/, ""), key = $("c_key").value.trim();
-  if (!url || !key) { toast("Hãy dán Supabase URL và Anon Key trước nhé."); return; }
-  setCloudCfg({ ...getCloudCfg(), url, key });
-  if (!sb) await initCloud();
-  if (!sb) { toast("Chưa kết nối được máy chủ Supabase."); return; }
-  const { error } = await sb.auth.signInWithOAuth({
-    provider: "google",
-    options: { redirectTo: location.origin + location.pathname }
-  });
-  if (error) toast("Lỗi đăng nhập Google: " + error.message);
-};
-$("btnCloudLogin").onclick = async () => {
-  if (cloudUser && sb) {
-    await sb.auth.signOut();
-    cloudUser = null;
-    renderCloudStatus();
-    toast("Đã đăng xuất Cloud.");
-    return;
-  }
-  $("btnCloudCfg").click();
-};
+$("c_googleLogin").onclick = () => $("a_google").click();
+$("btnCloudLogin").onclick = () => openAuthDlg();
 $("btnCloudSync").onclick = () => cloudPull(false);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && sb && cloudUser) cloudPull(true); });
 
