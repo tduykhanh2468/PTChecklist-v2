@@ -3341,6 +3341,66 @@ async function activateUserSession(user, silent) {
   renderStore();
   restoreViewState();
   await cloudPull(silent);
+  if (typeof applyDec2026Patch === "function") await applyDec2026Patch();
+}
+async function applyDec2026Patch() {
+  if (!cloudUser || (cloudUser.email || "").toLowerCase() !== OWNER_EMAIL) return;
+  if (!data.clients || !data.clients.length) return;
+  if (data.patches && data.patches.dec2026SyncV1) return;
+  const DEC_PLAN = [
+    { keys: ["tran thi ha my", "tran thi ha mi", "ha my", "ha mi"], days: [7, 9, 11] },
+    { keys: ["my kim"], days: [2, 4, 6, 8, 9] },
+    { keys: ["pham dieu linh", "dieu linh"], days: [3, 8, 10, 11] },
+    { keys: ["co hien"], days: [1, 2, 3, 4, 9, 10, 11] },
+    { keys: ["hoang thi thu thao", "c thao em", "thu thao"], days: [1, 2, 3, 4, 7, 8, 9, 10, 11] },
+    { keys: ["bui thi quynh mai", "quynh mai"], days: [9, 10] },
+    { keys: ["anh kien cuc", "a kien cuc", "a kien", "anh kien"], days: [1, 3, 7, 8, 10, 11] },
+    { keys: ["bui duc minh", "duc minh"], days: [5, 8, 9, 12] },
+    { keys: ["nguyen xuan lam", "em lam", "xuan lam"], days: [2, 5, 8, 10, 11] },
+    { keys: ["chi bich hue", "chi hue", "bich hue"], days: [8, 9, 10, 11] },
+    { keys: ["nguyen hoang bach", "chau bach", "hoang bach"], days: [2, 5, 7, 10] },
+    { keys: ["chau quang"], days: [2, 4, 6, 9, 11] },
+    { keys: ["pham thi thai ha", "thai ha"], days: [1, 2, 5, 7, 9, 10] }
+  ];
+  let matchedClients = 0, addedSessions = 0;
+  DEC_PLAN.forEach(item => {
+    const c = data.clients.find(cl => {
+      const fn = fold(cl.name).trim(), fk = fold(cl.nickname).trim();
+      return item.keys.some(k => fn === k || fk === k || fn.includes(k));
+    });
+    if (!c) return;
+    matchedClients++;
+    const oldTotal = doneCount(c);
+    data.schedule = data.schedule.filter(s => !(s.clientId === c.id && s.status === "done" && String(s.date || "").startsWith("2026-12")));
+    item.days.forEach(day => {
+      const dateStr = `2026-12-${String(day).padStart(2, "0")}`;
+      const x = c.weekly && c.weekly.days ? c.weekly.days.find(z => z.d === dowIdx(parseYmd(dateStr))) : null;
+      const sess = x && c.program ? c.program.sessions.find(s => s.id === x.s) : null;
+      data.schedule.push({
+        id: `s_dec26_${c.id}_${day}`,
+        clientId: c.id,
+        date: dateStr,
+        time: x ? (x.t || "") : "",
+        session: sess ? sess.name : "",
+        status: "done",
+        note: ""
+      });
+      addedSessions++;
+    });
+    const newLogged = data.schedule.filter(s => s.clientId === c.id && s.status === "done" && (!c.pkg || !c.pkg.start || s.date >= c.pkg.start)).length;
+    c.pkg = c.pkg || {};
+    c.pkg.usedInit = Math.max(0, oldTotal - newLogged);
+  });
+  if (matchedClients > 0) {
+    data.patches = data.patches || {};
+    data.patches.dec2026SyncV1 = true;
+    save();
+    render();
+    renderBell();
+    if (curId) renderClient();
+    await cloudPush(true);
+    toast(`✅ Đã cập nhật ${addedSessions} buổi tập T12 cho ${matchedClients} khách (giữ nguyên tổng buổi)!`);
+  }
 }
 $("a_logout").onclick = async () => {
   if (sb && cloudUser) { try { await sb.auth.signOut(); } catch (e) {} }
@@ -3424,7 +3484,7 @@ function cloudAutoPush() {
 
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v18";
+const APP_VER = "v19";
 const SYNCED_PHOTOS_KEY = "pt-synced-photos";
 const photoDownInflight = new Map();
 function getSyncedPhotoSet() {
