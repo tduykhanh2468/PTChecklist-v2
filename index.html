@@ -208,16 +208,16 @@
   /* Thanh điều hướng đáy kính mờ với hiệu ứng tab đang chọn */
   nav {
     position:fixed; left:0; right:0; bottom:0; z-index:9;
-    display:grid; grid-template-columns:repeat(4,1fr);
+    display:grid; grid-template-columns:repeat(5,1fr); gap:2px;
     background:var(--nav-glass); -webkit-backdrop-filter:blur(20px) saturate(180%); backdrop-filter:blur(20px) saturate(180%);
     border-top:1px solid var(--line);
-    padding:4px 8px calc(4px + env(safe-area-inset-bottom,0px));
+    padding:4px 6px calc(4px + env(safe-area-inset-bottom,0px));
     box-shadow:0 -4px 20px rgba(18,31,25,.05);
   }
   nav button {
     position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
-    height:56px; border:0; border-radius:14px; padding:4px 0;
-    background:none; color:var(--muted); font-size:11.5px; font-weight:600;
+    height:56px; border:0; border-radius:14px; padding:4px 2px;
+    background:none; color:var(--muted); font-size:10.5px; font-weight:600; white-space:nowrap;
     box-shadow:none;
     transition:color .18s ease, transform .15s var(--ease), background .18s ease;
   }
@@ -225,7 +225,7 @@
   nav button:active { transform:scale(.92); }
   nav button.on { color:var(--brand); background:var(--accent-soft); }
   nav svg {
-    width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.9;
+    width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.9;
     stroke-linecap:round; stroke-linejoin:round;
     transition:transform .2s var(--ease-out);
   }
@@ -618,6 +618,32 @@
   }
   .sale-row:hover { background:var(--surface-2); }
   .sale-row:first-child { border-top:0; }
+
+  /* Tab Tài khoản cá nhân kiểu ecashmi */
+  .acct-hero { display:flex; align-items:center; gap:14px; }
+  .acct-avatar {
+    width:58px; height:58px; border-radius:20px; flex-shrink:0;
+    background:var(--brand-grad); color:#fff;
+    font-family:var(--font-display); font-size:25px; font-weight:700; letter-spacing:.03em;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:var(--shadow-brand);
+  }
+  .acct-meta { min-width:0; flex:1; }
+  .acct-name { font-size:18px; font-weight:700; line-height:1.2; }
+  .acct-sub { font-size:13px; color:var(--muted); margin-top:3px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .acct-tags { display:flex; gap:6px; flex-wrap:wrap; margin-top:7px; }
+  .acct-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:13px; padding-top:12px; border-top:1px solid var(--line); }
+  .acct-actions button { flex:1; min-width:110px; }
+  .set-row {
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:10px 0; border-top:1px solid var(--line);
+  }
+  .set-row:first-child { border-top:0; padding-top:2px; }
+  .set-row:last-child { padding-bottom:2px; }
+  .set-row-l { min-width:0; flex:1; }
+  .set-row-t { font-weight:600; font-size:14.5px; }
+  .set-row-s { font-size:12.5px; color:var(--muted); margin-top:2px; }
+  .acct-sec-title { font-size:11.5px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.07em; margin:16px 0 8px 4px; }
 </style>
 </head>
 <body class="locked">
@@ -637,19 +663,19 @@
   </div>
 </section>
 <header>
-  <h1>Sổ tập PT <b>Khánh Duy</b></h1>
+  <h1>Sổ tập PT <b id="hdrBrandName">Khánh Duy</b></h1>
   <div class="hdr-right">
     <span class="today" id="todayLbl" style="display:none"></span>
-    <button type="button" class="acct-pill" id="btnAccount" title="Tài khoản Cloud">Đăng nhập</button>
+    <button type="button" class="acct-pill" id="btnAccount" style="display:none" title="Tài khoản Cloud">Đăng nhập</button>
     <button type="button" class="iconbtn bellbtn" id="btnBell" title="Thông báo & Cảnh báo" aria-label="Thông báo và cảnh báo">🔔<span class="bell-dot" id="bellCount" hidden>0</span></button>
-    <button type="button" class="iconbtn" id="btnTheme" title="Đổi giao diện Sáng / Tối" aria-label="Đổi Sáng hoặc Tối">🌙</button>
   </div>
 </header>
 <nav>
-  <button class="on" data-tab="clients"><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17.5" cy="9.5" r="2.5"/><path d="M17 14.6c2.4.2 4 1.8 4.5 4.4"/></svg>Khách hàng</button>
+  <button class="on" data-tab="clients"><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17.5" cy="9.5" r="2.5"/><path d="M17 14.6c2.4.2 4 1.8 4.5 4.4"/></svg>Khách</button>
   <button data-tab="calendar"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Lịch tập</button>
   <button data-tab="exercises"><svg viewBox="0 0 24 24"><path d="M2.5 12h2M19.5 12h2M6.5 8v8M17.5 8v8M4.5 9.5v5M19.5 9.5v5M6.5 12h11"/></svg>Bài tập</button>
   <button data-tab="income"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="13" rx="2"/><path d="M16 12.5h5.5M2.5 10h19"/><circle cx="16.5" cy="12.5" r="1"/></svg>Thu nhập</button>
+  <button data-tab="account"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c1.2-4 4.2-6 7.5-6s6.3 2 7.5 6"/></svg>Tài khoản</button>
 </nav>
 <button class="fab" id="btnAdd">+ Thêm khách</button>
 
@@ -676,52 +702,61 @@
     <div id="incomeBox"></div>
   </div>
 
-  <div class="view" id="view-client"></div>
-</main>
+  <div class="view" id="view-account">
+    <div id="accountBox"></div>
 
-<footer id="foot">
-  <details class="card static" id="storeCard">
-    <summary class="name" style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between"><span>⚙️ Bộ nhớ, đồng bộ Cloud / Sheets & sao lưu</span><span class="muted" style="font-size:12.5px;font-weight:500">Mở rộng ▾</span></summary>
-    <div style="margin-top:12px">
-      <div id="storeInfo"><div class="muted">Đang đọc dung lượng...</div></div>
-      <div class="grp">☁️ Đồng bộ Cloud thời gian thực (Supabase · Đăng nhập Google 1 chạm)</div>
+    <div class="acct-sec-title">🎨 Giao diện & Dung lượng</div>
+    <div class="card static">
+      <div class="set-row">
+        <div class="set-row-l">
+          <div class="set-row-t">Chế độ Sáng / Tối</div>
+          <div class="set-row-s" id="themeDesc">Chuyển nhanh giao diện ban ngày hoặc ban đêm</div>
+        </div>
+        <button type="button" class="ghost sm" id="btnTheme" title="Đổi giao diện Sáng / Tối">🌙 Đổi giao diện</button>
+      </div>
+      <div style="margin-top:8px" id="storeInfo"><div class="muted">Đang đọc dung lượng...</div></div>
+    </div>
+
+    <div class="acct-sec-title">☁️ Đồng bộ & Sao lưu dữ liệu</div>
+    <div class="card static" id="storeCard">
+      <div class="grp" style="margin-top:2px">☁️ Đồng bộ Cloud thời gian thực (Supabase)</div>
       <div id="cloudStatus" class="muted" style="margin:0 0 8px">Chưa kết nối Cloud — bấm Cài đặt Cloud để bật đồng bộ tự động giữa iPhone & Laptop.</div>
       <div class="btns">
-        <button class="sm" id="btnCloudLogin">🔐 Đăng nhập Google</button>
+        <button class="sm" id="btnCloudLogin">🔐 Tài khoản Cloud</button>
         <button class="ghost sm" id="btnCloudSync" style="display:none">☁️ Đồng bộ ngay</button>
         <button class="ghost sm" id="btnCloudCfg">⚙️ Cài đặt Cloud</button>
       </div>
-      <div class="grp">Đồng bộ 2 chiều Google Sheets (Quản Lý Khách Hàng PT)</div>
+      <div class="grp">Google Sheets 2 chiều (Quản Lý Khách Hàng PT)</div>
       <div id="syncStatus" class="muted" style="margin:0 0 8px">Chưa gắn link cầu nối Google Sheets.</div>
       <div class="btns">
         <button class="sm" id="btnSyncPull">⬇ Tải từ Sheets về App</button>
         <button class="ghost sm" id="btnSyncPush">⬆ Đẩy từ App lên Sheets</button>
         <button class="ghost sm" id="btnSyncCfg">⚙️ Cài đặt cầu nối</button>
       </div>
-      <div class="grp">Sao lưu · nên cất vào Tệp → iCloud Drive</div>
+      <div class="grp">Sao lưu & Khôi phục</div>
       <div class="btns">
         <button class="ghost sm" id="btnExport">⬇ Sao lưu dữ liệu</button>
         <button class="ghost sm" id="btnExportZip">🖼 Sao lưu ảnh (ZIP)</button>
-      </div>
-      <div class="grp">Khôi phục</div>
-      <div class="btns">
-        <button class="ghost sm" id="btnImport">⬆ Khôi phục từ file (.json dữ liệu / .zip ảnh)</button>
+        <button class="ghost sm" id="btnImport">⬆ Khôi phục (.json / .zip)</button>
         <input type="file" id="fileImport" accept=".json,.zip,application/json,application/zip" hidden>
       </div>
       <div class="grp">Nhập nhanh từ Excel / Google Sheets</div>
       <div class="btns">
-        <button class="ghost sm" id="btnImpSheet">📥 Nhập khách (dán bảng Sheets)</button>
+        <button class="ghost sm" id="btnImpSheet">📥 Nhập khách (Sheets)</button>
         <button class="ghost sm" id="btnImpEx">📥 Nhập bài tập (Excel)</button>
+        <button class="ghost sm" id="btnSeed">📚 Nạp thư viện bài tập</button>
       </div>
-      <div class="grp">Thư viện bài tập</div>
-      <div class="btns"><button class="ghost sm" id="btnSeed">📚 Nạp danh sách bài tập (file Excel)</button></div>
       <details style="margin-top:14px">
-        <summary>Tùy chọn khác</summary>
+        <summary>Tùy chọn nâng cao</summary>
         <div class="btns" style="margin-top:8px"><button class="danger sm" id="btnClearEx">🗑 Xóa toàn bộ thư viện bài tập</button></div>
       </details>
     </div>
-  </details>
-</footer>
+  </div>
+
+  <div class="view" id="view-client"></div>
+</main>
+
+<footer id="foot" style="display:none"></footer>
 
 <div class="toast" id="toast" hidden role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastBtn">Hoàn tác</button></div>
 
@@ -1013,6 +1048,56 @@
   </form>
 </dialog>
 
+<!-- Chỉnh sửa hồ sơ cá nhân PT -->
+<dialog id="profileDlg">
+  <form id="profileForm" method="dialog">
+    <h2>👤 Hồ sơ cá nhân PT</h2>
+    <label>Tên hiển thị PT *</label>
+    <input id="p_name" required placeholder="VD: Khánh Duy">
+    <div class="grid2">
+      <div><label>Phòng tập / Cơ sở</label><input id="p_gym" placeholder="VD: Kong Gym"></div>
+      <div><label>Số điện thoại PT</label><input id="p_phone" type="tel" inputmode="tel" placeholder="VD: 09xx..."></div>
+    </div>
+    <label>Ghi chú cá nhân / Khẩu hiệu</label>
+    <input id="p_bio" placeholder="VD: PT 1:1 · Giảm mỡ & Tăng cơ">
+    <div class="actions">
+      <button type="button" class="ghost" id="p_cancel">Hủy</button>
+      <button type="submit">Lưu hồ sơ</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Cài đặt công thức tính thu nhập & giá gói mặc định -->
+<dialog id="incCfgDlg">
+  <form id="incCfgForm" method="dialog">
+    <h2>⚙️ Công thức Thu nhập & Gói tập</h2>
+    <div class="muted" style="margin:0 0 8px">Tự động áp dụng cho tab Thu nhập và các nút chọn nhanh gói tập.</div>
+    <div class="grid2">
+      <div><label>Giá mặc định gói 50b (VNĐ)</label><input id="ic_p50" type="number" min="0" inputmode="numeric" required></div>
+      <div><label>Giá mặc định gói 100b (VNĐ)</label><input id="ic_p100" type="number" min="0" inputmode="numeric" required></div>
+    </div>
+    <div class="grid2">
+      <div><label>Hệ số sau thuế/phí</label><input id="ic_tax" type="number" min="0.01" max="1" step="0.01" inputmode="decimal" required></div>
+      <div><label>Tỷ lệ tiền dạy (%)</label><input id="ic_teach" type="number" min="0" max="100" step="0.5" inputmode="decimal" required></div>
+    </div>
+    <div class="grid2">
+      <div><label>Mốc Com Bán 1 (VNĐ)</label><input id="ic_t1" type="number" min="0" inputmode="numeric" required></div>
+      <div><label>Mốc Com Bán 2 (VNĐ)</label><input id="ic_t2" type="number" min="0" inputmode="numeric" required></div>
+    </div>
+    <div class="grid2" style="grid-template-columns:repeat(3,1fr)">
+      <div><label>Bậc 1 (%)</label><input id="ic_r1" type="number" min="0" max="100" step="0.5" inputmode="decimal" required></div>
+      <div><label>Bậc 2 (%)</label><input id="ic_r2" type="number" min="0" max="100" step="0.5" inputmode="decimal" required></div>
+      <div><label>Bậc 3 (%)</label><input id="ic_r3" type="number" min="0" max="100" step="0.5" inputmode="decimal" required></div>
+    </div>
+    <div class="actions">
+      <button type="button" class="danger" id="ic_reset">Mặc định</button>
+      <span class="spacer"></span>
+      <button type="button" class="ghost" id="ic_cancel">Hủy</button>
+      <button type="submit">Lưu cài đặt</button>
+    </div>
+  </form>
+</dialog>
+
 <script>
 const LEGACY_KEY = "pt-app-data-v1";
 const OWNER_EMAIL = "tduykhanh2468@gmail.com";
@@ -1173,10 +1258,11 @@ function setTab(t) {
   $("view-calendar").classList.toggle("on", t === "calendar");
   $("view-exercises").classList.toggle("on", t === "exercises");
   $("view-income").classList.toggle("on", t === "income");
+  $("view-account").classList.toggle("on", t === "account");
   $("view-client").classList.remove("on");
   document.querySelector("nav").style.display = "";
-  $("btnAdd").style.display = t === "calendar" ? "none" : "";
-  $("foot").style.display = t === "clients" ? "" : "none";
+  $("btnAdd").style.display = (t === "calendar" || t === "account") ? "none" : "";
+  $("foot").style.display = "none";
   $("btnAdd").textContent = t === "clients" ? "+ Thêm khách" : t === "income" ? "+ Ghi bán gói" : "+ Thêm bài tập";
   if (typeof saveViewState === "function") saveViewState();
   window.scrollTo(0, 0);
@@ -1184,7 +1270,7 @@ function setTab(t) {
 document.querySelector("nav").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
   setTab(b.dataset.tab);
-  if (tab === "clients") render(); else if (tab === "calendar") renderCal(); else if (tab === "income") renderIncome(); else renderEx();
+  if (tab === "clients") render(); else if (tab === "calendar") renderCal(); else if (tab === "income") renderIncome(); else if (tab === "account") { renderAccount(); renderStore(); } else renderEx();
 };
 $("btnAdd").onclick = () => tab === "clients" ? openForm() : tab === "income" ? openSaleForm() : openEx();
 
@@ -1221,11 +1307,12 @@ function autoPkgMonths(nameStr, totalVal) {
 document.querySelector("#dlg .pkgchips").onclick = e => {
   const b = e.target.closest("[data-pkg]"); if (!b) return;
   const n = +b.dataset.pkg, months = n === 100 ? 8 : n === 50 ? 4 : 3;
-  const defPrice = n === 100 ? 30300000 : n === 50 ? 17655000 : "";
+  const cfg = typeof getIncCfg === "function" ? getIncCfg() : { p50: 17655000, p100: 30300000 };
+  const defPrice = n === 100 ? cfg.p100 : n === 50 ? cfg.p50 : "";
   $("f_pkgName").value = `Gói ${n} buổi`;
   $("f_pkgTotal").value = n;
   const curP = $("f_pkgPrice").value.trim();
-  if (defPrice && (!curP || curP === "30300000" || curP === "17655000")) $("f_pkgPrice").value = defPrice;
+  if (defPrice && (!curP || Number(curP) === cfg.p100 || Number(curP) === cfg.p50 || curP === "30300000" || curP === "17655000")) $("f_pkgPrice").value = defPrice;
   if (!$("f_pkgStart").value) $("f_pkgStart").value = today();
   $("f_pkgEnd").value = addMonthsYmd($("f_pkgStart").value, months);
 };
@@ -1342,6 +1429,7 @@ function render() {
   renderMiniBday();
   renderCal();
   if (typeof renderIncome === "function") renderIncome();
+  if (typeof renderAccount === "function") renderAccount();
   renderBackupNote();
   if (typeof renderBell === "function") renderBell();
   const q = $("search").value;
@@ -2312,11 +2400,167 @@ $("todayBox").onclick = e => {
   const row = e.target.closest("[data-open]"); if (row) showClient(row.dataset.open);
 };
 
+// ---------- Hồ sơ cá nhân PT & Cài đặt công thức Thu nhập ----------
+const DEF_INC_CFG = { p50: 17655000, p100: 30300000, tax: 0.93, teachPct: 30, t1: 28179000, t2: 56358000, r1: 3, r2: 7, r3: 10 };
+function getIncCfg() {
+  const s = (data && data.incCfg) || {};
+  return {
+    p50: Number(s.p50) > 0 ? Number(s.p50) : DEF_INC_CFG.p50,
+    p100: Number(s.p100) > 0 ? Number(s.p100) : DEF_INC_CFG.p100,
+    tax: Number(s.tax) > 0 && Number(s.tax) <= 1 ? Number(s.tax) : DEF_INC_CFG.tax,
+    teachPct: Number(s.teachPct) >= 0 ? Number(s.teachPct) : DEF_INC_CFG.teachPct,
+    t1: Number(s.t1) > 0 ? Number(s.t1) : DEF_INC_CFG.t1,
+    t2: Number(s.t2) > 0 ? Number(s.t2) : DEF_INC_CFG.t2,
+    r1: Number(s.r1) >= 0 ? Number(s.r1) : DEF_INC_CFG.r1,
+    r2: Number(s.r2) >= 0 ? Number(s.r2) : DEF_INC_CFG.r2,
+    r3: Number(s.r3) >= 0 ? Number(s.r3) : DEF_INC_CFG.r3
+  };
+}
+function getPtProfile() {
+  const p = (data && data.profile) || {};
+  const email = (typeof cloudUser !== "undefined" && cloudUser && cloudUser.email) ? cloudUser.email : "";
+  const isOwner = !email || email.toLowerCase() === OWNER_EMAIL;
+  const fallbackName = isOwner ? "Khánh Duy" : email.split("@")[0];
+  return {
+    name: (p.name || "").trim() || fallbackName,
+    gym: (p.gym || "").trim() || (isOwner ? "Kong Gym" : ""),
+    phone: (p.phone || "").trim(),
+    bio: (p.bio || "").trim()
+  };
+}
+function ptInitials(name) {
+  const parts = String(name || "PT").trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[parts.length - 2][0] + parts[parts.length - 1][0]).toUpperCase();
+  return String(name || "PT").slice(0, 2).toUpperCase();
+}
+function applyBrandName() {
+  const prof = getPtProfile();
+  const el = $("hdrBrandName");
+  if (el) el.textContent = prof.name;
+  document.title = `Sổ tập PT ${prof.name}`;
+}
+function fmtTrieu(n) {
+  return (Math.round((Number(n) || 0) / 1000) / 1000).toString().replace(".", ",") + "tr";
+}
+function renderAccount() {
+  const box = $("accountBox"); if (!box) return;
+  applyBrandName();
+  const prof = getPtProfile();
+  const cfg = getIncCfg();
+  const email = (typeof cloudUser !== "undefined" && cloudUser && cloudUser.email) ? cloudUser.email : "Chưa đăng nhập Cloud";
+  const ver = typeof APP_VER !== "undefined" ? APP_VER : "v21";
+  const f50 = (cfg.p50 / 50) * cfg.tax * (cfg.teachPct / 100);
+  const f100 = (cfg.p100 / 100) * cfg.tax * (cfg.teachPct / 100);
+  const subParts = [prof.gym, email].filter(Boolean).join(" · ");
+
+  box.innerHTML = `
+    <div class="card static">
+      <div class="acct-hero">
+        <div class="acct-avatar">${esc(ptInitials(prof.name))}</div>
+        <div class="acct-meta">
+          <div class="acct-name">${esc(prof.name)}</div>
+          <div class="acct-sub">${esc(subParts)}</div>
+          ${prof.bio ? `<div class="muted" style="margin-top:3px">${esc(prof.bio)}</div>` : ""}
+          <div class="acct-tags">
+            <span class="badge b-ok">☁️ Đã kết nối Cloud</span>
+            <span class="badge b-none">Bản ${esc(ver)}</span>
+            ${prof.phone ? `<span class="badge b-none">📞 ${esc(prof.phone)}</span>` : ""}
+          </div>
+        </div>
+      </div>
+      <div class="acct-actions">
+        <button type="button" class="sm" data-acc="editProfile">✏️ Sửa hồ sơ PT</button>
+        <button type="button" class="ghost sm" data-acc="syncNow">☁️ Đồng bộ ngay</button>
+        <button type="button" class="ghost sm" data-acc="syncPhotos">🖼️ Đẩy ảnh</button>
+        <button type="button" class="danger sm" data-acc="logout">🚪 Đăng xuất</button>
+      </div>
+    </div>
+
+    <div class="acct-sec-title">💰 Công thức Thu nhập & Giá gói</div>
+    <div class="card static">
+      <div class="set-row">
+        <div class="set-row-l">
+          <div class="set-row-t">Giá gói mặc định & Tiền dạy</div>
+          <div class="set-row-s">Gói 50b: <b>${fmtVnd(cfg.p50)}</b> (${fmtVnd(f50)}/b) · Gói 100b: <b>${fmtVnd(cfg.p100)}</b> (${fmtVnd(f100)}/b)</div>
+        </div>
+        <button type="button" class="ghost sm" data-acc="editIncCfg">⚙️ Chỉnh</button>
+      </div>
+      <div class="set-row">
+        <div class="set-row-l">
+          <div class="set-row-t">Hệ số & Hoa hồng (Com Bán)</div>
+          <div class="set-row-s">Hệ số <b>${String(cfg.tax).replace(".", ",")}</b> · Dạy <b>${cfg.teachPct}%</b> · Com: <b>${cfg.r1}%</b> / <b>${cfg.r2}%</b> (≥${fmtTrieu(cfg.t1)}) / <b>${cfg.r3}%</b> (≥${fmtTrieu(cfg.t2)})</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+function openProfileForm() {
+  const prof = getPtProfile();
+  $("p_name").value = prof.name;
+  $("p_gym").value = prof.gym;
+  $("p_phone").value = prof.phone;
+  $("p_bio").value = prof.bio;
+  $("profileDlg").showModal();
+}
+function openIncCfgForm() {
+  const cfg = getIncCfg();
+  $("ic_p50").value = cfg.p50;
+  $("ic_p100").value = cfg.p100;
+  $("ic_tax").value = cfg.tax;
+  $("ic_teach").value = cfg.teachPct;
+  $("ic_t1").value = cfg.t1;
+  $("ic_t2").value = cfg.t2;
+  $("ic_r1").value = cfg.r1;
+  $("ic_r2").value = cfg.r2;
+  $("ic_r3").value = cfg.r3;
+  $("incCfgDlg").showModal();
+}
+$("p_cancel").onclick = () => $("profileDlg").close();
+$("profileForm").onsubmit = () => {
+  const name = $("p_name").value.trim();
+  if (!name) return;
+  data.profile = {
+    name,
+    gym: $("p_gym").value.trim(),
+    phone: $("p_phone").value.trim(),
+    bio: $("p_bio").value.trim()
+  };
+  save(); applyBrandName(); renderAccount();
+  toast("Đã lưu hồ sơ cá nhân PT!");
+};
+$("ic_cancel").onclick = () => $("incCfgDlg").close();
+$("ic_reset").onclick = () => {
+  if (!confirm("Khôi phục công thức thu nhập & giá gói về mặc định?")) return;
+  data.incCfg = { ...DEF_INC_CFG };
+  save(); $("incCfgDlg").close(); renderAccount(); renderIncome();
+  toast("Đã khôi phục công thức thu nhập mặc định.");
+};
+$("incCfgForm").onsubmit = () => {
+  data.incCfg = {
+    p50: Number($("ic_p50").value) || DEF_INC_CFG.p50,
+    p100: Number($("ic_p100").value) || DEF_INC_CFG.p100,
+    tax: Number($("ic_tax").value) || DEF_INC_CFG.tax,
+    teachPct: Number($("ic_teach").value) || DEF_INC_CFG.teachPct,
+    t1: Number($("ic_t1").value) || DEF_INC_CFG.t1,
+    t2: Number($("ic_t2").value) || DEF_INC_CFG.t2,
+    r1: Number($("ic_r1").value) || DEF_INC_CFG.r1,
+    r2: Number($("ic_r2").value) || DEF_INC_CFG.r2,
+    r3: Number($("ic_r3").value) || DEF_INC_CFG.r3
+  };
+  save(); renderAccount(); renderIncome();
+  toast("Đã lưu công thức tính thu nhập!");
+};
+$("accountBox").onclick = async e => {
+  const b = e.target.closest("[data-acc]"); if (!b) return;
+  const act = b.dataset.acc;
+  if (act === "editProfile") return openProfileForm();
+  if (act === "editIncCfg") return openIncCfgForm();
+  if (act === "syncNow") { if (typeof cloudPull === "function") await cloudPull(false); return; }
+  if (act === "syncPhotos") { toast("🖼️ Đang đẩy & tải toàn bộ ảnh..."); if (typeof cloudSyncPendingPhotos === "function") await cloudSyncPendingPhotos(true, true); return; }
+  if (act === "logout") { if (confirm("Đăng xuất khỏi tài khoản Cloud trên máy này?")) $("a_logout").click(); return; }
+};
+
 // ---------- Thu nhập PT theo tháng (Tiền dạy + Com Bán) ----------
-const INC_TAX = 0.93;
-const INC_TEACH_RATE = 0.30;
-const COM_TIER_1 = 28179000;
-const COM_TIER_2 = 56358000;
 const fmtVnd = n => Math.round(Number(n) || 0).toLocaleString("vi-VN") + " đ";
 let incFollow = true, incYM = { y: new Date().getFullYear(), m: new Date().getMonth() }, editingSaleId = null;
 
@@ -2324,13 +2568,14 @@ function effectivePkgPrice(pk) {
   pk = pk || {};
   const raw = Number(pk.price || 0);
   if (raw > 0) return { price: raw, isDefault: false };
+  const cfg = getIncCfg();
   const total = Number(pk.total || 0), nm = String(pk.name || "");
-  if (total === 100 || /\b100\b/.test(nm)) return { price: 30300000, isDefault: true };
-  if (total === 50 || /\b50\b/.test(nm)) return { price: 17655000, isDefault: true };
+  if (total === 100 || /\b100\b/.test(nm)) return { price: cfg.p100, isDefault: true };
+  if (total === 50 || /\b50\b/.test(nm)) return { price: cfg.p50, isDefault: true };
   return { price: 0, isDefault: false };
 }
 function sessionPayInfo(c) {
-  const pk = (c && c.pkg) || {};
+  const pk = (c && c.pkg) || {}, cfg = getIncCfg();
   let total = Number(pk.total || 0);
   const nm = String(pk.name || "");
   if (!total) {
@@ -2338,16 +2583,18 @@ function sessionPayInfo(c) {
     else if (/\b50\b/.test(nm)) total = 50;
   }
   const { price, isDefault } = effectivePkgPrice({ ...pk, total });
-  const fee = (price > 0 && total > 0) ? (price / total) * INC_TAX * INC_TEACH_RATE : 0;
+  const fee = (price > 0 && total > 0) ? (price / total) * cfg.tax * (cfg.teachPct / 100) : 0;
   return { fee, price, total, isDefault, pkgLabel: pk.name || (total ? `Gói ${total} buổi` : "Chưa có gói") };
 }
 function comRateFor(comBan) {
-  if (comBan >= COM_TIER_2) return 0.10;
-  if (comBan >= COM_TIER_1) return 0.07;
-  return 0.03;
+  const cfg = getIncCfg();
+  if (comBan >= cfg.t2) return cfg.r3 / 100;
+  if (comBan >= cfg.t1) return cfg.r2 / 100;
+  return cfg.r1 / 100;
 }
 function renderIncome() {
   const box = $("incomeBox"); if (!box) return;
+  const cfg = getIncCfg();
   const now = new Date(), curY = now.getFullYear(), curM = now.getMonth();
   if (incFollow) incYM = { y: curY, m: curM };
   const isCurMonth = incYM.y === curY && incYM.m === curM;
@@ -2367,9 +2614,9 @@ function renderIncome() {
     .filter(s => String(s.date || "").startsWith(ymPrefix))
     .sort((a, b) => b.date.localeCompare(a.date));
   const salesGross = sales.reduce((sum, x) => sum + (Number(x.amount) || 0), 0);
-  const comBanTotal = salesGross * INC_TAX;
+  const comBanTotal = salesGross * cfg.tax;
   const comRate = comRateFor(comBanTotal);
-  const comPct = Math.round(comRate * 100);
+  const comPct = Math.round(comRate * 1000) / 10;
   const comTotal = comBanTotal * comRate;
   const grandTotal = teachTotal + comTotal;
 
@@ -2382,13 +2629,13 @@ function renderIncome() {
     return !sales.some(s => s.clientId === c.id && (s.date === pk.start || Number(s.amount) === price));
   });
 
-  // Thanh tiến độ mốc Com Bán (3% -> 7% -> 10%)
-  const pctBar = Math.min(100, Math.round((comBanTotal / COM_TIER_2) * 100));
-  const nextTierMsg = comBanTotal < COM_TIER_1
-    ? `Còn thiếu <b>${fmtVnd(COM_TIER_1 - comBanTotal)}</b> Com Bán để lên mốc <b>7%</b>`
-    : comBanTotal < COM_TIER_2
-      ? `Đã đạt mốc <b>7%</b> · còn thiếu <b>${fmtVnd(COM_TIER_2 - comBanTotal)}</b> Com Bán để lên mốc <b>10%</b>`
-      : `🔥 Đã đạt mốc tối đa <b>10%</b> hoa hồng bán gói!`;
+  // Thanh tiến độ mốc Com Bán
+  const pctBar = Math.min(100, Math.round((comBanTotal / cfg.t2) * 100));
+  const nextTierMsg = comBanTotal < cfg.t1
+    ? `Còn thiếu <b>${fmtVnd(cfg.t1 - comBanTotal)}</b> Com Bán để lên mốc <b>${cfg.r2}%</b>`
+    : comBanTotal < cfg.t2
+      ? `Đã đạt mốc <b>${cfg.r2}%</b> · còn thiếu <b>${fmtVnd(cfg.t2 - comBanTotal)}</b> Com Bán để lên mốc <b>${cfg.r3}%</b>`
+      : `🔥 Đã đạt mốc tối đa <b>${cfg.r3}%</b> hoa hồng bán gói!`;
 
   // Tổng hợp theo từng ngày trong tháng
   const dayMap = new Map();
@@ -2403,7 +2650,7 @@ function renderIncome() {
   const dayRowsHtml = days.length ? days.map(day => {
     const dObj = parseYmd(day.date);
     const dayTeach = day.sessions.reduce((sum, x) => sum + x.pay.fee, 0);
-    const dayCom = day.sales.reduce((sum, x) => sum + (Number(x.amount) || 0) * INC_TAX * comRate, 0);
+    const dayCom = day.sales.reduce((sum, x) => sum + (Number(x.amount) || 0) * cfg.tax * comRate, 0);
     const daySum = dayTeach + dayCom;
     const sessLines = day.sessions.map(x => {
       const name = x.c ? x.c.name : "Khách đã xóa";
@@ -2416,7 +2663,7 @@ function renderIncome() {
       </div>`;
     }).join("");
     const saleLines = day.sales.map(x => {
-      const amt = Number(x.amount) || 0, cb = amt * INC_TAX, cm = cb * comRate;
+      const amt = Number(x.amount) || 0, cb = amt * cfg.tax, cm = cb * comRate;
       return `<div class="inc-line sale" data-edit-sale="${esc(x.id)}" style="cursor:pointer">
         <div class="il-main"><b>💰 Bán ${esc(x.pkgName || "gói PT")} · ${esc(x.clientName)}</b><span class="il-sub">Giá ${fmtVnd(amt)} · Com Bán ${fmtVnd(cb)} × ${comPct}%</span></div>
         <span class="il-amt" style="color:var(--brand)">+${fmtVnd(cm)}</span>
@@ -2431,6 +2678,8 @@ function renderIncome() {
     </div>`;
   }).join("") : `<div class="empty">Chưa có buổi điểm danh hay giao dịch bán gói nào trong Tháng ${incYM.m + 1}/${incYM.y}.</div>`;
 
+  const taxTxt = String(cfg.tax).replace(".", ",");
+  const teachTxt = String(cfg.teachPct / 100).replace(".", ",");
   box.innerHTML = `
     <div class="card static" style="padding:10px 12px">
       <div class="calhead">
@@ -2449,7 +2698,7 @@ function renderIncome() {
         <div class="inc-box">
           <div class="il">🏋️ Tiền dạy (${sessions.length} buổi)</div>
           <div class="iv">${fmtVnd(teachTotal)}</div>
-          <div class="is">Giá gói / buổi × 0,93 × 0,3</div>
+          <div class="is">Giá gói / buổi × ${taxTxt} × ${teachTxt}</div>
         </div>
         <div class="inc-box">
           <div class="il">💰 Hoa hồng (${comPct}%)</div>
@@ -2464,14 +2713,14 @@ function renderIncome() {
     <div class="card static">
       <div class="row">
         <span class="name">📊 Mốc hoa hồng bán gói (Com Bán)</span>
-        <span class="badge ${comPct === 10 ? "b-ok" : comPct === 7 ? "b-warn" : "b-none"}">Mức ${comPct}%</span>
+        <span class="badge ${comPct >= cfg.r3 ? "b-ok" : comPct >= cfg.r2 ? "b-warn" : "b-none"}">Mức ${comPct}%</span>
       </div>
-      <div class="muted" style="margin-top:4px">Tổng giá gói đã bán: <b>${fmtVnd(salesGross)}</b> → Com Bán (×0,93): <b>${fmtVnd(comBanTotal)}</b></div>
+      <div class="muted" style="margin-top:4px">Tổng giá gói đã bán: <b>${fmtVnd(salesGross)}</b> → Com Bán (×${taxTxt}): <b>${fmtVnd(comBanTotal)}</b></div>
       <div class="tier-bar"><i style="width:${pctBar}%"></i></div>
       <div class="tier-steps">
-        <span class="${comBanTotal > 0 ? "hit" : ""}">0đ (3%)</span>
-        <b class="${comBanTotal >= COM_TIER_1 ? "hit" : ""}">28,179tr (7%)</b>
-        <b class="${comBanTotal >= COM_TIER_2 ? "hit" : ""}">56,358tr (10%)</b>
+        <span class="${comBanTotal > 0 ? "hit" : ""}">0đ (${cfg.r1}%)</span>
+        <b class="${comBanTotal >= cfg.t1 ? "hit" : ""}">${fmtTrieu(cfg.t1)} (${cfg.r2}%)</b>
+        <b class="${comBanTotal >= cfg.t2 ? "hit" : ""}">${fmtTrieu(cfg.t2)} (${cfg.r3}%)</b>
       </div>
       <div class="muted" style="margin-top:6px">${nextTierMsg}</div>
     </div>
@@ -2489,7 +2738,7 @@ function renderIncome() {
         <button type="button" class="sm" data-inc="addSale">+ Ghi bán gói</button>
       </div>
       ${sales.length ? sales.map(x => {
-        const amt = Number(x.amount) || 0, cb = amt * INC_TAX;
+        const amt = Number(x.amount) || 0, cb = amt * cfg.tax;
         return `<div class="sale-row" data-edit-sale="${esc(x.id)}" style="cursor:pointer">
           <div style="min-width:0;flex:1">
             <div style="font-weight:600;font-size:14.5px">${esc(x.clientName)} · ${esc(x.pkgName || "Gói PT")}</div>
@@ -2511,10 +2760,11 @@ function renderIncome() {
 }
 
 function updateSalePreview() {
+  const cfg = getIncCfg();
   const amt = Number($("s_amount").value || 0);
-  const cb = amt * INC_TAX;
+  const cb = amt * cfg.tax;
   $("s_preview").textContent = amt > 0
-    ? `Com Bán (×0,93) = ${fmtVnd(cb)} · 3%: ${fmtVnd(cb * 0.03)} · 7%: ${fmtVnd(cb * 0.07)} · 10%: ${fmtVnd(cb * 0.10)}`
+    ? `Com Bán (×${String(cfg.tax).replace(".", ",")}) = ${fmtVnd(cb)} · ${cfg.r1}%: ${fmtVnd(cb * cfg.r1 / 100)} · ${cfg.r2}%: ${fmtVnd(cb * cfg.r2 / 100)} · ${cfg.r3}%: ${fmtVnd(cb * cfg.r3 / 100)}`
     : "";
 }
 function openSaleForm(id) {
@@ -2536,6 +2786,11 @@ function openSaleForm(id) {
   $("s_amount").value = rec ? (rec.amount ?? "") : "";
   $("s_note").value = rec ? (rec.note || "") : "";
   $("s_del").style.display = rec ? "" : "none";
+  const cfg = getIncCfg();
+  $("salePkgChips").innerHTML = `
+    <button type="button" class="chip" data-spkg="50" data-sprice="${cfg.p50}">⚡ Gói 50b · ${fmtVnd(cfg.p50)}</button>
+    <button type="button" class="chip" data-spkg="100" data-sprice="${cfg.p100}">⚡ Gói 100b · ${fmtVnd(cfg.p100)}</button>
+  `;
   updateSalePreview();
   $("saleDlg").showModal();
 }
@@ -3372,7 +3627,12 @@ function applyTheme(t, persist) {
   document.documentElement.dataset.theme = t;
   if (persist) { try { localStorage.setItem(THEME_KEY, t); } catch (e) {} }
   const btn = $("btnTheme");
-  if (btn) { btn.textContent = t === "dark" ? "☀️" : "🌙"; btn.title = t === "dark" ? "Chuyển sang giao diện Sáng" : "Chuyển sang giao diện Tối"; }
+  if (btn) {
+    btn.textContent = t === "dark" ? "☀️ Chuyển Sáng" : "🌙 Chuyển Tối";
+    btn.title = t === "dark" ? "Chuyển sang giao diện Sáng" : "Chuyển sang giao diện Tối";
+  }
+  const desc = $("themeDesc");
+  if (desc) desc.textContent = t === "dark" ? "Đang dùng giao diện Tối" : "Đang dùng giao diện Sáng";
   const meta = $("metaTheme");
   if (meta) meta.setAttribute("content", t === "dark" ? "#0B100E" : "#F1F4F2");
 }
@@ -3400,9 +3660,9 @@ function restoreViewState() {
       renderClient();
       return;
     }
-    if (v.tab === "calendar" || v.tab === "exercises" || v.tab === "income") {
+    if (v.tab === "calendar" || v.tab === "exercises" || v.tab === "income" || v.tab === "account") {
       setTab(v.tab);
-      if (v.tab === "calendar") renderCal(); else if (v.tab === "income") renderIncome(); else renderEx();
+      if (v.tab === "calendar") renderCal(); else if (v.tab === "income") renderIncome(); else if (v.tab === "account") { renderAccount(); renderStore(); } else renderEx();
     }
   } catch (e) {}
 }
@@ -3510,6 +3770,7 @@ function renderCloudStatus() {
     btnLogin.textContent = "🔐 Đăng nhập Cloud";
     btnSync.style.display = "none";
   }
+  if (typeof renderAccount === "function") renderAccount();
 }
 function openAuthDlg() {
   const cfg = getCloudCfg();
@@ -3748,7 +4009,7 @@ function cloudAutoPush() {
 
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v20";
+const APP_VER = "v21";
 const SYNCED_PHOTOS_KEY = "pt-synced-photos";
 const photoDownInflight = new Map();
 function getSyncedPhotoSet() {
