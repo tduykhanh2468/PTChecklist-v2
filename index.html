@@ -2,19 +2,22 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Sổ tập PT Khánh Duy</title>
 <meta name="apple-mobile-web-app-title" content="PT Khánh Duy">
 <meta name="application-name" content="Sổ tập PT Khánh Duy">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#e8590c">
+<meta name="theme-color" id="metaTheme" content="#EDF0EE">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Be+Vietnam+Pro:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
 <style>
   /* Thiết kế theo mẫu Sổ Tập PT: nền xám xanh, nhấn cam, tab dưới đáy, form trượt từ dưới lên */
-  :root {
+  :root, :root[data-theme="light"] {
     --bg:#EDF0EE; --card:#FFFFFF; --surface-2:#F5F7F6; --text:#14201B; --muted:#5B6A63; --line:#D7DFDA;
     --brand:#DB4F16; --brand-d:#C2410C; --accent-ink:#FFFFFF; --accent-soft:#FBE4D8;
     --ok:#1B7A4B; --ok-soft:#DCF1E5; --warn:#9A5B00; --warn-soft:#FAEDD2; --bad:#B42318; --bad-soft:#FADFDB;
@@ -24,7 +27,7 @@
     color-scheme:light;
   }
   @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not([data-theme="light"]) {
       --bg:#0E1412; --card:#172019; --surface-2:#1E2924; --text:#E6EEEA; --muted:#93A39B; --line:#2B3832;
       --brand:#FF7840; --brand-d:#FF9060; --accent-ink:#1C0C04; --accent-soft:#3A2014;
       --ok:#5CCB92; --ok-soft:#133020; --warn:#EDB14A; --warn-soft:#33260E; --bad:#FF8B7B; --bad-soft:#3B1A15;
@@ -32,15 +35,25 @@
       color-scheme:dark;
     }
   }
+  :root[data-theme="dark"] {
+    --bg:#0E1412; --card:#172019; --surface-2:#1E2924; --text:#E6EEEA; --muted:#93A39B; --line:#2B3832;
+    --brand:#FF7840; --brand-d:#FF9060; --accent-ink:#1C0C04; --accent-soft:#3A2014;
+    --ok:#5CCB92; --ok-soft:#133020; --warn:#EDB14A; --warn-soft:#33260E; --bad:#FF8B7B; --bad-soft:#3B1A15;
+    --backdrop:rgba(0,0,0,.6); --shadow:0 1px 0 rgba(255,255,255,.03);
+    color-scheme:dark;
+  }
   * { box-sizing:border-box; }
-  body { margin:0; font-family:var(--font-body); font-size:15px; line-height:1.45; background:var(--bg); color:var(--text); -webkit-tap-highlight-color:transparent; }
+  body { margin:0; min-height:100svh; font-family:var(--font-body); font-size:15px; line-height:1.45; background:var(--bg); color:var(--text); -webkit-tap-highlight-color:transparent; padding-left:env(safe-area-inset-left,0px); padding-right:env(safe-area-inset-right,0px); }
   :focus-visible { outline:2px solid var(--brand); outline-offset:2px; }
 
-  header { background:var(--bg); border-bottom:1px solid var(--line); padding:12px 16px 10px; display:flex; align-items:baseline; justify-content:space-between; gap:12px; position:sticky; top:0; z-index:5; }
+  header { background:var(--bg); border-bottom:1px solid var(--line); padding:calc(12px + env(safe-area-inset-top,0px)) 16px 10px; display:flex; align-items:center; justify-content:space-between; gap:10px; position:sticky; top:0; z-index:5; }
   header h1 { margin:0; font-family:var(--font-display); font-weight:700; font-size:clamp(20px, 6.2vw, 26px); letter-spacing:.03em; text-transform:uppercase; line-height:1; white-space:nowrap; }
   header h1 b { color:var(--brand); }
-  .today { color:var(--muted); font-size:13px; }
-  main { max-width:560px; margin:0 auto; padding:14px 16px 110px; }
+  .hdr-right { display:flex; align-items:center; gap:8px; flex-shrink:0; }
+  .iconbtn { width:34px; height:34px; padding:0; border-radius:99px; display:inline-flex; align-items:center; justify-content:center; background:var(--card); color:var(--text); border:1px solid var(--line); font-size:16px; line-height:1; }
+  .iconbtn:hover { background:var(--surface-2); filter:none; }
+  .today { color:var(--muted); font-size:13px; white-space:nowrap; }
+  main { max-width:560px; margin:0 auto; padding:14px 16px calc(110px + env(safe-area-inset-bottom,0px)); }
 
   button { font:inherit; font-weight:600; border:1px solid transparent; border-radius:12px; padding:10px 16px; cursor:pointer; background:var(--brand); color:var(--accent-ink); }
   button:hover { filter:brightness(.95); }
@@ -50,7 +63,7 @@
   .sm { padding:5px 11px; font-size:13px; border-radius:10px; }
   .mv { display:flex; gap:4px; align-items:center; }
 
-  .fab { position:fixed; right:16px; bottom:76px; z-index:6; height:54px; padding:0 22px; border-radius:27px; font-size:15px; box-shadow:0 6px 20px rgba(0,0,0,.18); }
+  .fab { position:fixed; right:16px; bottom:calc(76px + env(safe-area-inset-bottom,0px)); z-index:6; height:54px; padding:0 22px; border-radius:27px; font-size:15px; box-shadow:0 6px 20px rgba(0,0,0,.18); }
 
   nav { position:fixed; left:0; right:0; bottom:0; z-index:7; display:grid; grid-template-columns:repeat(3,1fr); background:var(--card); border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom,0px); }
   nav button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; height:60px; border:0; border-radius:0; padding:0; background:none; color:var(--muted); font-size:12px; font-weight:500; }
@@ -105,10 +118,13 @@
   th { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; font-weight:600; }
 
   .view { display:none; } .view.on { display:block; }
-  footer { max-width:560px; margin:0 auto; padding:0 16px 110px; display:flex; gap:8px; flex-wrap:wrap; }
+  footer { max-width:560px; margin:0 auto; padding:0 16px calc(110px + env(safe-area-inset-bottom,0px)); display:flex; gap:8px; flex-wrap:wrap; }
 
   /* Cấu trúc theo từng khách */
-  nav { grid-template-columns:repeat(2,1fr); }
+  nav { grid-template-columns:repeat(3,1fr); }
+  .paste-btn { width:100%; margin:10px 0 4px; background:var(--accent-soft); color:var(--brand); border:1px dashed var(--brand); }
+  .paste-inline { display:flex; gap:6px; }
+  .paste-inline button { flex-shrink:0; padding:0 12px; height:44px; }
   .row .name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .sched { color:var(--brand); font-weight:600; font-size:14px; white-space:nowrap; }
   .notice { background:var(--warn-soft); color:var(--warn); border-radius:10px; padding:10px 12px; font-size:13px; font-weight:500; margin-bottom:12px; }
@@ -266,7 +282,10 @@
 <body>
 <header>
   <h1>Sổ tập PT <b>Khánh Duy</b></h1>
-  <div class="today" id="todayLbl"></div>
+  <div class="hdr-right">
+    <span class="today" id="todayLbl"></span>
+    <button type="button" class="iconbtn" id="btnTheme" title="Đổi giao diện Sáng / Tối" aria-label="Đổi Sáng hoặc Tối">🌙</button>
+  </div>
 </header>
 <nav>
   <button class="on" data-tab="clients"><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17.5" cy="9.5" r="2.5"/><path d="M17 14.6c2.4.2 4 1.8 4.5 4.4"/></svg>Khách hàng</button>
@@ -298,9 +317,16 @@
 
 <footer id="foot">
   <details class="card static" id="storeCard">
-    <summary class="name" style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between"><span>⚙️ Bộ nhớ, đồng bộ Sheets & sao lưu</span><span class="muted" style="font-size:12.5px;font-weight:500">Mở rộng ▾</span></summary>
+    <summary class="name" style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between"><span>⚙️ Bộ nhớ, đồng bộ Cloud / Sheets & sao lưu</span><span class="muted" style="font-size:12.5px;font-weight:500">Mở rộng ▾</span></summary>
     <div style="margin-top:12px">
       <div id="storeInfo"><div class="muted">Đang đọc dung lượng...</div></div>
+      <div class="grp">☁️ Đồng bộ Cloud thời gian thực (Supabase · Đăng nhập Google 1 chạm)</div>
+      <div id="cloudStatus" class="muted" style="margin:0 0 8px">Chưa kết nối Cloud — bấm Cài đặt Cloud để bật đồng bộ tự động giữa iPhone & Laptop.</div>
+      <div class="btns">
+        <button class="sm" id="btnCloudLogin">🔐 Đăng nhập Google</button>
+        <button class="ghost sm" id="btnCloudSync" style="display:none">☁️ Đồng bộ ngay</button>
+        <button class="ghost sm" id="btnCloudCfg">⚙️ Cài đặt Cloud</button>
+      </div>
       <div class="grp">Đồng bộ 2 chiều Google Sheets (Quản Lý Khách Hàng PT)</div>
       <div id="syncStatus" class="muted" style="margin:0 0 8px">Chưa gắn link cầu nối Google Sheets.</div>
       <div class="btns">
@@ -350,7 +376,7 @@
     </div>
     <div class="grid2">
       <div><label>Chiều cao (cm)</label><input id="f_height" type="number" min="0" step="0.5" inputmode="decimal" placeholder="VD: 160"></div>
-      <div><label>Link Facebook</label><input id="f_fb" type="url" placeholder="https://www.facebook.com/..."></div>
+      <div><label>Link Facebook</label><div class="paste-inline"><input id="f_fb" type="url" placeholder="https://www.facebook.com/..."><button type="button" class="ghost sm" id="btnPasteFb" title="Dán link từ bộ nhớ tạm">📋 Dán</button></div></div>
     </div>
     <label>Mục tiêu tập luyện (tự tính thực đơn)</label>
     <select id="f_goalSelect"></select>
@@ -431,6 +457,7 @@
     <h2 id="b_title" style="margin:0">Số đo đầu vào</h2>
     <button type="button" class="sm ghost" id="b_x" autofocus>Đóng</button>
   </div>
+  <button type="button" class="sm paste-btn" id="b_paste">📋 Dán nhanh số đo từ tin nhắn Zalo / FB (1 chạm)</button>
   <label>Ngày đo</label>
   <input id="b_date" type="date">
   <div class="mgrid" id="b_fields"></div>
@@ -449,6 +476,24 @@
     <button type="button" class="ghost" id="b_cancel">Hủy</button>
     <button type="button" id="b_save">Lưu</button>
   </div>
+</dialog>
+
+<!-- Cài đặt Cloud Supabase (Đăng nhập Google 1 chạm) -->
+<dialog id="cloudDlg">
+  <form id="cloudForm" method="dialog">
+    <h2>Cài đặt Cloud (Supabase)</h2>
+    <div class="muted" style="margin:0 0 10px">Dán Project URL và Anon Key từ tài khoản Supabase miễn phí (1 lần duy nhất) để đăng nhập Google và đồng bộ tức thì giữa iPhone & Laptop.</div>
+    <label>Supabase Project URL</label>
+    <input id="c_url" type="url" placeholder="https://xxxxxx.supabase.co">
+    <label>Supabase Anon Public Key</label>
+    <input id="c_key" placeholder="eyJhbGciOi...">
+    <div class="actions">
+      <button type="button" class="danger" id="c_clear">Ngắt kết nối</button>
+      <span class="spacer"></span>
+      <button type="button" class="ghost" id="c_cancel">Đóng</button>
+      <button type="submit">Lưu cấu hình</button>
+    </div>
+  </form>
 </dialog>
 
 <!-- Xem ảnh lớn -->
@@ -548,8 +593,11 @@ function load() {
   return { clients: [], exercises: [], schedule: [] };
 }
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(data)); }
-  catch (e) { alert("Không lưu được dữ liệu trên trình duyệt này. Hãy dùng nút Sao lưu."); }
+  try {
+    localStorage.setItem(KEY, JSON.stringify(data));
+    localStorage.setItem("pt-updated-at", String(Date.now()));
+    if (typeof cloudAutoPush === "function") cloudAutoPush();
+  } catch (e) { alert("Không lưu được dữ liệu trên trình duyệt này. Hãy dùng nút Sao lưu."); }
 }
 
 // ---------- tiện ích ----------
@@ -621,6 +669,7 @@ function setTab(t) {
   $("btnAdd").style.display = t === "calendar" ? "none" : "";
   $("foot").style.display = t === "clients" ? "" : "none";
   $("btnAdd").textContent = t === "clients" ? "+ Thêm khách" : "+ Thêm bài tập";
+  if (typeof saveViewState === "function") saveViewState();
   window.scrollTo(0, 0);
 }
 document.querySelector("nav").onclick = e => {
@@ -882,6 +931,7 @@ function showClient(id) {
   $("btnAdd").style.display = "none";
   $("foot").style.display = "none";
   renderClient();
+  if (typeof saveViewState === "function") saveViewState();
   window.scrollTo(0, 0);
 }
 
@@ -1059,7 +1109,7 @@ cv.addEventListener("input", e => {
 cv.addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if (!b) return;
   const act = b.dataset.act, s = +b.dataset.s, i = +b.dataset.i, c = cur(), p = ensureProg(c);
-  if (act === "dtab") { detailTab = b.dataset.t; renderClient(); return; }
+  if (act === "dtab") { detailTab = b.dataset.t; renderClient(); if (typeof saveViewState === "function") saveViewState(); return; }
   if (act === "back") { const back = tab === "calendar" ? "calendar" : "clients"; setTab(back); if (back === "calendar") renderCal(); else render(); return; }
   if (act === "greet") { copyGreeting(c); return; }
   if (act === "copyMeal") { copyMealPlan(c); return; }
@@ -2399,14 +2449,265 @@ async function syncPush(silent) {
 $("btnSyncPull").onclick = syncPull;
 $("btnSyncPush").onclick = () => syncPush(false);
 
+// ---------- giao diện Sáng / Tối ----------
+const THEME_KEY = "pt-theme";
+function currentTheme() {
+  const saved = localStorage.getItem(THEME_KEY);
+  if (saved === "light" || saved === "dark") return saved;
+  return (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+}
+function applyTheme(t, persist) {
+  document.documentElement.dataset.theme = t;
+  if (persist) { try { localStorage.setItem(THEME_KEY, t); } catch (e) {} }
+  const btn = $("btnTheme");
+  if (btn) { btn.textContent = t === "dark" ? "☀️" : "🌙"; btn.title = t === "dark" ? "Chuyển sang giao diện Sáng" : "Chuyển sang giao diện Tối"; }
+  const meta = $("metaTheme");
+  if (meta) meta.setAttribute("content", t === "dark" ? "#0E1412" : "#EDF0EE");
+}
+function initTheme() { applyTheme(currentTheme(), false); }
+$("btnTheme").onclick = () => {
+  const next = currentTheme() === "dark" ? "light" : "dark";
+  applyTheme(next, true);
+  toast(next === "dark" ? "Đã bật chế độ Tối 🌙" : "Đã bật chế độ Sáng ☀️");
+};
+
+// ---------- nhớ trạng thái đang mở dở ----------
+const VIEW_KEY = "pt-last-view";
+function saveViewState() {
+  try { localStorage.setItem(VIEW_KEY, JSON.stringify({ tab, curId, detailTab, progWeek })); } catch (e) {}
+}
+function restoreViewState() {
+  try {
+    const raw = localStorage.getItem(VIEW_KEY); if (!raw) return;
+    const v = JSON.parse(raw); if (!v) return;
+    if (v.curId && data.clients.some(c => c.id === v.curId)) {
+      if (v.tab === "calendar" || v.tab === "clients") tab = v.tab;
+      showClient(v.curId);
+      if (["train", "nutri", "body", "info"].includes(v.detailTab)) detailTab = v.detailTab;
+      if (typeof v.progWeek === "number" && v.progWeek >= 0) progWeek = v.progWeek;
+      renderClient();
+      return;
+    }
+    if (v.tab === "calendar" || v.tab === "exercises") {
+      setTab(v.tab);
+      if (v.tab === "calendar") renderCal(); else renderEx();
+    }
+  } catch (e) {}
+}
+
+// ---------- dán nhanh 1 chạm (Link FB & Số đo từ Zalo/FB) ----------
+async function readClipboardOrPrompt(promptMsg) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.readText) {
+      const txt = await navigator.clipboard.readText();
+      if (txt && txt.trim()) return txt.trim();
+    }
+  } catch (e) {}
+  const fallback = window.prompt(promptMsg);
+  return fallback ? fallback.trim() : "";
+}
+$("btnPasteFb").onclick = async () => {
+  const txt = await readClipboardOrPrompt("Dán link Facebook của khách vào đây:");
+  if (!txt) return;
+  const m = txt.match(/https?:\/\/\S+/i);
+  $("f_fb").value = m ? m[0] : txt;
+  toast("Đã dán link Facebook!");
+};
+function parseMeasText(raw) {
+  const out = {}, norm = fold(raw).replace(/\s+/g, " ");
+  const numAfter = re => {
+    const m = norm.match(re);
+    return m ? m[1].replace(",", ".") : "";
+  };
+  const dmMatch = norm.match(/(?:ngay\s*(?:do)?\s*[:\-]?\s*)?(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
+  if (dmMatch) {
+    let [, d, mo, y] = dmMatch;
+    if (y.length === 2) y = "20" + y;
+    if (+mo >= 1 && +mo <= 12 && +d >= 1 && +d <= 31) out._date = `${y}-${mo.padStart(2, "0")}-${d.padStart(2, "0")}`;
+  }
+  const map = [
+    ["can", /(?:can\s*nang|can|weight|kg)\s*[:=\-]?\s*(\d+(?:[.,]\d+)?)/],
+    ["bf", /(?:body\s*fat|bf|%\s*mo|ty\s*le\s*mo)\s*[:=\-]?\s*(\d+(?:[.,]\d+)?)/],
+    ["vai", /\bvai\s*[:=\-]?\s*(\d+(?:[.,]\d+)?)/],
+    ["nguc", /\bnguc\s*[:=\-]?\s*(\d+(?:[.,]\d+)?)/],
+    ["eo", /\beo\s*[:=\-]?\s*(\d+(?:[.,]\d+)?)/],
+    ["bung", /\bbung\s*[:=\-]?\s*(\d+(?:[.,]\d+)?)/],
+    ["mong", /\bmong\s*[:=\-]?\s*(\d+(?:[.,]\d+)?)/],
+    ["duiT", /\bdui\s*(?:trai|t)\s*[:=\-]?\s*(\d+(?:[.,]\d+)?)/],
+    ["duiP", /\bdui\s*(?:phai|p)\s*[:=\-]?\s*(\d+(?:[.,]\d+)?)/],
+    ["tayT", /\btay\s*(?:trai|t)\s*[:=\-]?\s*(\d+(?:[.,]\d+)?)/],
+    ["tayP", /\btay\s*(?:phai|p)\s*[:=\-]?\s*(\d+(?:[.,]\d+)?)/]
+  ];
+  map.forEach(([k, re]) => { const v = numAfter(re); if (v) out[k] = v; });
+  if (!out.duiT && !out.duiP) { const v = numAfter(/\bdui\s*[:=\-]?\s*(\d+(?:[.,]\d+)?)/); if (v) { out.duiT = v; out.duiP = v; } }
+  if (!out.tayT && !out.tayP) { const v = numAfter(/\btay\s*[:=\-]?\s*(\d+(?:[.,]\d+)?)/); if (v) { out.tayT = v; out.tayP = v; } }
+  return out;
+}
+$("b_paste").onclick = async () => {
+  const txt = await readClipboardOrPrompt("Dán tin nhắn số đo (VD: Bf 21.1 Cân 46.8 Vai 91,5 Ngực 78 Eo 62,5...):");
+  if (!txt) return;
+  const parsed = parseMeasText(txt);
+  let count = 0;
+  if (parsed._date) { $("b_date").value = parsed._date; count++; }
+  MEAS.forEach(([k]) => {
+    if (parsed[k] && $("b_" + k)) { $("b_" + k).value = parsed[k]; count++; }
+  });
+  if (count) toast(`Đã tự điền ${count} chỉ số từ tin nhắn! Kiểm tra rồi bấm Lưu nhé.`);
+  else toast("Chưa nhận diện được số đo nào trong đoạn chữ vừa dán.");
+};
+
+// ---------- đồng bộ Cloud (Supabase + Đăng nhập Google 1 chạm) ----------
+const CLOUD_KEY = "pt-cloud-cfg";
+let sb = null, cloudUser = null, cloudPushTimer = null;
+function getCloudCfg() {
+  try { return JSON.parse(localStorage.getItem(CLOUD_KEY)) || {}; } catch (e) { return {}; }
+}
+function setCloudCfg(c) {
+  try { localStorage.setItem(CLOUD_KEY, JSON.stringify(c)); } catch (e) {}
+  renderCloudStatus();
+}
+function renderCloudStatus() {
+  const cfg = getCloudCfg(), st = $("cloudStatus"), btnLogin = $("btnCloudLogin"), btnSync = $("btnCloudSync");
+  if (!st || !btnLogin || !btnSync) return;
+  if (!cfg.url || !cfg.key) {
+    st.textContent = "Chưa kết nối Cloud — bấm Cài đặt Cloud để bật đồng bộ tự động giữa iPhone & Laptop.";
+    btnLogin.textContent = "🔐 Đăng nhập Google";
+    btnSync.style.display = "none";
+    return;
+  }
+  if (cloudUser) {
+    const email = cloudUser.email || "Tài khoản Google";
+    const t = cfg.lastSync ? ` · đồng bộ lúc ${new Date(cfg.lastSync).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}` : "";
+    st.innerHTML = `<span style="color:var(--ok);font-weight:600">☁️ Đã kết nối: ${esc(email)}</span>${esc(t)}`;
+    btnLogin.textContent = "🚪 Đăng xuất";
+    btnSync.style.display = "";
+  } else {
+    st.textContent = "Đã cài Cloud Supabase — bấm Đăng nhập Google để tự động đồng bộ giữa các máy.";
+    btnLogin.textContent = "🔐 Đăng nhập Google";
+    btnSync.style.display = "none";
+  }
+}
+async function initCloud() {
+  renderCloudStatus();
+  const cfg = getCloudCfg();
+  if (!cfg.url || !cfg.key) return;
+  try {
+    const mod = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
+    sb = mod.createClient(cfg.url, cfg.key);
+    const { data: sess } = await sb.auth.getSession();
+    cloudUser = sess && sess.session ? sess.session.user : null;
+    renderCloudStatus();
+    if (cloudUser) await cloudPull(true);
+    sb.auth.onAuthStateChange(async (_ev, s) => {
+      cloudUser = s ? s.user : null;
+      renderCloudStatus();
+      if (cloudUser) await cloudPull(true);
+    });
+  } catch (e) {
+    renderCloudStatus();
+  }
+}
+async function cloudPull(silent) {
+  if (!sb || !cloudUser) return;
+  try {
+    const { data: row, error } = await sb.from("pt_backups").select("payload, updated_at").eq("user_id", cloudUser.id).maybeSingle();
+    if (error) throw error;
+    const localTs = Number(localStorage.getItem("pt-updated-at") || 0);
+    if (row && row.payload && Array.isArray(row.payload.clients)) {
+      const remoteTs = row.updated_at ? Date.parse(row.updated_at) : 0;
+      if (!data.clients.length || remoteTs > localTs + 2000) {
+        data = migrate(row.payload);
+        localStorage.setItem(KEY, JSON.stringify(data));
+        localStorage.setItem("pt-updated-at", String(remoteTs || Date.now()));
+        render(); if (curId) renderClient(); renderEx(); renderStore();
+        if (!silent) toast("☁️ Đã tải bản mới nhất từ Cloud!");
+      } else if (localTs > remoteTs + 2000 && data.clients.length) {
+        await cloudPush(true);
+        if (!silent) toast("☁️ Đã đẩy dữ liệu mới lên Cloud!");
+      } else if (!silent) {
+        toast("☁️ Dữ liệu trên máy đã khớp với Cloud!");
+      }
+      setCloudCfg({ ...getCloudCfg(), lastSync: Date.now() });
+    } else if (data.clients.length) {
+      await cloudPush(true);
+      if (!silent) toast("☁️ Đã lưu bản sao lưu đầu tiên lên Cloud!");
+    }
+  } catch (e) {
+    if (!silent) toast("Không đồng bộ được Cloud: " + (e.message || "lỗi mạng"));
+  }
+}
+async function cloudPush(silent) {
+  if (!sb || !cloudUser) return;
+  try {
+    const nowIso = new Date().toISOString();
+    const { error } = await sb.from("pt_backups").upsert({ user_id: cloudUser.id, payload: data, updated_at: nowIso });
+    if (error) throw error;
+    localStorage.setItem("pt-updated-at", String(Date.parse(nowIso)));
+    setCloudCfg({ ...getCloudCfg(), lastSync: Date.now() });
+    if (!silent) toast("☁️ Đã đồng bộ lên Cloud!");
+  } catch (e) {
+    if (!silent) toast("Lỗi đẩy Cloud: " + (e.message || "lỗi mạng"));
+  }
+}
+function cloudAutoPush() {
+  if (!sb || !cloudUser) return;
+  clearTimeout(cloudPushTimer);
+  cloudPushTimer = setTimeout(() => cloudPush(true), 2000);
+}
+$("btnCloudCfg").onclick = () => {
+  const cfg = getCloudCfg();
+  $("c_url").value = cfg.url || "";
+  $("c_key").value = cfg.key || "";
+  $("cloudDlg").showModal();
+};
+$("c_cancel").onclick = () => $("cloudDlg").close();
+$("c_clear").onclick = async () => {
+  if (sb && cloudUser) { try { await sb.auth.signOut(); } catch (e) {} }
+  sb = null; cloudUser = null;
+  localStorage.removeItem(CLOUD_KEY);
+  renderCloudStatus();
+  $("cloudDlg").close();
+  toast("Đã ngắt kết nối Cloud.");
+};
+$("cloudForm").onsubmit = async () => {
+  const url = $("c_url").value.trim().replace(/\/+$/, ""), key = $("c_key").value.trim();
+  if (!url || !key) return;
+  setCloudCfg({ url, key });
+  await initCloud();
+  toast("Đã lưu cấu hình Cloud! Giờ anh bấm Đăng nhập Google nhé.");
+};
+$("btnCloudLogin").onclick = async () => {
+  const cfg = getCloudCfg();
+  if (!cfg.url || !cfg.key) { $("btnCloudCfg").click(); return; }
+  if (!sb) await initCloud();
+  if (!sb) { toast("Chưa kết nối được máy chủ Supabase."); return; }
+  if (cloudUser) {
+    await sb.auth.signOut();
+    cloudUser = null;
+    renderCloudStatus();
+    toast("Đã đăng xuất Cloud.");
+    return;
+  }
+  const { error } = await sb.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: location.origin + location.pathname }
+  });
+  if (error) toast("Lỗi đăng nhập Google: " + error.message);
+};
+$("btnCloudSync").onclick = () => cloudPull(false);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && sb && cloudUser) cloudPull(true); });
+
 // ---------- khởi động ----------
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+initTheme();
 updateTodayLabel();
 render();
 renderStore();
 renderSyncStatus();
 renderEx();
+restoreViewState();
+initCloud();
 </script>
 </body>
 </html>
