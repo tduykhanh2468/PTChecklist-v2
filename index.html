@@ -528,6 +528,23 @@
   .ckdot.sc { background:var(--accent-soft); border:1.5px dashed var(--brand); }
   .swipe-pill { position:fixed; left:-46px; top:50%; margin-top:-22px; z-index:60; width:40px; height:44px; border-radius:0 99px 99px 0; background:var(--brand); color:var(--accent-ink); display:flex; align-items:center; justify-content:center; font-size:26px; font-weight:700; line-height:1; box-shadow:0 4px 16px rgba(0,0,0,.24); pointer-events:none; opacity:0; transition:opacity .12s ease; }
   .swipe-pill.ready { transform:scale(1.1); }
+  .slot-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px; }
+  .slot-card { position:relative; border:1.5px dashed var(--line); border-radius:12px; background:var(--surface-2); min-height:112px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; cursor:pointer; overflow:hidden; padding:8px; text-align:center; }
+  .slot-card.filled { border-style:solid; border-color:var(--brand); padding:0; }
+  .slot-card img { width:100%; height:132px; object-fit:cover; display:block; }
+  .slot-lbl { font-size:12px; font-weight:700; color:var(--text); }
+  .slot-card.filled .slot-lbl { position:absolute; left:6px; bottom:6px; background:rgba(0,0,0,.72); color:#fff; padding:2px 8px; border-radius:99px; font-size:11px; }
+  .slot-rm { position:absolute; top:5px; right:5px; width:24px; height:24px; padding:0; border-radius:99px; background:rgba(0,0,0,.72); color:#fff; border:0; font-size:12px; display:flex; align-items:center; justify-content:center; }
+  .tf-hero { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:10px 0; }
+  .tf-stat { background:var(--surface-2); border:1px solid var(--line); border-radius:12px; padding:10px 12px; }
+  .tf-stat .tl { font-size:11.5px; color:var(--muted); font-weight:600; text-transform:uppercase; }
+  .tf-stat .tv { font-size:17px; font-weight:700; margin-top:2px; font-variant-numeric:tabular-nums; }
+  .tf-stat .td { font-size:12.5px; font-weight:700; margin-top:2px; }
+  .tf-pair { background:var(--surface-2); border:1px solid var(--line); border-radius:14px; padding:10px; margin-bottom:10px; }
+  .tf-imgs { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px; }
+  .tf-imgbox { position:relative; border-radius:10px; overflow:hidden; background:var(--card); min-height:140px; display:flex; align-items:center; justify-content:center; border:1px solid var(--line); }
+  .tf-imgbox img { width:100%; height:180px; object-fit:cover; display:block; }
+  .tf-tag { position:absolute; left:6px; bottom:6px; background:rgba(0,0,0,.75); color:#fff; font-size:11px; font-weight:700; padding:2px 7px; border-radius:6px; }
   .dtabs {
     display:grid; grid-template-columns:repeat(4,1fr); gap:4px;
     background:var(--surface-2); border:1px solid var(--line); border-radius:16px;
@@ -982,11 +999,14 @@
   <div class="mgrid" id="b_fields"></div>
   <label>Ghi chú</label>
   <textarea id="b_note" placeholder="VD: đo buổi sáng, trước khi ăn..."></textarea>
-  <label>Ảnh toàn thân</label>
+  <label>Ảnh theo 4 góc chuẩn (chạm từng ô để chụp / chọn)</label>
+  <div class="slot-grid" id="b_slots"></div>
+  <input type="file" id="b_slotFile" accept="image/*" hidden>
+  <label>Ảnh bổ sung khác (nếu có)</label>
   <div class="pgrid" id="b_photos"></div>
   <input type="file" id="b_file" accept="image/*" multiple hidden>
   <div class="actions" style="justify-content:flex-start;align-items:center;margin-top:10px">
-    <button type="button" class="ghost" id="b_add">📷 Thêm ảnh (chụp hoặc chọn)</button>
+    <button type="button" class="ghost sm" id="b_add">📷 + Thêm ảnh góc khác</button>
     <span class="muted" id="b_busy" style="margin:0"></span>
   </div>
   <div class="actions">
@@ -994,6 +1014,28 @@
     <span class="spacer"></span>
     <button type="button" class="ghost" id="b_cancel">Hủy</button>
     <button type="button" id="b_save">Lưu</button>
+  </div>
+</dialog>
+
+<!-- Tổng kết Transformation (So sánh số đo + ghép ảnh Before / After 4 góc) -->
+<dialog id="tfDlg">
+  <div class="row" style="align-items:center;margin-bottom:8px">
+    <h2 style="margin:0" id="tfTitle">✨ Tổng kết Transformation</h2>
+    <button type="button" class="sm ghost" id="tf_close" autofocus>Đóng</button>
+  </div>
+  <div class="grid2" style="margin-bottom:8px">
+    <div><label style="margin-top:4px">Mốc TRƯỚC</label><select id="tf_from"></select></div>
+    <div><label style="margin-top:4px">Mốc SAU</label><select id="tf_to"></select></div>
+  </div>
+  <div class="grid2" style="margin-bottom:8px;align-items:end">
+    <div><label style="margin-top:4px">Chữ ký trên ảnh ghép</label><input id="tf_brand" value="PT KHÁNH DUY" placeholder="PT KHÁNH DUY"></div>
+    <label style="display:flex;align-items:center;gap:6px;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text);margin:0 0 10px">
+      <input type="checkbox" id="tf_anon"> 🔒 Ẩn tên khách
+    </label>
+  </div>
+  <div id="tfBody"></div>
+  <div class="actions" style="margin-top:12px">
+    <button type="button" id="tf_exportPoster" style="width:100%">🎨 Xuất Poster Tổng Kết Full (Ảnh + Số đo)</button>
   </div>
 </dialog>
 
@@ -1999,6 +2041,7 @@ cv.addEventListener("click", e => {
   if (act === "bodyZip") { exportPhotosZip(c.id); return; }
   if (act === "bodyShare") { shareEntry(c, b.dataset.id); return; }
   if (act === "bodyEdit") { openBody(c, b.dataset.id); return; }
+  if (act === "transform") { openTransform(c.id); return; }
   if (act === "photo") { openPhoto(b.dataset.pid, b.dataset.cap); return; }
   if (act === "edit") return openForm(curId);
   if (act === "renew") return openRenewForm(curId);
@@ -3620,16 +3663,31 @@ function bodyHtml(c) {
     <div style="margin-top:12px">${entries}</div>
     <div class="actions" style="justify-content:flex-start;margin-top:10px">
       <button class="sm" data-act="bodyNew">+ Thêm lần đo mới</button>
+      <button class="sm" style="background:var(--ok);color:#fff" data-act="transform">✨ Tổng kết Transformation</button>
       ${nPh ? `<button class="sm ghost" data-act="bodyZip">⬇ Tải ảnh của khách này</button>` : ""}
     </div>
   </details>`;
 }
 cv.addEventListener("toggle", e => { if (e.target.classList && e.target.classList.contains("bodybox")) bodyOpen = e.target.open; }, true);
 
+const PHOTO_SLOTS = [
+  ["front", "🧍 Chính diện"],
+  ["right", "➡️ Bên phải"],
+  ["back",  "🔄 Đằng sau"],
+  ["left",  "⬅️ Bên trái"]
+];
+function entrySlotPid(e, slotKey, slotIdx) {
+  if (!e) return "";
+  const list = e.photos || [];
+  if (e.slots && e.slots[slotKey] && list.includes(e.slots[slotKey])) return e.slots[slotKey];
+  if (!e.slots && list[slotIdx]) return list[slotIdx];
+  return "";
+}
+let activeSlotKey = null;
 function openBody(c, id) {
   const list = bodyList(c), e = id ? list.find(x => x.id === id) : null, idx = e ? list.indexOf(e) : list.length;
   const prev = e ? list[idx - 1] : list[list.length - 1];
-  const ctx = bodyCtx = { c, id: e ? e.id : null, photos: [], removed: [] };
+  const ctx = bodyCtx = { c, id: e ? e.id : null, slots: { front: null, right: null, back: null, left: null }, photos: [], removed: [] };
   $("b_title").textContent = e ? (idx === 0 ? "Số đo đầu vào" : "Lần đo " + (idx + 1)) : (list.length ? "Lần đo mới" : "Số đo đầu vào");
   $("b_date").value = e ? e.date : today();
   $("b_fields").innerHTML = MEAS.map(([k, l, u]) => `<div><label for="b_${k}">${l} (${u})</label><input id="b_${k}" inputmode="decimal" autocomplete="off"
@@ -3639,21 +3697,86 @@ function openBody(c, id) {
   $("b_busy").textContent = "";
   renderBodyPhotos();
   $("bodyDlg").showModal();
-  // Nạp ảnh cũ của lần đo; nút Lưu sẽ chờ bước này xong để không làm mất ảnh
+  // Nạp ảnh cũ của lần đo vào đúng 4 ô góc chuẩn + ảnh bổ sung
   ctx.ready = (async () => {
-    for (const pid of (e && e.photos) || []) {
+    const usedPids = new Set();
+    const loadThumb = async pid => {
       let t = thumbCache.get(pid);
-      if (t === undefined) { try { const r = await photoGet(pid); t = r ? r.thumb : ""; } catch (x) { t = ""; } thumbCache.set(pid, t); }
-      ctx.photos.push({ id: pid, thumb: t, isNew: false });
+      if (!t) {
+        try {
+          let r = await photoGet(pid);
+          if (!r && typeof cloudDownloadPhoto === "function") r = await cloudDownloadPhoto(pid, c.id);
+          t = r ? r.thumb : "";
+        } catch (x) { t = ""; }
+        if (t) thumbCache.set(pid, t);
+      }
+      return t;
+    };
+    for (let si = 0; si < PHOTO_SLOTS.length; si++) {
+      const [sk] = PHOTO_SLOTS[si];
+      const pid = entrySlotPid(e, sk, si);
+      if (pid) {
+        usedPids.add(pid);
+        ctx.slots[sk] = { id: pid, thumb: await loadThumb(pid), isNew: false };
+      }
+    }
+    for (const pid of (e && e.photos) || []) {
+      if (usedPids.has(pid)) continue;
+      ctx.photos.push({ id: pid, thumb: await loadThumb(pid), isNew: false });
     }
     if (bodyCtx === ctx) renderBodyPhotos();
   })();
 }
 function renderBodyPhotos() {
   if (!bodyCtx) return;
+  $("b_slots").innerHTML = PHOTO_SLOTS.map(([k, lbl]) => {
+    const p = bodyCtx.slots[k];
+    if (p) {
+      return `<div class="slot-card filled" data-slot-pick="${k}">
+        <img src="${esc(p.thumb)}" alt="${esc(lbl)}">
+        <span class="slot-lbl">${esc(lbl)}</span>
+        <button type="button" class="slot-rm" data-slot-rm="${k}" aria-label="Xóa ${esc(lbl)}">✕</button>
+      </div>`;
+    }
+    return `<div class="slot-card" data-slot-pick="${k}">
+      <span class="slot-lbl">${esc(lbl)}</span>
+      <span class="muted" style="margin:0;font-size:12px">+ Chụp / Chọn ảnh</span>
+    </div>`;
+  }).join("");
   $("b_photos").innerHTML = bodyCtx.photos.map((p, i) => `<div class="pitem"><img class="thumb" src="${esc(p.thumb)}" alt="Ảnh ${i + 1}"><button type="button" data-rm="${i}" aria-label="Bỏ ảnh ${i + 1}">✕</button></div>`).join("")
-    || `<span class="muted" style="margin:0">Chưa có ảnh. Nên chụp mặt trước, mặt bên, mặt sau để dễ so sánh về sau.</span>`;
+    || `<span class="muted" style="margin:0">Không có ảnh bổ sung.</span>`;
 }
+$("b_slots").onclick = e => {
+  if (!bodyCtx) return;
+  const rm = e.target.closest("[data-slot-rm]");
+  if (rm) {
+    e.stopPropagation();
+    const k = rm.dataset.slotRm, p = bodyCtx.slots[k];
+    if (p && !p.isNew) bodyCtx.removed.push(p.id);
+    bodyCtx.slots[k] = null;
+    renderBodyPhotos();
+    return;
+  }
+  const pk = e.target.closest("[data-slot-pick]");
+  if (pk) { activeSlotKey = pk.dataset.slotPick; $("b_slotFile").click(); }
+};
+$("b_slotFile").onchange = async e => {
+  const file = e.target.files[0], ctx = bodyCtx, sk = activeSlotKey;
+  e.target.value = "";
+  if (!file || !ctx || !sk) return;
+  $("b_busy").textContent = "Đang xử lý ảnh...";
+  try {
+    const p = await makePhoto(file);
+    if (bodyCtx !== ctx) return;
+    const oldP = ctx.slots[sk];
+    if (oldP && !oldP.isNew) ctx.removed.push(oldP.id);
+    ctx.slots[sk] = p;
+    renderBodyPhotos();
+  } catch (x) {
+    alert("Không đọc được ảnh này. Hãy chọn ảnh JPG/PNG hoặc chụp trực tiếp trên điện thoại.");
+  }
+  $("b_busy").textContent = "";
+};
 $("b_photos").onclick = e => {
   const b = e.target.closest("[data-rm]"); if (!b || !bodyCtx) return;
   const [p] = bodyCtx.photos.splice(+b.dataset.rm, 1);
@@ -3666,7 +3789,7 @@ $("b_file").onchange = async e => {
   if (!files.length || !ctx) return;
   let bad = 0;
   for (let k = 0; k < files.length; k++) {
-    if (ctx.photos.length >= 8) { alert("Mỗi lần đo tối đa 8 ảnh."); break; }
+    if (ctx.photos.length >= 6) { alert("Tối đa 6 ảnh bổ sung ngoài 4 góc chuẩn."); break; }
     $("b_busy").textContent = `Đang xử lý ảnh ${k + 1}/${files.length}...`;
     try { const p = await makePhoto(files[k]); if (bodyCtx !== ctx) return; ctx.photos.push(p); renderBodyPhotos(); }
     catch (x) { bad++; }
@@ -3679,9 +3802,16 @@ $("b_save").onclick = async () => {
   await ctx.ready; if (bodyCtx !== ctx) return;
   const date = $("b_date").value; if (!date) { alert("Hãy chọn ngày đo."); return; }
   const m = {}; MEAS.forEach(([k]) => { const v = $("b_" + k).value.trim(); if (v) m[k] = v; });
-  if (!Object.keys(m).length && !ctx.photos.length) { alert("Hãy nhập ít nhất một số đo hoặc thêm một ảnh."); return; }
+  const slotCount = PHOTO_SLOTS.filter(([k]) => !!ctx.slots[k]).length;
+  if (!Object.keys(m).length && !slotCount && !ctx.photos.length) { alert("Hãy nhập ít nhất một số đo hoặc thêm một ảnh."); return; }
   $("b_save").disabled = true;
-  let failed = 0; const kept = [];
+  let failed = 0; const kept = []; const savedSlots = {};
+  for (const [k] of PHOTO_SLOTS) {
+    const p = ctx.slots[k]; if (!p) continue;
+    if (!p.isNew) { kept.push(p.id); savedSlots[k] = p.id; continue; }
+    try { await storePhoto(p, ctx.c.id); kept.push(p.id); savedSlots[k] = p.id; thumbCache.set(p.id, p.thumb); }
+    catch (x) { failed++; }
+  }
   for (const p of ctx.photos) {
     if (!p.isNew) { kept.push(p.id); continue; }
     try { await storePhoto(p, ctx.c.id); kept.push(p.id); thumbCache.set(p.id, p.thumb); }
@@ -3689,7 +3819,7 @@ $("b_save").onclick = async () => {
   }
   try { await photoDel(ctx.removed); } catch (x) {}
   const c = ctx.c; c.body = c.body || [];
-  const entry = { id: ctx.id || "b" + uid(), date, m, note: $("b_note").value.trim(), photos: kept };
+  const entry = { id: ctx.id || "b" + uid(), date, m, note: $("b_note").value.trim(), photos: kept, slots: savedSlots };
   const i = c.body.findIndex(x => x.id === entry.id);
   if (i >= 0) c.body[i] = entry; else c.body.push(entry);
   bodyOpen = true; save(); autoSyncPush(); render();
@@ -4767,9 +4897,550 @@ window.addEventListener("popstate", () => {
   document.addEventListener("touchcancel", () => { tracking = false; swiping = false; resetPill(); }, { passive: true });
 })();
 
+// ---------- tổng kết Transformation (So sánh số đo + ghép ảnh Before / After 4 góc + xuất Poster) ----------
+let tfCtx = null;
+function isGainGoal(goal) {
+  const g = String(goal || "").toLowerCase();
+  return g.includes("tăng cân") || g.includes("tăng cơ");
+}
+function tfDeltaGood(key, d, goal) {
+  if (d === null || d === 0) return 0;
+  if (key === "bf") return d < 0 ? 1 : -1;
+  if (isGainGoal(goal)) {
+    if (["can", "vai", "nguc", "mong", "duiT", "duiP", "tayT", "tayP"].includes(key)) return d > 0 ? 1 : -1;
+    if (["eo", "bung"].includes(key)) return d <= 0 ? 1 : 0;
+    return 0;
+  }
+  if (["can", "eo", "bung"].includes(key)) return d < 0 ? 1 : -1;
+  if (["mong", "vai", "nguc"].includes(key)) return d > 0 ? 1 : 0;
+  if (["duiT", "duiP", "tayT", "tayP"].includes(key)) return d < 0 ? 1 : 0;
+  return 0;
+}
+function tfDeltaColor(good) {
+  return good > 0 ? "var(--ok)" : good < 0 ? "var(--danger)" : "var(--muted)";
+}
+function tfDeltaCanvasColor(good) {
+  return good > 0 ? "#4ade80" : good < 0 ? "#f87171" : "#cbd5e1";
+}
+function tfFmtDelta(d, unit) {
+  if (d === null) return "–";
+  if (d === 0) return "0" + (unit ? " " + unit : "");
+  return (d > 0 ? "+" : "−") + fmtNum(Math.abs(d)) + (unit ? " " + unit : "");
+}
+function tfDurationInfo(c, fromE, toE) {
+  let days = 0;
+  if (fromE && toE && fromE.date && toE.date) {
+    days = Math.max(0, Math.round((new Date(toE.date + "T00:00:00") - new Date(fromE.date + "T00:00:00")) / 86400000));
+  }
+  const durLabel = days >= 45
+    ? `${days} ngày (~${Math.round(days / 30 * 10) / 10} tháng)`
+    : days > 0 ? `${days} ngày` : "Cùng ngày";
+  let sess = 0;
+  if (c && c.log && fromE && toE && fromE.date && toE.date) {
+    sess = c.log.filter(x => x && x.date && x.date >= fromE.date && x.date <= toE.date).length;
+  }
+  if (!sess && c) sess = doneCount(c);
+  return { days, durLabel, sess };
+}
+function tfHeroMetrics(fromE, toE, goal) {
+  const pick = (k1, k2) => {
+    const f1 = MEAS.find(x => x[0] === k1);
+    if (f1 && (num(fromE.m[k1]) !== null || num(toE.m[k1]) !== null)) return f1;
+    const f2 = k2 ? MEAS.find(x => x[0] === k2) : null;
+    if (f2 && (num(fromE.m[k2]) !== null || num(toE.m[k2]) !== null)) return f2;
+    return f1;
+  };
+  const chosen = [pick("can"), pick("bf"), pick("eo", "bung"), pick("mong", "vai")].filter(Boolean);
+  return chosen.map(([k, l, u]) => {
+    const a = num(fromE.m[k]), b = num(toE.m[k]);
+    const d = (a !== null && b !== null) ? Math.round((b - a) * 10) / 10 : null;
+    const good = tfDeltaGood(k, d, goal);
+    return { k, l, u, a, b, d, good };
+  });
+}
+function openTransform(clientId) {
+  const c = data.clients.find(x => x.id === clientId);
+  if (!c) return;
+  const list = bodyList(c);
+  if (!list.length) { toast("Chưa có số đo nào để tổng kết."); return; }
+  tfCtx = { cid: c.id };
+  const opts = list.map((e, i) => `<option value="${i}">${esc(bodyLabel(i) + " · " + fmtDate(e.date))}</option>`).join("");
+  $("tf_from").innerHTML = opts;
+  $("tf_to").innerHTML = opts;
+  $("tf_from").value = "0";
+  $("tf_to").value = String(list.length - 1);
+  const savedBrand = localStorage.getItem("pt-tf-brand");
+  const ptName = (typeof getPtProfile === "function" && getPtProfile().name) ? getPtProfile().name.trim() : "Khánh Duy";
+  const defBrand = /^pt\s/i.test(ptName) ? ptName.toUpperCase() : ("PT " + ptName.toUpperCase());
+  $("tf_brand").value = savedBrand || defBrand;
+  $("tfTitle").textContent = "✨ Transformation · " + c.name;
+  renderTransform();
+  $("tfDlg").showModal();
+}
+function renderTransform() {
+  if (!tfCtx) return;
+  const c = data.clients.find(x => x.id === tfCtx.cid);
+  if (!c) return;
+  const list = bodyList(c);
+  const fi = Math.max(0, Math.min(list.length - 1, Number($("tf_from").value) || 0));
+  const ti = Math.max(0, Math.min(list.length - 1, Number($("tf_to").value) || 0));
+  const fromE = list[fi], toE = list[ti];
+  if (!fromE || !toE) return;
+  const info = tfDurationInfo(c, fromE, toE);
+  const heroes = tfHeroMetrics(fromE, toE, c.goal);
+
+  const heroHtml = `<div class="tf-hero">${heroes.map(h => `
+    <div class="tf-stat">
+      <div class="muted" style="margin:0;font-size:11px;font-weight:600">${esc(h.l)}</div>
+      <div style="font-size:18px;font-weight:800;margin:3px 0;color:${tfDeltaColor(h.good)}">${esc(tfFmtDelta(h.d, h.u))}</div>
+      <div class="muted" style="margin:0;font-size:11px">${h.a === null ? "–" : fmtNum(h.a)} → ${h.b === null ? "–" : fmtNum(h.b)} ${esc(h.u)}</div>
+    </div>`).join("")}</div>`;
+
+  const rows = MEAS.map(([k, l, u]) => {
+    const a = num(fromE.m[k]), b = num(toE.m[k]);
+    if (a === null && b === null) return "";
+    const d = (a !== null && b !== null) ? Math.round((b - a) * 10) / 10 : null;
+    const good = tfDeltaGood(k, d, c.goal);
+    return `<tr>
+      <td>${esc(l)} <small class="muted">${esc(u)}</small></td>
+      <td>${a === null ? "–" : fmtNum(a)}</td>
+      <td>${b === null ? "–" : fmtNum(b)}</td>
+      <td style="font-weight:700;color:${tfDeltaColor(good)}">${esc(tfFmtDelta(d, ""))}</td>
+    </tr>`;
+  }).join("");
+
+  const tableHtml = rows
+    ? `<div style="overflow-x:auto;margin:10px 0"><table class="mtable">
+        <tr><th>Chỉ số</th><th>Trước<br><small>${shortDate(fromE.date)}</small></th><th>Sau<br><small>${shortDate(toE.date)}</small></th><th>Thay đổi</th></tr>
+        ${rows}
+      </table></div>`
+    : `<div class="muted">Hai mốc này chưa có số đo để so sánh.</div>`;
+
+  const pairs = PHOTO_SLOTS.map(([sk, slbl], si) => {
+    const p1 = entrySlotPid(fromE, sk, si);
+    const p2 = entrySlotPid(toE, sk, si);
+    if (!p1 && !p2) return "";
+    const box = (pid, tag, cap) => pid
+      ? `<div class="tf-imgbox"><img data-act="photo" data-pid="${esc(pid)}" data-cap="${esc(cap)}" alt="${esc(cap)}"><span class="tf-tag">${esc(tag)}</span></div>`
+      : `<div class="tf-imgbox" style="display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;text-align:center;padding:8px">Chưa có ảnh<br>${esc(tag)}</div>`;
+    return `<div class="tf-pair">
+      <div class="row" style="margin-bottom:8px;align-items:center">
+        <strong style="font-size:14px">${esc(slbl)}</strong>
+        <button type="button" class="sm ghost" data-tf-angle="${esc(sk)}">📤 Xuất ảnh góc này</button>
+      </div>
+      <div class="tf-imgs">
+        ${box(p1, "TRƯỚC · " + shortDate(fromE.date), `${slbl} · Trước (${fmtDate(fromE.date)})`)}
+        ${box(p2, "SAU · " + shortDate(toE.date), `${slbl} · Sau (${fmtDate(toE.date)})`)}
+      </div>
+    </div>`;
+  }).filter(Boolean).join("");
+
+  const photoSection = pairs
+    ? `<div style="margin-top:12px"><label style="margin:0 0 8px">So sánh ảnh Before / After theo từng góc</label>${pairs}</div>`
+    : `<div class="muted" style="margin-top:10px;padding:10px;border:1px dashed var(--line);border-radius:10px">
+        Chưa có ảnh ở 2 mốc này. Anh vào <strong>Sửa</strong> lần đo và thêm ảnh vào 4 ô chuẩn (Chính diện · Bên phải · Đằng sau · Bên trái) để app tự ghép cặp Before/After nhé.
+      </div>`;
+
+  $("tfBody").innerHTML = `
+    <div class="muted" style="margin:0 0 8px;font-size:12px">
+      ⏱ <strong>${esc(info.durLabel)}</strong>${info.sess ? ` · 🏋️ <strong>${info.sess} buổi</strong>` : ""}${c.goal ? ` · 🎯 ${esc(c.goal)}` : ""}
+    </div>
+    ${heroHtml}
+    ${tableHtml}
+    ${photoSection}`;
+  hydrateThumbs($("tfBody"));
+}
+
+async function loadFullImageForCanvas(pid, clientId) {
+  if (!pid) return null;
+  let r = null;
+  try { r = await photoGet(pid); } catch (e) {}
+  if (!r && typeof cloudDownloadPhoto === "function") {
+    try { r = await cloudDownloadPhoto(pid, clientId); } catch (e) {}
+  }
+  if (!r) return null;
+  const blob = photoBlob(r);
+  if (blob) {
+    const url = URL.createObjectURL(blob);
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      return img;
+    } catch (e) {
+      // fallback to thumb below
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+  if (r.thumb) {
+    try {
+      const img = new Image();
+      img.src = r.thumb;
+      await img.decode();
+      return img;
+    } catch (e) {}
+  }
+  return null;
+}
+function drawRoundedRect(ctx, x, y, w, h, r) {
+  const rad = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rad);
+  ctx.arcTo(x + w, y + h, x, y + h, rad);
+  ctx.arcTo(x, y + h, x, y, rad);
+  ctx.arcTo(x, y, x + w, y, rad);
+  ctx.closePath();
+}
+function drawCoverImage(ctx, img, x, y, w, h, r = 18) {
+  ctx.save();
+  drawRoundedRect(ctx, x, y, w, h, r);
+  ctx.clip();
+  if (img) {
+    const ir = img.width / img.height, br = w / h;
+    let dw, dh, dx, dy;
+    if (ir > br) {
+      dh = h; dw = h * ir; dx = x - (dw - w) / 2; dy = y;
+    } else {
+      dw = w; dh = w / ir; dx = x; dy = y - (dh - h) * 0.28;
+    }
+    ctx.drawImage(img, dx, dy, dw, dh);
+  } else {
+    ctx.fillStyle = "#1a202c";
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = "#64748b";
+    ctx.font = "600 24px 'Be Vietnam Pro', system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("Chưa có ảnh", x + w / 2, y + h / 2 + 8);
+  }
+  ctx.restore();
+  ctx.save();
+  drawRoundedRect(ctx, x, y, w, h, r);
+  ctx.strokeStyle = "rgba(255,255,255,0.12)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.restore();
+}
+function drawTagPill(ctx, text, x, y, bg = "rgba(11,13,18,0.78)") {
+  ctx.save();
+  ctx.font = "700 20px 'Be Vietnam Pro', system-ui, sans-serif";
+  const tw = ctx.measureText(text).width;
+  const pw = tw + 28, ph = 38;
+  drawRoundedRect(ctx, x, y, pw, ph, 19);
+  ctx.fillStyle = bg;
+  ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, x + 14, y + ph / 2 + 1);
+  ctx.restore();
+}
+function canvasToJpegFile(canvas, filename) {
+  return new Promise((res, rej) => {
+    canvas.toBlob(b => {
+      if (!b) rej(new Error("toBlob failed"));
+      else res(new File([b], filename, { type: "image/jpeg" }));
+    }, "image/jpeg", 0.92);
+  });
+}
+function slugifyName(s) {
+  return String(s || "khach").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "khach";
+}
+
+async function exportAngleCompare(slotKey) {
+  if (!tfCtx) return;
+  const c = data.clients.find(x => x.id === tfCtx.cid);
+  if (!c) return;
+  const list = bodyList(c);
+  const fi = Math.max(0, Math.min(list.length - 1, Number($("tf_from").value) || 0));
+  const ti = Math.max(0, Math.min(list.length - 1, Number($("tf_to").value) || 0));
+  const fromE = list[fi], toE = list[ti];
+  const si = PHOTO_SLOTS.findIndex(([k]) => k === slotKey);
+  if (si < 0) return;
+  const slotTitle = PHOTO_SLOTS[si][1].replace(/^[^\p{L}\p{N}]+/u, "").trim();
+  const p1 = entrySlotPid(fromE, slotKey, si);
+  const p2 = entrySlotPid(toE, slotKey, si);
+  toast("⏳ Đang ghép ảnh góc " + slotTitle + "...");
+
+  const [img1, img2] = await Promise.all([
+    loadFullImageForCanvas(p1, c.id),
+    loadFullImageForCanvas(p2, c.id)
+  ]);
+
+  const W = 1200, H = 980;
+  const cvEl = document.createElement("canvas");
+  cvEl.width = W; cvEl.height = H;
+  const ctx = cvEl.getContext("2d");
+
+  const grad = ctx.createLinearGradient(0, 0, W, H);
+  grad.addColorStop(0, "#0b0e14");
+  grad.addColorStop(1, "#161d2b");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  const anon = $("tf_anon").checked;
+  const brand = ($("tf_brand").value || "PT KHÁNH DUY").trim();
+  const info = tfDurationInfo(c, fromE, toE);
+  const displayName = anon ? "HỌC VIÊN PT" : c.name.toUpperCase();
+
+  // Header
+  ctx.fillStyle = "#38bdf8";
+  ctx.font = "800 22px 'Be Vietnam Pro', system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText("TRANSFORMATION · " + slotTitle.toUpperCase(), 48, 56);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "800 38px 'Be Vietnam Pro', system-ui, sans-serif";
+  ctx.fillText(displayName, 48, 104);
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "600 22px 'Be Vietnam Pro', system-ui, sans-serif";
+  ctx.textAlign = "right";
+  ctx.fillText(`${info.durLabel}${info.sess ? " · " + info.sess + " buổi" : ""}`, W - 48, 98);
+
+  // Side-by-side photos
+  const py = 132, pw = 540, ph = 640, gap = 24;
+  drawCoverImage(ctx, img1, 48, py, pw, ph, 20);
+  drawTagPill(ctx, "TRƯỚC · " + fmtDate(fromE.date), 66, py + 18, "rgba(15,23,42,0.82)");
+
+  drawCoverImage(ctx, img2, 48 + pw + gap, py, pw, ph, 20);
+  drawTagPill(ctx, "SAU · " + fmtDate(toE.date), 48 + pw + gap + 18, py + 18, "rgba(22,163,74,0.88)");
+
+  // Bottom 4-metric strip
+  const heroes = tfHeroMetrics(fromE, toE, c.goal);
+  const sy = py + ph + 24, sh = 108, bw = (W - 96 - 18 * 3) / 4;
+  heroes.forEach((h, idx) => {
+    const bx = 48 + idx * (bw + 18);
+    drawRoundedRect(ctx, bx, sy, bw, sh, 16);
+    ctx.fillStyle = "rgba(255,255,255,0.06)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.09)";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "600 18px 'Be Vietnam Pro', system-ui, sans-serif";
+    ctx.fillText(h.l.toUpperCase(), bx + bw / 2, sy + 28);
+
+    ctx.fillStyle = tfDeltaCanvasColor(h.good);
+    ctx.font = "800 30px 'Be Vietnam Pro', system-ui, sans-serif";
+    ctx.fillText(tfFmtDelta(h.d, h.u), bx + bw / 2, sy + 66);
+
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = "500 16px 'Be Vietnam Pro', system-ui, sans-serif";
+    ctx.fillText(`${h.a === null ? "–" : fmtNum(h.a)} → ${h.b === null ? "–" : fmtNum(h.b)}`, bx + bw / 2, sy + 94);
+  });
+
+  // Footer
+  ctx.fillStyle = "#64748b";
+  ctx.font = "700 20px 'Be Vietnam Pro', system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText(c.goal ? "Mục tiêu: " + c.goal : "PT CheckList", 48, H - 28);
+  ctx.fillStyle = "#e2e8f0";
+  ctx.textAlign = "right";
+  ctx.fillText(brand, W - 48, H - 28);
+
+  const fname = `transformation-${slugifyName(anon ? "hoc-vien" : c.name)}-${slotKey}.jpg`;
+  const file = await canvasToJpegFile(cvEl, fname);
+  await shareFiles([file], `${displayName} · ${slotTitle}`);
+}
+
+async function exportTransformPoster() {
+  if (!tfCtx) return;
+  const c = data.clients.find(x => x.id === tfCtx.cid);
+  if (!c) return;
+  const list = bodyList(c);
+  const fi = Math.max(0, Math.min(list.length - 1, Number($("tf_from").value) || 0));
+  const ti = Math.max(0, Math.min(list.length - 1, Number($("tf_to").value) || 0));
+  const fromE = list[fi], toE = list[ti];
+  toast("⏳ Đang tạo Poster Tổng Kết Transformation...");
+
+  // Prioritize angles that have both Before & After, then any angle with at least 1 photo
+  const slotPairs = PHOTO_SLOTS.map(([sk, slbl], si) => ({
+    sk,
+    title: slbl.replace(/^[^\p{L}\p{N}]+/u, "").trim(),
+    p1: entrySlotPid(fromE, sk, si),
+    p2: entrySlotPid(toE, sk, si)
+  })).filter(x => x.p1 || x.p2)
+    .sort((a, b) => ((b.p1 && b.p2 ? 2 : 1) - (a.p1 && a.p2 ? 2 : 1)))
+    .slice(0, 2);
+
+  const loadedPairs = await Promise.all(slotPairs.map(async sp => ({
+    ...sp,
+    img1: await loadFullImageForCanvas(sp.p1, c.id),
+    img2: await loadFullImageForCanvas(sp.p2, c.id)
+  })));
+
+  const hasPhotos = loadedPairs.length > 0;
+  const W = 1200, H = loadedPairs.length === 2 ? 1560 : (hasPhotos ? 1240 : 960);
+  const cvEl = document.createElement("canvas");
+  cvEl.width = W; cvEl.height = H;
+  const ctx = cvEl.getContext("2d");
+
+  const grad = ctx.createLinearGradient(0, 0, W, H);
+  grad.addColorStop(0, "#090c12");
+  grad.addColorStop(0.5, "#111827");
+  grad.addColorStop(1, "#0b1120");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  const anon = $("tf_anon").checked;
+  const brand = ($("tf_brand").value || "PT KHÁNH DUY").trim();
+  const info = tfDurationInfo(c, fromE, toE);
+  const displayName = anon ? "HỌC VIÊN PT" : c.name.toUpperCase();
+
+  // Top Header
+  ctx.fillStyle = "#38bdf8";
+  ctx.font = "800 24px 'Be Vietnam Pro', system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText("✨ TRANSFORMATION SUMMARY", 52, 62);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "800 46px 'Be Vietnam Pro', system-ui, sans-serif";
+  ctx.fillText(displayName, 52, 120);
+
+  ctx.fillStyle = "#cbd5e1";
+  ctx.font = "600 22px 'Be Vietnam Pro', system-ui, sans-serif";
+  ctx.fillText(
+    `${fmtDate(fromE.date)}  →  ${fmtDate(toE.date)}   ·   ${info.durLabel}${info.sess ? "   ·   " + info.sess + " buổi" : ""}`,
+    52, 160
+  );
+  if (c.goal) {
+    drawTagPill(ctx, "🎯 " + c.goal, W - 52 - Math.min(420, ctx.measureText("🎯 " + c.goal).width + 36), 62, "rgba(56,189,248,0.18)");
+  }
+
+  let curY = 192;
+
+  // Photos section
+  if (loadedPairs.length === 1) {
+    const sp = loadedPairs[0];
+    const pw = 536, ph = 640, gap = 24;
+    drawCoverImage(ctx, sp.img1, 52, curY, pw, ph, 22);
+    drawTagPill(ctx, `TRƯỚC · ${sp.title}`, 70, curY + 18, "rgba(15,23,42,0.84)");
+    drawCoverImage(ctx, sp.img2, 52 + pw + gap, curY, pw, ph, 22);
+    drawTagPill(ctx, `SAU · ${sp.title}`, 52 + pw + gap + 18, curY + 18, "rgba(22,163,74,0.88)");
+    curY += ph + 30;
+  } else if (loadedPairs.length === 2) {
+    const pw = 536, ph = 460, gap = 24;
+    loadedPairs.forEach((sp, rowIdx) => {
+      const ry = curY + rowIdx * (ph + 24);
+      drawCoverImage(ctx, sp.img1, 52, ry, pw, ph, 20);
+      drawTagPill(ctx, `TRƯỚC · ${sp.title}`, 70, ry + 16, "rgba(15,23,42,0.84)");
+      drawCoverImage(ctx, sp.img2, 52 + pw + gap, ry, pw, ph, 20);
+      drawTagPill(ctx, `SAU · ${sp.title}`, 52 + pw + gap + 18, ry + 16, "rgba(22,163,74,0.88)");
+    });
+    curY += 2 * ph + 54;
+  }
+
+  // Hero 4 metrics
+  const heroes = tfHeroMetrics(fromE, toE, c.goal);
+  const sh = 136, bw = (W - 104 - 18 * 3) / 4;
+  heroes.forEach((h, idx) => {
+    const bx = 52 + idx * (bw + 18);
+    drawRoundedRect(ctx, bx, curY, bw, sh, 18);
+    ctx.fillStyle = "rgba(255,255,255,0.06)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.1)";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "700 19px 'Be Vietnam Pro', system-ui, sans-serif";
+    ctx.fillText(h.l.toUpperCase(), bx + bw / 2, curY + 34);
+
+    ctx.fillStyle = tfDeltaCanvasColor(h.good);
+    ctx.font = "800 36px 'Be Vietnam Pro', system-ui, sans-serif";
+    ctx.fillText(tfFmtDelta(h.d, h.u), bx + bw / 2, curY + 82);
+
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = "500 18px 'Be Vietnam Pro', system-ui, sans-serif";
+    ctx.fillText(`${h.a === null ? "–" : fmtNum(h.a)} → ${h.b === null ? "–" : fmtNum(h.b)}`, bx + bw / 2, curY + 116);
+  });
+  curY += sh + 26;
+
+  // Compact secondary measurements strip
+  const heroKeys = new Set(heroes.map(h => h.k));
+  const others = MEAS.filter(([k]) => !heroKeys.has(k)).map(([k, l, u]) => {
+    const a = num(fromE.m[k]), b = num(toE.m[k]);
+    if (a === null || b === null) return null;
+    const d = Math.round((b - a) * 10) / 10;
+    return { l, u, a, b, d, good: tfDeltaGood(k, d, c.goal) };
+  }).filter(Boolean);
+
+  if (others.length) {
+    const boxH = hasPhotos ? 110 : Math.min(460, 52 + Math.ceil(others.length / 2) * 56);
+    drawRoundedRect(ctx, 52, curY, W - 104, boxH, 18);
+    ctx.fillStyle = "rgba(255,255,255,0.04)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.08)";
+    ctx.stroke();
+
+    if (hasPhotos) {
+      const cols = Math.min(others.length, 4);
+      const cw = (W - 104) / cols;
+      others.slice(0, 4).forEach((o, i) => {
+        const cx = 52 + i * cw + cw / 2;
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "600 18px 'Be Vietnam Pro', system-ui, sans-serif";
+        ctx.fillText(o.l, cx, curY + 34);
+        ctx.fillStyle = tfDeltaCanvasColor(o.good);
+        ctx.font = "800 26px 'Be Vietnam Pro', system-ui, sans-serif";
+        ctx.fillText(tfFmtDelta(o.d, o.u), cx, curY + 72);
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "500 15px 'Be Vietnam Pro', system-ui, sans-serif";
+        ctx.fillText(`${fmtNum(o.a)} → ${fmtNum(o.b)}`, cx, curY + 96);
+      });
+    } else {
+      ctx.textAlign = "left";
+      others.forEach((o, i) => {
+        const col = i % 2, row = Math.floor(i / 2);
+        const rx = 84 + col * 540, ry = curY + 46 + row * 54;
+        ctx.fillStyle = "#cbd5e1";
+        ctx.font = "600 22px 'Be Vietnam Pro', system-ui, sans-serif";
+        ctx.fillText(`${o.l}: ${fmtNum(o.a)} → ${fmtNum(o.b)} ${o.u}`, rx, ry);
+        ctx.fillStyle = tfDeltaCanvasColor(o.good);
+        ctx.font = "800 22px 'Be Vietnam Pro', system-ui, sans-serif";
+        ctx.fillText(tfFmtDelta(o.d, o.u), rx + 370, ry);
+      });
+    }
+  }
+
+  // Footer
+  ctx.fillStyle = "#64748b";
+  ctx.font = "600 20px 'Be Vietnam Pro', system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText("Tổng kết quá trình tập luyện · PT CheckList", 52, H - 34);
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "800 24px 'Be Vietnam Pro', system-ui, sans-serif";
+  ctx.textAlign = "right";
+  ctx.fillText(brand, W - 52, H - 34);
+
+  const fname = `transformation-poster-${slugifyName(anon ? "hoc-vien" : c.name)}.jpg`;
+  const file = await canvasToJpegFile(cvEl, fname);
+  await shareFiles([file], `Transformation · ${displayName}`);
+}
+
+$("tf_close").onclick = () => $("tfDlg").close();
+$("tf_from").onchange = renderTransform;
+$("tf_to").onchange = renderTransform;
+$("tf_brand").oninput = () => {
+  try { localStorage.setItem("pt-tf-brand", $("tf_brand").value.trim()); } catch (e) {}
+};
+$("tfBody").onclick = e => {
+  const angleBtn = e.target.closest("[data-tf-angle]");
+  if (angleBtn) { exportAngleCompare(angleBtn.dataset.tfAngle); return; }
+  const img = e.target.closest("img[data-act='photo']");
+  if (img && img.dataset.pid) openPhoto(img.dataset.pid, img.dataset.cap || "");
+};
+$("tf_exportPoster").onclick = exportTransformPoster;
+
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v29";
+const APP_VER = "v30";
 const SYNCED_PHOTOS_KEY = "pt-synced-photos";
 const photoDownInflight = new Map();
 function getSyncedPhotoSet() {
