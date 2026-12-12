@@ -508,6 +508,20 @@
   .cfilter { display:grid; grid-template-columns:1fr 1fr; gap:4px; background:var(--surface-2); border:1px solid var(--line); border-radius:12px; padding:4px; margin:0 0 12px; }
   .cfbtn { background:transparent; color:var(--muted); border:0; border-radius:9px; padding:8px 6px; font-size:13px; font-weight:600; cursor:pointer; text-align:center; }
   .cfbtn.on { background:var(--card); color:var(--text); box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  .ckcal-head { display:flex; align-items:center; gap:6px; margin-bottom:8px; }
+  .ckcal-ttl { font-weight:700; font-size:15px; flex:1; text-align:center; }
+  .ckcal-dow { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin-bottom:4px; text-align:center; font-size:11px; font-weight:700; color:var(--muted); }
+  .ckcal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; }
+  .ckday { height:40px; border-radius:10px; border:1px solid var(--line); background:var(--surface-2); color:var(--text); font-size:13.5px; font-weight:600; padding:0; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1; position:relative; font-variant-numeric:tabular-nums; }
+  .ckday:hover { border-color:var(--brand); filter:none; }
+  .ckday.sched { border:1.5px dashed var(--brand); background:var(--accent-soft); color:var(--brand); }
+  .ckday.today { box-shadow:0 0 0 2px var(--brand); }
+  .ckday.done { background:var(--ok); color:#fff; border-color:var(--ok); font-weight:700; }
+  .ckday.done::after { content:"✓"; font-size:9.5px; line-height:1; margin-top:1px; opacity:.95; }
+  .ckcal-leg { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:8px; font-size:12px; color:var(--muted); }
+  .ckdot { display:inline-block; width:10px; height:10px; border-radius:3px; vertical-align:middle; margin-right:4px; }
+  .ckdot.ok { background:var(--ok); }
+  .ckdot.sc { background:var(--accent-soft); border:1.5px dashed var(--brand); }
   .dtabs {
     display:grid; grid-template-columns:repeat(4,1fr); gap:4px;
     background:var(--surface-2); border:1px solid var(--line); border-radius:16px;
@@ -1741,6 +1755,42 @@ function weekGrid(c, p) {
     </div>`;
   }).join("")}</div></div>`;
 }
+let ckCalYM = { y: new Date().getFullYear(), m: new Date().getMonth() };
+function checkInCalHtml(c, checks) {
+  const y = ckCalYM.y, m = ckCalYM.m, now = new Date(), tKey = ymd(now);
+  const isCurM = (y === now.getFullYear() && m === now.getMonth());
+  const first = new Date(y, m, 1), daysInM = new Date(y, m + 1, 0).getDate();
+  const lead = dowIdx(first); // 0 = T2 .. 6 = CN
+  const doneMap = new Map(checks.map(s => [s.date, s]));
+  const schedSet = new Set(((c.weekly && c.weekly.days) || []).map(x => x.d));
+  const ymPrefix = `${y}-${String(m + 1).padStart(2, "0")}-`;
+  let monthDone = 0;
+  const cells = [];
+  for (let i = 0; i < lead; i++) cells.push(`<div></div>`);
+  for (let day = 1; day <= daysInM; day++) {
+    const key = `${ymPrefix}${String(day).padStart(2, "0")}`;
+    const dIdx = (lead + day - 1) % 7;
+    const isDone = doneMap.has(key);
+    if (isDone) monthDone++;
+    const cls = ["ckday", isDone ? "done" : (schedSet.has(dIdx) ? "sched" : ""), key === tKey ? "today" : ""].filter(Boolean).join(" ");
+    cells.push(`<button type="button" class="${cls}" data-act="ckDay" data-date="${key}" title="${isDone ? "Đã tập — chạm để bỏ điểm danh" : "Chạm để điểm danh ngày " + day + "/" + (m + 1)}">${day}</button>`);
+  }
+  return `
+    <div class="ckcal-head">
+      <button type="button" class="x" data-act="ckCalPrev" aria-label="Tháng trước">‹</button>
+      <span class="ckcal-ttl">📅 Điểm danh · Tháng ${m + 1}/${y}</span>
+      <span class="badge b-ok">${monthDone} buổi</span>
+      ${!isCurM ? `<button type="button" class="sm ghost" data-act="ckCalToday">Tháng này</button>` : ""}
+      <button type="button" class="x" data-act="ckCalNext" aria-label="Tháng sau">›</button>
+    </div>
+    <div class="ckcal-dow">${DAYS.map(d => `<span>${d}</span>`).join("")}</div>
+    <div class="ckcal-grid">${cells.join("")}</div>
+    <div class="ckcal-leg">
+      <span><i class="ckdot ok"></i>Đã tập (chạm để hủy)</span>
+      <span><i class="ckdot sc"></i>Ngày có lịch</span>
+      <span>Chạm ngày bất kỳ để tích</span>
+    </div>`;
+}
 function renderClient() {
   const c = cur(); if (!c) return;
   const p = ensureProg(c), W = p.weeks, pk = c.pkg || {};
@@ -1772,15 +1822,11 @@ function renderClient() {
       <label style="margin:0 0 6px">Lịch tập trong tuần</label>
       ${weekGrid(c, p)}
       <div class="muted" style="margin:6px 0 0">Bấm vào thứ để bật/tắt ngày tập, rồi gõ giờ (ví dụ 17:00 hoặc 1730). Ô dưới giờ là buổi tập của ngày đó.</div>
-      <div class="row" style="margin-top:10px"><span class="muted" style="margin:0">${pk.name ? esc(pk.name) : "Chưa có gói tập"}${pk.total ? ` · đã tập ${doneCount(c)}/${pk.total} buổi` : ""}${pk.end ? ` · hạn ${fmtDate(pk.end)}` : ""}</span>${pkgBadge(pk)}</div>
+      <div class="row" style="margin-top:10px"><span class="muted" style="margin:0">${pk.name ? esc(pk.name) : "Chưa có gói tập"}${pk.total ? ` · đã tập ${doneCount(c)}/${pk.total}${pk.carryOver ? ` (+${pk.carryOver}b bảo lưu)` : ""} buổi` : ""}${pk.end ? ` · hạn ${fmtDate(pk.end)}` : ""}</span>${pkgBadge(pk)}</div>
     </div>
 
     <div class="card static ck-compact">
-      <div class="ck-bar">
-        <span class="ck-lbl">Điểm danh</span>
-        <input type="date" id="ckDate" value="${today()}" aria-label="Ngày điểm danh">
-        <button class="sm" data-act="checkin">✓ Đã tập</button>
-      </div>
+      ${checkInCalHtml(c, checks)}
       <details class="ck-hist">
         <summary><span>Lịch sử: <b>${checks.length} buổi</b>${checks.length ? ` · gần nhất ${dm(parseYmd(checks[0].date))}/${checks[0].date.slice(0, 4)}` : ""}</span></summary>
         <div class="ck-list">
@@ -1933,6 +1979,27 @@ cv.addEventListener("click", e => {
   if (act === "edit") return openForm(curId);
   if (act === "renew") return openRenewForm(curId);
   if (act === "activateNext") return activateNextPkg(curId);
+  if (act === "ckCalPrev" || act === "ckCalNext") {
+    const t = new Date(ckCalYM.y, ckCalYM.m + (act === "ckCalNext" ? 1 : -1), 1);
+    ckCalYM = { y: t.getFullYear(), m: t.getMonth() };
+    renderClient(); return;
+  }
+  if (act === "ckCalToday") {
+    const n = new Date(); ckCalYM = { y: n.getFullYear(), m: n.getMonth() };
+    renderClient(); return;
+  }
+  if (act === "ckDay") {
+    const dt = b.dataset.date; if (!dt) return;
+    const existing = data.schedule.find(x => x.clientId === c.id && x.date === dt && x.status === "done");
+    if (existing) {
+      const snap = { ...existing };
+      removeCheck(existing.id);
+      toast(`Đã bỏ điểm danh ngày ${fmtDate(dt)}`, () => { data.schedule.push(snap); save(); autoSyncPush(); render(); if (curId) renderClient(); });
+    } else {
+      checkIn(c, dt);
+    }
+    return;
+  }
   if (act === "addItem") return openAdd(s);
   if (act === "toggleDay") {
     const d = +b.dataset.d, k = c.weekly.days.findIndex(z => z.d === d);
@@ -4622,7 +4689,7 @@ $("renewForm").onsubmit = () => {
 
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v26";
+const APP_VER = "v27";
 const SYNCED_PHOTOS_KEY = "pt-synced-photos";
 const photoDownInflight = new Map();
 function getSyncedPhotoSet() {
