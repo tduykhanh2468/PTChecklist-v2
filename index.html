@@ -1366,6 +1366,7 @@ function migrate(d) {
     }
     return true;
   });
+  if (typeof mergeExtExercisesV34 === "function") mergeExtExercisesV34(d);
   return d;
 }
 function loadForUser(uid, email) {
@@ -2274,8 +2275,8 @@ cv.addEventListener("change", e => {
 });
 
 // ---------- thêm bài vào buổi ----------
-const GROUPS = ["Ngực", "Lưng xô", "Lưng dưới", "Cầu vai (Traps)", "Vai", "Tay trước (Biceps)", "Tay sau (Triceps)", "Cẳng tay", "Đùi trước (Quads)", "Đùi sau (Hamstrings)", "Mông", "Đùi trong / Đùi ngoài", "Bắp chân", "Bụng", "Toàn thân / Cardio", "Mang vác (Carry)"];
-const PATTERNS = ["Đẩy ngang", "Đẩy dọc", "Kéo ngang", "Kéo dọc", "Squat", "Hinge", "Lunge / đơn chân", "Cô lập", "Core / chống xoay", "Carry (mang vác)", "Khác"];
+const GROUPS = ["Ngực", "Lưng xô", "Lưng dưới", "Cầu vai (Traps)", "Vai", "Tay trước (Biceps)", "Tay sau (Triceps)", "Cẳng tay", "Đùi trước (Quads)", "Đùi sau (Hamstrings)", "Mông", "Đùi trong / Đùi ngoài", "Bắp chân", "Bụng", "Toàn thân / Cardio", "Mang vác (Carry)", "Khởi động / Mobility"];
+const PATTERNS = ["Đẩy ngang", "Đẩy dọc", "Kéo ngang", "Kéo dọc", "Squat", "Hinge", "Lunge / đơn chân", "Cô lập", "Core / chống xoay", "Carry (mang vác)", "Khởi động / Mobility", "Khác"];
 // Hộp thêm bài: gõ để tìm, lọc theo nhóm cơ, chạm để thêm (chạm lần nữa để bỏ), thêm nhiều bài rồi bấm Xong
 let addCtx = null, addGroup = "";
 $("a_group").innerHTML = `<option value="">Tất cả nhóm cơ</option>` + GROUPS.map(g => `<option>${g}</option>`).join("");
@@ -2438,7 +2439,43 @@ const LIB = [
   ["Toàn thân / Cardio",["Hill Sprint","Shuttle Run","Suicide Sprint","100m Sprint Repeats","400m Repeats","Fartlek Run","Stair Sprint","Bleacher Run","Sprint and Walk Intervals"],"HIIT · Chạy / Ngoài trời"],
   ["Toàn thân / Cardio",["Tabata (20s tập / 10s nghỉ x 8)","EMOM (Mỗi phút 1 hiệp)","AMRAP (Tối đa số vòng)","For Time (Hoàn thành nhanh nhất)","Circuit Training","30/30 Intervals","40/20 Intervals","Ladder (Tăng dần số lần)","Death by Burpees","Chipper Workout","Partner Relay"],"HIIT · Định dạng buổi tập"]
 ];
+// 62 bài tập & biến thể bổ sung chuẩn PT (v34): Mông, Đùi sau, Lưng xô, Dạng hông, Vai sau, Core chống xoay & Khởi động/Mobility
+const LIB_EXT_V34 = [
+  ["Mông",["Kas Glute Bridge","Banded Hip Thrust","Bulgarian Split Squat (Glute Focus)","Smith Machine Bulgarian Split Squat","Smith Machine Reverse Lunge","B-Stance Romanian Deadlift (Glute Focus)","Cable Glute Medius Kickback (45°)","Reverse Lunge (Dumbbell)","Landmine Sumo Squat","Cable Squat (Glute Focus)"],"Bổ sung chuẩn PT"],
+  ["Đùi sau (Hamstrings)",["Smith Machine Romanian Deadlift","B-Stance Romanian Deadlift (Dumbbell)","Landmine Romanian Deadlift","Dumbbell Stiff-Leg Deadlift","45° Back Extension (Hamstring Focus)","Single-Leg Seated Leg Curl","Single-Leg Lying Leg Curl"],"Bổ sung chuẩn PT"],
+  ["Lưng xô",["Single-Arm Iliac Lat Pulldown","Half-Kneeling Single-Arm Lat Pulldown","Machine Lat Pulldown (Plate-Loaded)","Chest-Supported Machine Row","Cable High Row (Upper Back)","Single-Arm Chest-Supported Row","Kelso Shrug (Chest-Supported)","TRX Row (Bodyweight)"],"Bổ sung chuẩn PT"],
+  ["Đùi trong / Đùi ngoài",["Lean-Forward Hip Abduction Machine","Standing Banded Hip Abduction","Banded Fire Hydrant","Side Lunge (Dumbbell)","Ball Squeeze (Isometric Adduction)"],"Bổ sung chuẩn PT"],
+  ["Vai",["Chest-Supported Rear Delt Fly (Dumbbell)","Cross-Body Cable Rear Delt Fly","Cable Y-Raise","Wall Angel / Wall Slide","Prone I-Y-T Raise"],"Bổ sung chuẩn PT"],
+  ["Bụng",["Half-Kneeling Pallof Press","Bear Plank (Hover)","Bear Plank Shoulder Tap","Bird Dog Crunch","Weighted Dead Bug","Reverse Plank","Cable Lift (Low to High)"],"Bổ sung chuẩn PT"],
+  ["Đùi trước (Quads)",["Leg Press (High Foot — Glute Bias)","Leg Press (Low Foot — Quad Bias)","Smith Machine Split Squat","Box Step-Down"],"Bổ sung chuẩn PT"],
+  ["Ngực",["Cable Chest Press (Seated)"],"Bổ sung chuẩn PT"],
+  ["Tay trước (Biceps)",["Incline Cable Curl"],"Bổ sung chuẩn PT"],
+  ["Tay sau (Triceps)",["Single-Arm Cable Tricep Kickback","Overhead Rope Tricep Extension"],"Bổ sung chuẩn PT"],
+  ["Khởi động / Mobility",["90/90 Hip Switch","World's Greatest Stretch","Cat-Cow Stretch","Thoracic Spine Open Book","Shoulder Dislocate (Band / PVC)","Scapular Pull-Up","Scapular Push-Up","Ankle Dorsiflexion Mobilization","Pigeon Stretch (Glute)","Couch Stretch (Hip Flexor)","Child's Pose with Lat Stretch","Band Hamstring Stretch"],"Kích hoạt & Linh hoạt khớp"]
+];
+LIB_EXT_V34.forEach(item => LIB.push(item));
 const LIB_TOTAL = LIB.reduce((n, g) => n + g[1].length, 0);
+function mergeExtExercisesV34(d) {
+  if (!d || !Array.isArray(d.exercises) || !d.exercises.length) return 0;
+  if (d.libMergedVer === "v34") return 0;
+  const have = new Set(d.exercises.map(x => (x.group || "") + "|" + String(x.name || "").toLowerCase()));
+  let added = 0;
+  LIB_EXT_V34.forEach(([group, names, sub], gi) => names.forEach((name, i) => {
+    const k = group + "|" + name.toLowerCase();
+    if (have.has(k)) return;
+    have.add(k);
+    d.exercises.push({
+      id: "ev34_" + gi + "_" + i + "_" + uid().slice(-4),
+      name, group,
+      pattern: group === "Khởi động / Mobility" ? "Khởi động / Mobility" : "",
+      muscle: sub || "",
+      variations: [], regress: "", alt: "", note: "", video: ""
+    });
+    added++;
+  }));
+  d.libMergedVer = "v34";
+  return added;
+}
 function loadLib() {
   const have = new Set(data.exercises.map(x => (x.group || "") + "|" + x.name.toLowerCase()));
   let n = 0, dup = 0;
@@ -2446,13 +2483,14 @@ function loadLib() {
     const k = group + "|" + name.toLowerCase();
     if (have.has(k)) { dup++; return; }
     have.add(k);
-    data.exercises.push({ id: "e" + uid() + gi + "_" + i, name, group, pattern: group === "Mang vác (Carry)" ? "Carry (mang vác)" : "", muscle: sub || "", variations: [], regress: "", alt: "", note: "", video: "" });
+    data.exercises.push({ id: "e" + uid() + gi + "_" + i, name, group, pattern: group === "Mang vác (Carry)" ? "Carry (mang vác)" : group === "Khởi động / Mobility" ? "Khởi động / Mobility" : "", muscle: sub || "", variations: [], regress: "", alt: "", note: "", video: "" });
     n++;
   }));
-  save(); renderEx();
-  alert(`Đã thêm ${n} bài tập vào thư viện.${dup ? ` Bỏ qua ${dup} bài đã có.` : ""}`);
+  data.libMergedVer = "v34";
+  save(); autoSyncPush(); renderEx();
+  alert(`Đã thêm ${n} bài tập vào thư viện (tổng ${data.exercises.length} bài).${dup ? ` Bỏ qua ${dup} bài đã có.` : ""}`);
 }
-$("btnSeed").onclick = () => { if (confirm(`Nạp ${LIB_TOTAL} bài tập từ file Excel của anh vào thư viện? Bài đã có (cùng tên, cùng nhóm cơ) sẽ không bị trùng.`)) { loadLib(); setTab("exercises"); renderEx(); } };
+$("btnSeed").onclick = () => { if (confirm(`Nạp đủ ${LIB_TOTAL} bài tập (482 bài gốc + 62 bài bổ sung v34) vào thư viện? Bài đã có sẽ không bị trùng.`)) { loadLib(); setTab("exercises"); renderEx(); } };
 $("btnClearEx").onclick = () => {
   if (data.exercises.length && confirm(`Xóa toàn bộ ${data.exercises.length} bài trong thư viện? Giáo án đã soạn vẫn giữ nguyên tên bài. Không thể hoàn tác (hãy sao lưu trước nếu cần).`)) { data.exercises = []; save(); renderEx(); }
 };
@@ -5574,25 +5612,25 @@ const WARMUP_BANK = {
 
 const SLOT_PATTERNS = {
   glute_thrust: ["hip thrust", "glute bridge"],
-  glute_stretch: ["step-up", "deficit reverse lunge", "sumo squat", "curtsy lunge", "b-stance"],
+  glute_stretch: ["step-up", "reverse lunge", "sumo squat", "curtsy lunge", "bulgarian split squat", "b-stance romanian", "cable squat"],
   glute_iso: ["kickback", "45° hyperextension", "pull-through", "frog pump", "donkey kick"],
-  ham_hinge: ["romanian deadlift", "stiff-leg", "cable romanian"],
+  ham_hinge: ["romanian deadlift", "stiff-leg", "cable romanian", "45° back extension (hamstring"],
   ham_curl: ["seated leg curl", "lying leg curl", "standing single-leg curl", "stability ball leg curl", "slider leg curl"],
   quad_compound: ["leg press", "hack squat", "goblet squat", "smith machine squat", "back squat", "pendulum squat", "belt squat"],
-  quad_uni: ["bulgarian", "split squat", "lunge", "leg extension"],
-  abduction: ["abduction", "lateral walk", "clamshell", "side-lying leg raise"],
+  quad_uni: ["bulgarian", "split squat", "lunge", "leg extension", "step-down"],
+  abduction: ["abduction", "lateral walk", "clamshell", "side-lying leg raise", "fire hydrant"],
   back_vert: ["lat pulldown", "assisted pull-up", "straight-arm pulldown", "cable pullover"],
-  back_horiz: ["chest-supported", "seated cable row", "machine row", "hammer strength", "dumbbell row (single-arm)", "single-arm cable row", "seal row"],
+  back_horiz: ["chest-supported", "seated cable row", "machine row", "hammer strength", "dumbbell row (single-arm)", "single-arm cable row", "seal row", "cable high row", "trx row", "kelso shrug"],
   lower_back_iso: ["back extension", "45° back extension", "reverse hyperextension", "bird dog", "superman"],
-  rear_delt: ["face pull", "reverse pec deck", "rear delt", "band pull-apart"],
+  rear_delt: ["face pull", "reverse pec deck", "rear delt", "band pull-apart", "cable y-raise", "prone i-y-t", "wall angel"],
   delt_lat: ["lateral raise", "lu raise"],
   delt_press: ["shoulder press", "overhead press", "arnold press", "landmine press", "z press", "barbell press"],
-  chest_press: ["incline dumbbell press", "machine chest press", "incline machine", "dumbbell bench press", "hammer strength chest", "bench press", "smith machine"],
+  chest_press: ["incline dumbbell press", "machine chest press", "incline machine", "dumbbell bench press", "hammer strength chest", "bench press", "smith machine", "cable chest press"],
   chest_fly: ["fly", "pec deck", "cable crossover"],
-  tri_pushdown: ["pushdown", "cable kickback", "cross-body cable"],
+  tri_pushdown: ["pushdown", "cable kickback", "cable tricep kickback", "cross-body cable"],
   tri_ext: ["overhead", "skull crusher", "tricep extension", "dips"],
   bi_curl: ["curl"],
-  core_flex: ["crunch", "leg raise", "knee raise", "sit-up", "v-up", "toe touch", "ab wheel", "heel touch", "flutter kick"],
+  core_flex: ["crunch", "leg raise", "knee raise", "sit-up", "v-up", "toe touch", "ab wheel", "heel touch", "flutter kick", "cable lift", "woodchopper"],
   core_anti: ["plank", "dead bug", "hollow body", "pallof press", "bird dog", "stomach vacuum"],
   calf_iso: ["calf raise", "seated calf", "standing calf", "donkey calf"]
 };
@@ -6361,7 +6399,7 @@ $("pl_apply").onclick = () => {
 
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v33";
+const APP_VER = "v34";
 const SYNCED_PHOTOS_KEY = "pt-synced-photos";
 const photoDownInflight = new Map();
 function getSyncedPhotoSet() {
