@@ -316,6 +316,19 @@
   .mini { display:grid; grid-template-columns:repeat(auto-fit,minmax(72px,1fr)); gap:6px; margin-top:8px; padding:8px; background:var(--surface-2); border-radius:12px; }
   .mini label { margin:0 0 3px; font-size:10.5px; }
   .mini input { height:36px; padding:0 8px; font-variant-numeric:tabular-nums; background:var(--card); }
+  .mv .x.cue-on { color:var(--warn); background:var(--warn-bg); border-color:color-mix(in srgb, var(--warn) 38%, transparent); }
+  .icue-bar { display:flex; align-items:flex-start; gap:6px; width:100%; margin-top:8px; padding:7px 10px; border-radius:10px; background:var(--warn-bg); border:1px solid color-mix(in srgb, var(--warn) 30%, transparent); color:var(--text); text-align:left; font-size:12px; cursor:pointer; }
+  .icue-bar:hover { border-color:color-mix(in srgb, var(--warn) 55%, transparent); }
+  .icue-ico { flex:0 0 auto; font-size:13px; line-height:1.35; }
+  .icue-txt { display:flex; flex-wrap:wrap; align-items:center; gap:5px; flex:1; min-width:0; }
+  .icue-tag { display:inline-block; padding:1px 7px; border-radius:999px; background:color-mix(in srgb, var(--warn) 18%, var(--card)); color:var(--warn); font-weight:700; font-size:11px; border:1px solid color-mix(in srgb, var(--warn) 32%, transparent); }
+  .icue-note { color:var(--text); font-size:12px; line-height:1.35; word-break:break-word; }
+  .icue-panel { margin-top:8px; padding:10px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line); }
+  .icue-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:7px; font-size:11.5px; font-weight:700; color:var(--muted); }
+  .icue-chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+  .icue-chip { padding:5px 10px; border-radius:999px; border:1px solid var(--line); background:var(--card); color:var(--text); font-size:12px; font-weight:600; cursor:pointer; transition:all .14s ease; }
+  .icue-chip.on { background:var(--warn-bg); color:var(--warn); border-color:var(--warn); box-shadow:0 0 0 1px color-mix(in srgb, var(--warn) 25%, transparent); }
+  .icue-inp { width:100%; height:38px; padding:0 10px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--text); font-size:13px; }
   details { margin-top:12px; }
   summary { cursor:pointer; color:var(--brand); font-size:14px; font-weight:600; }
   table { border-collapse:collapse; font-size:13px; width:100%; }
@@ -1493,6 +1506,8 @@ const userUpdatedKey = uid => uid ? "pt-updated-u:" + uid : null;
 let data = { clients: [], exercises: [], schedule: [], sales: [] };
 let tab = "clients", detailTab = "train", editingId = null, curId = null, progWeek = 0, addToSession = null;
 const openExtra = new Set();
+const openCue = new Set();
+const TECH_FAULTS = ["Gù lưng", "Sập gối", "Quên gồng core", "Thở sai", "Nhún vai", "Võng lưng", "Thiếu ROM", "Lệch bên"];
 const openSessions = new Set();
 const openWarmupEdit = new Set();
 function parseWarmupSteps(txt) {
@@ -2206,7 +2221,7 @@ function backFromClient(fromPop) {
 }
 function showClient(id) {
   const wasInClient = !!curId;
-  curId = id; detailTab = "train"; progWeek = 0; nutriDayMode = "train"; openExtra.clear(); openSessions.clear();
+  curId = id; detailTab = "train"; progWeek = 0; nutriDayMode = "train"; openExtra.clear(); openCue.clear(); openSessions.clear();
   if (!wasInClient && typeof history !== "undefined" && history.pushState) {
     try { history.pushState({ ptClient: id }, ""); pushedClientHist = true; } catch (e) {}
   }
@@ -2224,6 +2239,21 @@ function itemRows(x, s, ii, it) {
   const k = `${x.si}:${ii}`, at = `data-s="${x.si}" data-i="${ii}"`;
   const fld = (f, l, v, mode, ph) => `<div><span class="ilbl">${l}</span><input data-f="${f}" ${at} value="${esc(v)}" ${mode ? `inputmode="${mode}"` : ""} ${ph ? `placeholder="${esc(ph)}"` : ""} aria-label="${l}"></div>`;
   const pw = prevWeight(it, progWeek);
+  const cues = Array.isArray(it.cues) ? it.cues : [];
+  const note = String(it.note || "").trim();
+  const hasCue = cues.length > 0 || note.length > 0;
+  const isCueOpen = openCue.has(k);
+  const cueBar = (hasCue && !isCueOpen)
+    ? `<button type="button" class="icue-bar" data-act="toggleCue" ${at} title="Bấm để sửa lỗi kỹ thuật / ghi chú"><span class="icue-ico">⚠️</span><span class="icue-txt">${cues.map(q => `<span class="icue-tag">${esc(q)}</span>`).join("")}${note ? `<span class="icue-note">${esc(note)}</span>` : ""}</span></button>`
+    : "";
+  const cuePanel = isCueOpen ? `<div class="icue-panel">
+      <div class="icue-head">
+        <span>🎯 Lỗi kỹ thuật cần sửa & Ghi chú bài</span>
+        <span style="display:flex;gap:6px">${hasCue ? `<button type="button" class="sm ghost" data-act="clearCue" ${at} style="height:26px;padding:0 8px;font-size:11px">🧹 Xóa hết</button>` : ""}<button type="button" class="sm ghost" data-act="toggleCue" ${at} style="height:26px;padding:0 8px;font-size:11px">Xong</button></span>
+      </div>
+      <div class="icue-chips">${TECH_FAULTS.map(f => `<button type="button" class="icue-chip ${cues.includes(f) ? "on" : ""}" data-act="toggleFault" data-fault="${esc(f)}" ${at}>${esc(f)}</button>`).join("")}</div>
+      <input class="icue-inp" data-f="note" ${at} value="${esc(it.note || "")}" placeholder="Ghi chú nhanh (VD: ghế nấc 3, cấn vai trái, kê gót đĩa 2,5kg...)" aria-label="Ghi chú bài tập">
+    </div>` : "";
   const extra = openExtra.has(k) ? `<div class="mini">
       ${[["rpe", "RPE"], ["rir", "RIR"], ["tempo", "Tempo"], ["rest", "Nghỉ"]].map(([f, l]) => `<div><label>${l}</label><input data-f="${f}" ${at} value="${esc(it[f])}"></div>`).join("")}
       <div><label>Thứ tự</label><span class="mv"><button class="ghost sm" data-act="up" ${at}>▲</button><button class="ghost sm" data-act="down" ${at}>▼</button></span></div>
@@ -2231,14 +2261,15 @@ function itemRows(x, s, ii, it) {
   return `<div class="irow2">
       <div class="itop">
         <div class="iname"><span>${esc(it.label)}</span></div>
-        <div class="mv">${(it.swapHist && it.swapHist.length) ? `<button class="x" data-act="undoSwap" ${at} title="Hoàn tác: quay lại bài ${esc(it.swapHist[it.swapHist.length - 1].label)}" aria-label="Hoàn tác đổi bài">↩️</button>` : ""}<button class="x" data-act="editItemName" ${at} title="Sửa tên bài & lưu vào thư viện" aria-label="Sửa tên bài">✏️</button><button class="x" data-act="swapItem" ${at} title="Đổi bài khác cùng chuyển động" aria-label="Đổi bài cùng chuyển động">🔄</button><button class="x" data-act="extra" ${at} title="Chi tiết (RPE, RIR, tempo, nghỉ)" aria-label="Chi tiết">⋯</button><button class="x" data-act="delItem" ${at} aria-label="Bỏ bài này">✕</button></div>
+        <div class="mv">${(it.swapHist && it.swapHist.length) ? `<button class="x" data-act="undoSwap" ${at} title="Hoàn tác: quay lại bài ${esc(it.swapHist[it.swapHist.length - 1].label)}" aria-label="Hoàn tác đổi bài">↩️</button>` : ""}<button class="x ${hasCue ? "cue-on" : ""}" data-act="toggleCue" ${at} title="Lỗi kỹ thuật & Ghi chú bài" aria-label="Lỗi kỹ thuật và ghi chú">🎯</button><button class="x" data-act="editItemName" ${at} title="Sửa tên bài & lưu vào thư viện" aria-label="Sửa tên bài">✏️</button><button class="x" data-act="swapItem" ${at} title="Đổi bài khác cùng chuyển động" aria-label="Đổi bài cùng chuyển động">🔄</button><button class="x" data-act="extra" ${at} title="Chi tiết (RPE, RIR, tempo, nghỉ)" aria-label="Chi tiết">⋯</button><button class="x" data-act="delItem" ${at} aria-label="Bỏ bài này">✕</button></div>
       </div>
       <div class="ifields">
         ${fld("sets", "Set", it.sets, "numeric")}
         ${fld("reps", "Rep", it.reps)}
         ${fld("w", `Tạ T${progWeek + 1} (kg)`, (it.weights || [])[progWeek], "decimal", pw ? `${pw.v} (T${pw.w + 1})` : "")}
       </div>
-    </div>${extra}`;
+      ${cueBar}
+    </div>${cuePanel}${extra}`;
 }
 function sessCard(x, c, p) {
   const s = p.sessions[x.si];
@@ -2689,11 +2720,30 @@ cv.addEventListener("click", e => {
     if (!confirm(`Xóa "${p.sessions[s].name}" cùng toàn bộ bài tập và mức tạ trong buổi?`)) return;
     const id = p.sessions[s].id;
     c.weekly.days = c.weekly.days.filter(x => x.s !== id);
-    p.sessions.splice(s, 1); openExtra.clear(); openSessions.delete(id);
+    p.sessions.splice(s, 1); openExtra.clear(); openCue.clear(); openSessions.delete(id);
   }
   else if (act === "extra") { const k = `${s}:${i}`; openExtra.has(k) ? openExtra.delete(k) : openExtra.add(k); }
+  else if (act === "toggleCue") { const k = `${s}:${i}`; openCue.has(k) ? openCue.delete(k) : openCue.add(k); renderClient(); return; }
+  else if (act === "toggleFault") {
+    const it = p.sessions[s] && p.sessions[s].items && p.sessions[s].items[i];
+    const fault = b.dataset.fault;
+    if (!it || !fault) return;
+    it.cues = Array.isArray(it.cues) ? it.cues : [];
+    const idx = it.cues.indexOf(fault);
+    if (idx >= 0) it.cues.splice(idx, 1); else it.cues.push(fault);
+    save(); autoSyncPush(); renderClient(); return;
+  }
+  else if (act === "clearCue") {
+    const it = p.sessions[s] && p.sessions[s].items && p.sessions[s].items[i];
+    if (!it) return;
+    it.cues = []; it.note = "";
+    openCue.delete(`${s}:${i}`);
+    save(); autoSyncPush(); renderClient();
+    toast("🧹 Đã xóa lỗi kỹ thuật & ghi chú bài.");
+    return;
+  }
   else if (act === "delItem") {
-    const sess = p.sessions[s], removed = sess.items.splice(i, 1)[0]; openExtra.clear();
+    const sess = p.sessions[s], removed = sess.items.splice(i, 1)[0]; openExtra.clear(); openCue.clear();
     save(); renderClient(); render();
     toast(`Đã bỏ “${removed.label}”`, () => {
       const ss = ensureProg(c).sessions.find(z => z.id === sess.id); if (!ss) return;
@@ -2715,8 +2765,8 @@ cv.addEventListener("click", e => {
     });
     return;
   }
-  else if (act === "up" && i > 0) { const a = p.sessions[s].items; [a[i - 1], a[i]] = [a[i], a[i - 1]]; openExtra.clear(); }
-  else if (act === "down") { const a = p.sessions[s].items; if (i < a.length - 1) { [a[i + 1], a[i]] = [a[i], a[i + 1]]; openExtra.clear(); } }
+  else if (act === "up" && i > 0) { const a = p.sessions[s].items; [a[i - 1], a[i]] = [a[i], a[i - 1]]; openExtra.clear(); openCue.clear(); }
+  else if (act === "down") { const a = p.sessions[s].items; if (i < a.length - 1) { [a[i + 1], a[i]] = [a[i], a[i + 1]]; openExtra.clear(); openCue.clear(); } }
   else if (act === "checkin") { const d = $("ckDate").value; if (d) checkIn(c, d); return; }
   else if (act === "ckDel") {
     const e0 = data.schedule.find(x => x.id === b.dataset.id); if (!e0) return;
@@ -7660,7 +7710,7 @@ $("pl_apply").onclick = () => {
 
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v46";
+const APP_VER = "v47";
 const SYNCED_PHOTOS_KEY = "pt-synced-photos";
 const photoDownInflight = new Map();
 function getSyncedPhotoSet() {
