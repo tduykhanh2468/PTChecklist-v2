@@ -6018,9 +6018,63 @@ async function initCloud() {
   }
 }
 let cloudSyncedOnce = false;
+const cloudRemoteTsKey = uid => uid ? "pt-cloud-rts-u:" + uid : null;
+function saveRollingSnap(uid0, snapData) {
+  if (!uid0 || !snapData || !Array.isArray(snapData.clients) || !snapData.clients.length) return;
+  try {
+    const k1 = "pt-emergency-backup-" + uid0, k2 = "pt-emergency-backup-2-" + uid0;
+    const prev = localStorage.getItem(k1);
+    if (prev) localStorage.setItem(k2, prev);
+    localStorage.setItem(k1, JSON.stringify(snapData));
+  } catch (e) {}
+}
+function mergeCloudData(remoteRaw, localRaw) {
+  const rem = migrate(JSON.parse(JSON.stringify(remoteRaw || {})));
+  const loc = migrate(JSON.parse(JSON.stringify(localRaw || {})));
+  // 1. Gộp học viên: giữ toàn bộ khách từ Cloud, bổ sung khách mới tạo ở local & giữ bản body/program đầy đủ hơn
+  const byId = new Map((rem.clients || []).map(c => [c.id, c]));
+  (loc.clients || []).forEach(lc => {
+    if (!lc || !lc.id) return;
+    const rc = byId.get(lc.id);
+    if (!rc) {
+      rem.clients.push(lc);
+      byId.set(lc.id, lc);
+    } else {
+      // Gộp các lần đo số đo cơ thể theo id/date không làm mất lần đo của máy nào
+      const rBody = Array.isArray(rc.body) ? rc.body : [];
+      const bSet = new Set(rBody.map(b => b.id || b.date));
+      (lc.body || []).forEach(lb => { if (lb && !bSet.has(lb.id || lb.date)) rBody.push(lb); });
+      rc.body = rBody;
+      // Giữ giáo án nhiều buổi/bài hơn nếu 1 bên trống
+      const rSess = (rc.program && rc.program.sessions) ? rc.program.sessions.length : 0;
+      const lSess = (lc.program && lc.program.sessions) ? lc.program.sessions.length : 0;
+      if (lSess > rSess) rc.program = lc.program;
+    }
+  });
+  // 2. Gộp lịch điểm danh (schedule): hợp nhất theo id, không bao giờ làm mất buổi điểm danh của máy kia
+  const sMap = new Map((rem.schedule || []).map(x => [x.id, x]));
+  (loc.schedule || []).forEach(x => { if (x && x.id && !sMap.has(x.id)) { rem.schedule.push(x); sMap.set(x.id, x); } });
+  // 3. Gộp doanh số bán gói (sales)
+  const slMap = new Map((rem.sales || []).map(x => [x.id, x]));
+  (loc.sales || []).forEach(x => { if (x && x.id && !slMap.has(x.id)) { rem.sales.push(x); slMap.set(x.id, x); } });
+  // 4. Gộp thư viện bài tập (exercises) theo tên
+  const exSet = new Set((rem.exercises || []).map(x => String(x.name || "").toLowerCase()));
+  (loc.exercises || []).forEach(x => {
+    const nm = String(x && x.name || "").toLowerCase();
+    if (nm && !exSet.has(nm)) { rem.exercises.push(x); exSet.add(nm); }
+  });
+  // 5. Gộp sổ tháng đã chốt (monthlyArchive) & lịch cá nhân
+  rem.monthlyArchive = { ...(loc.monthlyArchive || {}), ...(rem.monthlyArchive || {}) };
+  if (Array.isArray(loc.personalBlocks)) {
+    rem.personalBlocks = Array.isArray(rem.personalBlocks) ? rem.personalBlocks : [];
+    const pbSet = new Set(rem.personalBlocks.map(x => x.id));
+    loc.personalBlocks.forEach(x => { if (x && x.id && !pbSet.has(x.id)) rem.personalBlocks.push(x); });
+  }
+  return migrate(rem);
+}
 async function cloudPull(silent) {
   if (!sb || !cloudUser) return;
-  const uid0 = cloudUser.id, uKey = userDataKey(uid0), tKey = userUpdatedKey(uid0);
+  const uid0 = cloudUser.id, uKey = userDataKey(uid0), tKey = userUpdatedKey(uid0), rKey = cloudRemoteTsKey(uid0);
   try {
     const { data: row, error } = await sb.from("pt_backups").select("payload, updated_at").eq("user_id", uid0).maybeSingle();
     if (error) throw error;
@@ -6032,21 +6086,21 @@ async function cloudPull(silent) {
     if (hasRemote) {
       const remoteTs = row.updated_at ? Date.parse(row.updated_at) : 0;
       if (remoteCnt === 0 && localCnt > 0) {
-        // Bảo vệ dữ liệu: tuyệt đối không để bản Cloud rỗng đè mất dữ liệu trên máy
         await cloudPush(false);
       } else if (remoteCnt > 0 && (!localCnt || remoteTs > localTs + 2000)) {
-        if (localCnt > 0) {
-          try { localStorage.setItem("pt-emergency-backup-" + uid0, JSON.stringify(data)); } catch (e) {}
-        }
+        if (localCnt > 0) saveRollingSnap(uid0, data);
         data = migrate(row.payload);
         localStorage.setItem(uKey, JSON.stringify(data));
         localStorage.setItem(tKey, String(remoteTs || Date.now()));
+        if (rKey) localStorage.setItem(rKey, String(remoteTs || Date.now()));
         render(); renderBell(); if (curId) renderClient(); renderEx(); renderStore();
         toast(`☁️ Đã tải ${data.clients.length} học viên từ Cloud!`);
       } else if (localTs > remoteTs + 2000 && localCnt > 0) {
+        if (rKey) localStorage.setItem(rKey, String(remoteTs || 0));
         await cloudPush(false);
-      } else if (!silent) {
-        toast(`☁️ Dữ liệu (${data.clients.length} học viên) đã khớp 100% với Cloud!`);
+      } else {
+        if (rKey && remoteTs) localStorage.setItem(rKey, String(remoteTs));
+        if (!silent) toast(`☁️ Dữ liệu (${data.clients.length} học viên) đã khớp 100% với Cloud!`);
       }
       setCloudCfg({ ...getCloudCfg(), lastSync: Date.now() });
     } else if (localCnt > 0) {
@@ -6061,13 +6115,28 @@ async function cloudPull(silent) {
 }
 async function cloudPush(silent) {
   if (!sb || !cloudUser) return;
-  if (!data || !Array.isArray(data.clients) || !data.clients.length) return; // Chặn tuyệt đối việc đẩy danh sách rỗng đè lên Cloud
-  const uid0 = cloudUser.id, tKey = userUpdatedKey(uid0);
+  if (!data || !Array.isArray(data.clients) || !data.clients.length) return; // Chặn tuyệt đối đẩy danh sách rỗng đè lên Cloud
+  const uid0 = cloudUser.id, uKey = userDataKey(uid0), tKey = userUpdatedKey(uid0), rKey = cloudRemoteTsKey(uid0);
   try {
+    // Khóa an toàn 2 máy (Optimistic Lock): kiểm tra xem máy khác có vừa cập nhật Cloud mới hơn không trước khi ghi!
+    const lastKnownRemote = Number((rKey && localStorage.getItem(rKey)) || 0);
+    const { data: headRow } = await sb.from("pt_backups").select("updated_at").eq("user_id", uid0).maybeSingle();
+    const serverTs = headRow && headRow.updated_at ? Date.parse(headRow.updated_at) : 0;
+    if (serverTs && (!lastKnownRemote || serverTs > lastKnownRemote + 2000)) {
+      const { data: fullRow } = await sb.from("pt_backups").select("payload, updated_at").eq("user_id", uid0).maybeSingle();
+      if (fullRow && fullRow.payload && Array.isArray(fullRow.payload.clients) && fullRow.payload.clients.length) {
+        saveRollingSnap(uid0, data);
+        data = mergeCloudData(fullRow.payload, data);
+        localStorage.setItem(uKey, JSON.stringify(data));
+        render(); renderBell(); if (curId) renderClient(); renderEx(); renderStore();
+      }
+    }
     const nowIso = new Date().toISOString();
     const { error } = await sb.from("pt_backups").upsert({ user_id: uid0, payload: data, updated_at: nowIso });
     if (error) throw error;
-    localStorage.setItem(tKey, String(Date.parse(nowIso)));
+    const pushedTs = Date.parse(nowIso);
+    localStorage.setItem(tKey, String(pushedTs));
+    if (rKey) localStorage.setItem(rKey, String(pushedTs));
     setCloudCfg({ ...getCloudCfg(), lastSync: Date.now() });
     if (!silent) toast(`☁️ Đã lưu ${data.clients.length} học viên lên Cloud!`);
   } catch (e) {
@@ -8077,7 +8146,7 @@ $("pl_apply").onclick = () => {
 
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v55";
+const APP_VER = "v56";
 const SYNCED_PHOTOS_KEY = "pt-synced-photos";
 const photoDownInflight = new Map();
 function getSyncedPhotoSet() {
