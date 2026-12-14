@@ -1270,7 +1270,7 @@
     <label>Supabase Anon Public Key</label>
     <input id="c_key" placeholder="eyJhbGciOi...">
     <div class="grid2" style="margin-top:6px">
-      <div><label>Email đăng nhập</label><input id="c_email" type="email" placeholder="tduykhanh2468@gmail.com"></div>
+      <div><label>Email đăng nhập</label><input id="c_email" type="email" placeholder="email@gmail.com"></div>
       <div><label>Mật khẩu Cloud</label><input id="c_pass" type="password" placeholder="Tối thiểu 6 ký tự"></div>
     </div>
     <div class="btns" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
@@ -1303,7 +1303,7 @@
         <summary style="font-size:13px;color:var(--muted)">Dùng Email & mật khẩu (tùy chọn phụ)</summary>
         <div style="margin-top:8px">
           <label>Email</label>
-          <input id="a_email" type="email" autocomplete="email" placeholder="tduykhanh2468@gmail.com">
+          <input id="a_email" type="email" autocomplete="email" placeholder="email@gmail.com">
           <label>Mật khẩu (tối thiểu 6 ký tự)</label>
           <input id="a_pass" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu">
           <button type="button" class="ghost" id="a_submit" style="width:100%;margin-top:10px">🔑 Đăng nhập bằng Email</button>
@@ -1381,6 +1381,8 @@
   <div class="muted">Kết nối trực tiếp với file <b>Quản Lý Khách Hàng PT</b> để đồng bộ khách hàng, số đo Kong Gym, gói tập và số buổi đã điểm danh giữa iPhone ↔ Laptop ↔ Google Sheets.</div>
   <label>Link Web App (Apps Script URL)</label>
   <input id="sy_url" type="url" placeholder="https://script.google.com/macros/s/.../exec">
+  <label style="margin-top:10px">Mã khóa bảo mật (Token · tùy chọn)</label>
+  <input id="sy_token" type="password" autocomplete="off" placeholder="Nhập đúng SYNC_SECRET trên Apps Script (để trống nếu chưa bật)">
   <label style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:14px;color:var(--text);margin-top:12px">
     <input type="checkbox" id="sy_auto"> Tự động đẩy ngầm lên Google Sheets khi Điểm danh hoặc Lưu số đo
   </label>
@@ -1499,7 +1501,6 @@
 
 <script>
 const LEGACY_KEY = "pt-app-data-v1";
-const OWNER_EMAIL = "tduykhanh2468@gmail.com";
 let activeUserId = null;
 const userDataKey = uid => uid ? "pt-app-data-u:" + uid : null;
 const userUpdatedKey = uid => uid ? "pt-updated-u:" + uid : null;
@@ -1543,8 +1544,8 @@ function loadForUser(uid, email) {
       if (d && Array.isArray(d.clients)) return migrate(d);
     }
   } catch (e) {}
-  // Tự động di chuyển dữ liệu cũ vào đúng tài khoản của anh Khánh Duy (1 lần duy nhất)
-  if ((email || "").toLowerCase() === OWNER_EMAIL) {
+  // Tự động di chuyển dữ liệu cũ trên thiết bị vào tài khoản đăng nhập (1 lần duy nhất)
+  if (uid) {
     try {
       const legacy = localStorage.getItem(LEGACY_KEY);
       if (legacy) {
@@ -3763,13 +3764,10 @@ function getGoogleDisplayName() {
 }
 function getPtProfile() {
   const p = (data && data.profile) || {};
-  const email = (typeof cloudUser !== "undefined" && cloudUser && cloudUser.email) ? cloudUser.email : "";
-  const isOwner = !email || email.toLowerCase() === OWNER_EMAIL;
   const gName = getGoogleDisplayName();
-  const fallbackName = gName || (isOwner ? "Khánh Duy" : "");
   return {
-    name: (p.name || "").trim() || fallbackName,
-    gym: (p.gym || "").trim() || (isOwner ? "Kong Gym" : ""),
+    name: (p.name || "").trim() || gName || "PT",
+    gym: (p.gym || "").trim(),
     phone: (p.phone || "").trim(),
     bio: (p.bio || "").trim()
   };
@@ -5152,8 +5150,8 @@ $("storeInfo").onclick = async e => {
 // ---------- Đồng bộ 2 chiều Google Sheets (Apps Script Bridge) ----------
 const SYNC_KEY = "pt-sheets-sync-v1";
 function getSyncCfg() {
-  try { return JSON.parse(localStorage.getItem(SYNC_KEY)) || { url: "", auto: true, lastSync: null }; }
-  catch (e) { return { url: "", auto: true, lastSync: null }; }
+  try { return JSON.parse(localStorage.getItem(SYNC_KEY)) || { url: "", token: "", auto: true, lastSync: null }; }
+  catch (e) { return { url: "", token: "", auto: true, lastSync: null }; }
 }
 function setSyncCfg(cfg) {
   try { localStorage.setItem(SYNC_KEY, JSON.stringify(cfg)); } catch (e) {}
@@ -5167,11 +5165,12 @@ function renderSyncStatus() {
     return;
   }
   const t = cfg.lastSync ? `Lần đồng bộ cuối: ${new Date(cfg.lastSync).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })} · ${fmtDate(ymd(new Date(cfg.lastSync)))}` : "Đã gắn link cầu nối · sẵn sàng đồng bộ";
-  el.innerHTML = `<span style="color:var(--ok);font-weight:600">✓ Đã kết nối Sheets</span> · ${esc(t)}${cfg.auto ? " · Tự động đẩy: Bật" : ""}`;
+  el.innerHTML = `<span style="color:var(--ok);font-weight:600">✓ Đã kết nối Sheets</span> · ${esc(t)}${cfg.token ? " · 🔒 Có mã khóa" : ""}${cfg.auto ? " · Tự động đẩy: Bật" : ""}`;
 }
 $("btnSyncCfg").onclick = () => {
   const cfg = getSyncCfg();
   $("sy_url").value = cfg.url || "";
+  if ($("sy_token")) $("sy_token").value = cfg.token || "";
   $("sy_auto").checked = cfg.auto !== false;
   $("syncDlg").showModal();
 };
@@ -5182,7 +5181,8 @@ $("sy_save").onclick = () => {
     alert("Link cầu nối phải là URL Web App của Google Apps Script (bắt đầu bằng https://script.google.com/macros/s/...).");
     return;
   }
-  setSyncCfg({ ...getSyncCfg(), url, auto: $("sy_auto").checked });
+  const token = $("sy_token") ? $("sy_token").value.trim() : "";
+  setSyncCfg({ ...getSyncCfg(), url, token, auto: $("sy_auto").checked });
   $("syncDlg").close();
   toast(url ? "Đã lưu cầu nối Google Sheets." : "Đã tắt cầu nối Google Sheets.");
 };
@@ -5246,7 +5246,8 @@ async function syncPull() {
   $("btnSyncPull").disabled = true;
   toast("Đang tải dữ liệu học viên từ Google Sheets...");
   try {
-    const r = await fetch(cfg.url + (cfg.url.includes("?") ? "&" : "?") + "action=pull", { method: "GET" });
+    const tokQ = cfg.token ? "&token=" + encodeURIComponent(cfg.token) : "";
+    const r = await fetch(cfg.url + (cfg.url.includes("?") ? "&" : "?") + "action=pull" + tokQ, { method: "GET" });
     const res = await r.json();
     if (!res || !Array.isArray(res.clients)) throw new Error(res && res.error ? res.error : "Dữ liệu trả về không hợp lệ");
     let added = 0, updated = 0;
@@ -5294,6 +5295,7 @@ async function syncPush(silent) {
   try {
     const payload = {
       action: "push",
+      token: cfg.token || "",
       clients: data.clients.map(c => ({
         id: c.id, name: c.name, nickname: c.nickname || "", phone: c.phone || "",
         dob: c.dob || "", height: c.height || "", fb: c.fb || "", zalo: c.zalo || "",
@@ -5572,66 +5574,6 @@ async function activateUserSession(user, silent) {
   renderStore();
   restoreViewState();
   await cloudPull(silent);
-  if (typeof applyDec2026Patch === "function") await applyDec2026Patch();
-}
-async function applyDec2026Patch() {
-  if (!cloudUser || (cloudUser.email || "").toLowerCase() !== OWNER_EMAIL) return;
-  if (!data.clients || !data.clients.length) return;
-  if (data.patches && data.patches.dec2026SyncV1) return;
-  const DEC_PLAN = [
-    { keys: ["tran thi ha my", "tran thi ha mi", "ha my", "ha mi"], days: [7, 9, 11] },
-    { keys: ["my kim"], days: [2, 4, 6, 8, 9] },
-    { keys: ["pham dieu linh", "dieu linh"], days: [3, 8, 10, 11] },
-    { keys: ["co hien"], days: [1, 2, 3, 4, 9, 10, 11] },
-    { keys: ["hoang thi thu thao", "c thao em", "thu thao"], days: [1, 2, 3, 4, 7, 8, 9, 10, 11] },
-    { keys: ["bui thi quynh mai", "quynh mai"], days: [9, 10] },
-    { keys: ["anh kien cuc", "a kien cuc", "a kien", "anh kien"], days: [1, 3, 7, 8, 10, 11] },
-    { keys: ["bui duc minh", "duc minh"], days: [5, 8, 9, 12] },
-    { keys: ["nguyen xuan lam", "em lam", "xuan lam"], days: [2, 5, 8, 10, 11] },
-    { keys: ["chi bich hue", "chi hue", "bich hue"], days: [8, 9, 10, 11] },
-    { keys: ["nguyen hoang bach", "chau bach", "hoang bach"], days: [2, 5, 7, 10] },
-    { keys: ["chau quang"], days: [2, 4, 6, 9, 11] },
-    { keys: ["pham thi thai ha", "thai ha"], days: [1, 2, 5, 7, 9, 10] }
-  ];
-  let matchedClients = 0, addedSessions = 0;
-  DEC_PLAN.forEach(item => {
-    const c = data.clients.find(cl => {
-      const fn = fold(cl.name).trim(), fk = fold(cl.nickname).trim();
-      return item.keys.some(k => fn === k || fk === k || fn.includes(k));
-    });
-    if (!c) return;
-    matchedClients++;
-    const oldTotal = doneCount(c);
-    data.schedule = data.schedule.filter(s => !(s.clientId === c.id && s.status === "done" && String(s.date || "").startsWith("2026-12")));
-    item.days.forEach(day => {
-      const dateStr = `2026-12-${String(day).padStart(2, "0")}`;
-      const x = c.weekly && c.weekly.days ? c.weekly.days.find(z => z.d === dowIdx(parseYmd(dateStr))) : null;
-      const sess = x && c.program ? c.program.sessions.find(s => s.id === x.s) : null;
-      data.schedule.push({
-        id: `s_dec26_${c.id}_${day}`,
-        clientId: c.id,
-        date: dateStr,
-        time: x ? (x.t || "") : "",
-        session: sess ? sess.name : "",
-        status: "done",
-        note: ""
-      });
-      addedSessions++;
-    });
-    const newLogged = data.schedule.filter(s => s.clientId === c.id && s.status === "done" && (!c.pkg || !c.pkg.start || s.date >= c.pkg.start)).length;
-    c.pkg = c.pkg || {};
-    c.pkg.usedInit = Math.max(0, oldTotal - newLogged);
-  });
-  if (matchedClients > 0) {
-    data.patches = data.patches || {};
-    data.patches.dec2026SyncV1 = true;
-    save();
-    render();
-    renderBell();
-    if (curId) renderClient();
-    await cloudPush(true);
-    toast(`✅ Đã cập nhật ${addedSessions} buổi tập T12 cho ${matchedClients} khách (giữ nguyên tổng buổi)!`);
-  }
 }
 $("a_logout").onclick = async () => {
   if (sb && cloudUser) { try { await sb.auth.signOut(); } catch (e) {} }
@@ -7710,7 +7652,7 @@ $("pl_apply").onclick = () => {
 
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v47";
+const APP_VER = "v48";
 const SYNCED_PHOTOS_KEY = "pt-synced-photos";
 const photoDownInflight = new Map();
 function getSyncedPhotoSet() {

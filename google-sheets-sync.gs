@@ -12,6 +12,14 @@
 const MASTER_TAB = "Danh sách tổng";
 const TEMPLATE_TAB = "Mẫu Học Viên";
 const BACKUP_PROP = "PT_APP_SCHEDULE_BACKUP";
+// (Khuyến nghị bảo mật) Đặt 1 mã khóa bí mật bất kỳ (VD: "PT2026#99") rồi nhập y hệt vào ô "Mã khóa bảo mật" trong Cài đặt cầu nối của app.
+// Để trống "" nếu tạm chưa bật khóa.
+const SYNC_SECRET = "";
+
+function verifyToken(tok) {
+  if (!SYNC_SECRET) return true;
+  return String(tok || "").trim() === SYNC_SECRET;
+}
 
 function jsonOut(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj))
@@ -34,6 +42,9 @@ function fmtCellDate(v) {
 
 function doGet(e) {
   try {
+    if (!verifyToken(e && e.parameter ? e.parameter.token : "")) {
+      return jsonOut({ ok: false, error: "Sai mã khóa bảo mật (Token). Kiểm tra lại trong Cài đặt cầu nối." });
+    }
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const sheets = ss.getSheets();
     const clients = [];
@@ -98,6 +109,9 @@ function doGet(e) {
 function doPost(e) {
   try {
     const payload = JSON.parse(e.postData.contents || "{}");
+    if (!verifyToken(payload.token)) {
+      return jsonOut({ ok: false, error: "Sai mã khóa bảo mật (Token). Kiểm tra lại trong Cài đặt cầu nối." });
+    }
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const tpl = ss.getSheetByName(TEMPLATE_TAB);
     const master = ss.getSheetByName(MASTER_TAB);
