@@ -3017,7 +3017,7 @@ cv.addEventListener("click", e => {
   }
   else if (act === "up" && i > 0) { const a = p.sessions[s].items; [a[i - 1], a[i]] = [a[i], a[i - 1]]; openExtra.clear(); openCue.clear(); }
   else if (act === "down") { const a = p.sessions[s].items; if (i < a.length - 1) { [a[i + 1], a[i]] = [a[i], a[i + 1]]; openExtra.clear(); openCue.clear(); } }
-  else if (act === "checkin") { const d = $("ckDate").value; if (d) checkIn(c, d); return; }
+  else if (act === "checkin") { const el = $("ckDate"); const d = el ? el.value : today(); if (d) checkIn(c, d); return; }
   else if (act === "ckDel") {
     const e0 = data.schedule.find(x => x.id === b.dataset.id); if (!e0) return;
     removeCheck(e0.id);
@@ -5487,7 +5487,8 @@ function renderSyncStatus() {
     return;
   }
   const t = cfg.lastSync ? `Lần đồng bộ cuối: ${new Date(cfg.lastSync).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })} · ${fmtDate(ymd(new Date(cfg.lastSync)))}` : "Đã gắn link cầu nối · sẵn sàng đồng bộ";
-  el.innerHTML = `<span style="color:var(--ok);font-weight:600">✓ Đã kết nối Sheets</span> · ${esc(t)}${cfg.token ? " · 🔒 Có mã khóa" : ""}${cfg.auto ? " · Tự động đẩy: Bật" : ""}`;
+  const errHtml = cfg.lastError ? `<div style="color:var(--bad);margin-top:4px;font-size:12px">⚠️ Lần đẩy gần nhất bị lỗi: ${esc(cfg.lastError)}</div>` : "";
+  el.innerHTML = `<span style="color:var(--ok);font-weight:600">✓ Đã kết nối Sheets</span> · ${esc(t)}${cfg.token ? " · 🔒 Có mã khóa" : ""}${cfg.auto ? " · Tự động đẩy: Bật" : ""}${errHtml}`;
 }
 $("btnSyncCfg").onclick = () => {
   const cfg = getSyncCfg();
@@ -5658,9 +5659,16 @@ function buildIncomeReportForSheet() {
     });
   return { months, sales, checkins };
 }
+let syncPushInFlight = false;
 async function syncPush(silent) {
   const cfg = getSyncCfg();
   if (!cfg.url) { if (!silent) $("btnSyncCfg").click(); return; }
+  if (!data || !Array.isArray(data.clients) || !data.clients.length) {
+    if (!silent) toast("Chưa có dữ liệu học viên để đẩy lên Sheets.");
+    return;
+  }
+  if (syncPushInFlight) { if (!silent) toast("Đang đồng bộ với Google Sheets, vui lòng đợi..."); return; }
+  syncPushInFlight = true;
   if (!silent) { $("btnSyncPush").disabled = true; toast("Đang đẩy dữ liệu lên Google Sheets..."); }
   try {
     const payload = {
@@ -5699,11 +5707,13 @@ async function syncPush(silent) {
       throw new Error("Apps Script trả về trang HTML (thường do chưa chọn quyền 'Bất kỳ ai' khi Triển khai hoặc dán thiếu dòng code trong Code.gs).");
     }
     if (!res || !res.ok) throw new Error(res && res.error ? res.error : "Lỗi ghi Sheets");
-    setSyncCfg({ ...cfg, lastSync: Date.now() });
+    setSyncCfg({ ...cfg, lastSync: Date.now(), lastError: "" });
     if (!silent) toast(`Đã đồng bộ ${data.clients.length} khách & điểm danh lên Google Sheets!`);
   } catch (err) {
+    setSyncCfg({ ...cfg, lastError: err.message || "Lỗi kết nối" });
     if (!silent) alert("Không đẩy được lên Google Sheets: " + err.message);
   } finally {
+    syncPushInFlight = false;
     if (!silent) $("btnSyncPush").disabled = false;
   }
 }
@@ -8210,7 +8220,7 @@ $("pl_apply").onclick = () => {
 
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v59";
+const APP_VER = "v60";
 const SYNCED_PHOTOS_KEY = "pt-synced-photos";
 const photoDownInflight = new Map();
 function getSyncedPhotoSet() {

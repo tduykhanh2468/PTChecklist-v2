@@ -29,7 +29,7 @@ function saveChunkedBackup(obj) {
   try {
     const props = PropertiesService.getDocumentProperties();
     const raw = JSON.stringify(obj || {});
-    const chunkSize = 7500;
+    const chunkSize = 3000;
     const count = Math.ceil(raw.length / chunkSize);
     const oldCount = Number(props.getProperty(BACKUP_PROP + "_N") || 0);
     for (let i = 0; i < count; i++) {
@@ -259,11 +259,7 @@ function doGet(e) {
       });
     });
 
-    let appBackup = null;
-    try {
-      const rawB = PropertiesService.getDocumentProperties().getProperty(BACKUP_PROP);
-      if (rawB) appBackup = JSON.parse(rawB);
-    } catch (err) {}
+    const appBackup = loadChunkedBackup();
 
     return jsonOut({ ok: true, clients: clients, appBackup: appBackup });
   } catch (err) {
@@ -271,8 +267,37 @@ function doGet(e) {
   }
 }
 
+function stripSessionPrefix(note) {
+  return String(note || "")
+    .replace(/(?:Đã tập\s+\d+(?:\/\d+)?\s*buổi\s*(?:\|\s*)?)+/gi, "")
+    .trim();
+}
+
+function uniqueSheetName(ss, base) {
+  const clean = String(base || "Hoc Vien").replace(/[\\/?*\[\]:]/g, " ").trim().slice(0, 42) || "Hoc Vien";
+  if (!ss.getSheetByName(clean)) return clean;
+  for (let i = 2; i < 99; i++) {
+    const cand = (clean.slice(0, 38) + " (" + i + ")");
+    if (!ss.getSheetByName(cand)) return cand;
+  }
+  return clean + "_" + Date.now().toString().slice(-4);
+}
+
+function findNextMasterRow(master) {
+  const last = Math.max(5, master.getLastRow());
+  const vals = master.getRange(5, 2, Math.max(1, last - 4), 1).getDisplayValues();
+  for (let i = vals.length - 1; i >= 0; i--) {
+    if (String(vals[i][0] || "").trim() !== "") return 5 + i + 1;
+  }
+  return 5;
+}
+
 function doPost(e) {
+  const lock = LockService.getScriptLock();
   try {
+    if (!lock.tryLock(15000)) {
+      return jsonOut({ ok: false, error: "Hệ thống đang đồng bộ từ thiết bị khác, vui lòng thử lại sau vài giây." });
+    }
     const payload = JSON.parse(e.postData.contents || "{}");
     if (!verifyToken(payload.token)) {
       return jsonOut({ ok: false, error: "Sai mã khóa bảo mật (Token). Kiểm tra lại trong Cài đặt cầu nối." });
@@ -300,12 +325,12 @@ function doPost(e) {
         const tabTitle = c.nickname && c.nickname.toLowerCase() !== c.name.toLowerCase()
           ? (c.name.split(/\s+/).slice(-2).join(" ") + " - " + c.nickname).slice(0, 45)
           : c.name.slice(0, 45);
-        sh = tpl.copyTo(ss).setName(tabTitle);
+        sh = tpl.copyTo(ss).setName(uniqueSheetName(ss, tabTitle));
         ss.setActiveSheet(sh);
         ss.moveActiveSheet(ss.getSheets().length - 1);
         sh.getRange("C14:I24").clearContent();
         if (master) {
-          const nextRow = master.getLastRow() + 1;
+          const nextRow = findNextMasterRow(master);
           const t = "'" + sh.getName() + "'";
           master.getRange(nextRow, 1, 1, 14).setValues([[
             nextRow - 4,
@@ -335,7 +360,8 @@ function doPost(e) {
         if (sp.length === 3) sh.getRange("G7").setValue(new Date(+sp[0], +sp[1] - 1, +sp[2]));
       }
       const sessNote = (c.pkg && c.pkg.total) ? ("Đã tập " + (c.doneCount || 0) + "/" + c.pkg.total + " buổi") : (c.doneCount ? ("Đã tập " + c.doneCount + " buổi") : "");
-      const fullNote = [sessNote, c.health || ""].filter(Boolean).join(" | ");
+      const cleanHealth = stripSessionPrefix(c.health || "");
+      const fullNote = [sessNote, cleanHealth].filter(Boolean).join(" | ");
       if (fullNote) sh.getRange("G10").setValue(fullNote);
 
       const bList = Array.isArray(c.body) ? c.body.slice(0, 7) : [];
@@ -358,5 +384,7 @@ function doPost(e) {
     return jsonOut({ ok: true, count: list.length });
   } catch (err) {
     return jsonOut({ ok: false, error: String(err) });
+  } finally {
+    try { lock.releaseLock(); } catch (e2) {}
   }
 }
