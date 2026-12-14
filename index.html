@@ -5591,6 +5591,16 @@ async function syncPull() {
     if (res.appBackup && res.appBackup.monthlyArchive && typeof res.appBackup.monthlyArchive === "object") {
       data.monthlyArchive = { ...res.appBackup.monthlyArchive, ...(data.monthlyArchive || {}) };
     }
+    if (res.appBackup && Array.isArray(res.appBackup.clientPrograms)) {
+      res.appBackup.clientPrograms.forEach(cp => {
+        if (!cp || !cp.name) return;
+        const c = data.clients.find(x => fold(x.name) === fold(cp.name));
+        if (!c) return;
+        if (cp.weekly && (!c.weekly || !c.weekly.days || !c.weekly.days.length)) c.weekly = cp.weekly;
+        if (cp.program && (!c.program || !c.program.sessions || !c.program.sessions.length)) c.program = cp.program;
+        if (Array.isArray(cp.programHistory) && cp.programHistory.length && (!c.programHistory || !c.programHistory.length)) c.programHistory = cp.programHistory;
+      });
+    }
     save();
     setSyncCfg({ ...cfg, lastSync: Date.now() });
     render(); if (curId) renderClient();
@@ -5624,9 +5634,19 @@ async function syncPush(silent) {
         goal: c.goal || "", health: c.health || "",
         doneCount: doneCount(c),
         pkg: c.pkg || {},
+        weekly: c.weekly || null,
+        weeklyText: typeof weeklyText === "function" ? weeklyText(c) : "",
+        program: c.program || null,
         body: bodyList(c).map(b => ({ date: b.date, m: b.m, note: b.note || "" }))
       })),
-      appBackup: { schedule: data.schedule, sales: data.sales || [], monthlyArchive: data.monthlyArchive || {} }
+      appBackup: {
+        schedule: data.schedule,
+        sales: data.sales || [],
+        monthlyArchive: data.monthlyArchive || {},
+        clientPrograms: data.clients.map(c => ({
+          name: c.name, weekly: c.weekly || null, program: c.program || null, programHistory: c.programHistory || []
+        }))
+      }
     };
     const r = await fetch(cfg.url, {
       method: "POST",
@@ -8146,7 +8166,7 @@ $("pl_apply").onclick = () => {
 
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v56";
+const APP_VER = "v57";
 const SYNCED_PHOTOS_KEY = "pt-synced-photos";
 const photoDownInflight = new Map();
 function getSyncedPhotoSet() {

@@ -11,6 +11,9 @@
 
 const MASTER_TAB = "Danh sách tổng";
 const TEMPLATE_TAB = "Mẫu Học Viên";
+const SCHEDULE_TAB = "Lịch Tập & Giáo Án";
+const SYNC_LOG_TAB = "Đồng Bộ Trợ Lý";
+const SKIP_TABS = [MASTER_TAB, TEMPLATE_TAB, SCHEDULE_TAB, SYNC_LOG_TAB];
 const BACKUP_PROP = "PT_APP_SCHEDULE_BACKUP";
 // (Khuyến nghị bảo mật) Đặt 1 mã khóa bí mật bất kỳ (VD: "PT2026#99") rồi nhập y hệt vào ô "Mã khóa bảo mật" trong Cài đặt cầu nối của app.
 // Để trống "" nếu tạm chưa bật khóa.
@@ -19,6 +22,98 @@ const SYNC_SECRET = "";
 function verifyToken(tok) {
   if (!SYNC_SECRET) return true;
   return String(tok || "").trim() === SYNC_SECRET;
+}
+
+function saveChunkedBackup(obj) {
+  try {
+    const props = PropertiesService.getDocumentProperties();
+    const raw = JSON.stringify(obj || {});
+    const chunkSize = 7500;
+    const count = Math.ceil(raw.length / chunkSize);
+    const oldCount = Number(props.getProperty(BACKUP_PROP + "_N") || 0);
+    for (let i = 0; i < count; i++) {
+      props.setProperty(BACKUP_PROP + "_" + i, raw.slice(i * chunkSize, (i + 1) * chunkSize));
+    }
+    props.setProperty(BACKUP_PROP + "_N", String(count));
+    for (let i = count; i < oldCount; i++) props.deleteProperty(BACKUP_PROP + "_" + i);
+  } catch (e) {}
+}
+
+function loadChunkedBackup() {
+  try {
+    const props = PropertiesService.getDocumentProperties();
+    const n = Number(props.getProperty(BACKUP_PROP + "_N") || 0);
+    if (n > 0) {
+      let raw = "";
+      for (let i = 0; i < n; i++) raw += (props.getProperty(BACKUP_PROP + "_" + i) || "");
+      return raw ? JSON.parse(raw) : null;
+    }
+    const legacy = props.getProperty(BACKUP_PROP);
+    return legacy ? JSON.parse(legacy) : null;
+  } catch (e) { return null; }
+}
+
+function writeWorkoutSheet(ss, clients) {
+  let sh = ss.getSheetByName(SCHEDULE_TAB);
+  if (!sh) sh = ss.insertSheet(SCHEDULE_TAB);
+  const rows = [[
+    "Học viên", "Lịch tuần (Thứ & Giờ)", "Giai đoạn", "Buổi tập",
+    "Khởi động", "Bài tập", "Set × Rep", "Mức tạ các tuần (kg)", "Lỗi kỹ thuật & Ghi chú"
+  ]];
+  const dayLbl = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+  (clients || []).forEach(c => {
+    if (!c || !c.name) return;
+    const who = c.nickname && c.nickname.toLowerCase() !== c.name.toLowerCase() ? (c.name + " (" + c.nickname + ")") : c.name;
+    const wDays = (c.weekly && Array.isArray(c.weekly.days)) ? c.weekly.days : [];
+    const sessList = (c.program && Array.isArray(c.program.sessions)) ? c.program.sessions : [];
+    const sessById = {};
+    sessList.forEach(s => { if (s && s.id) sessById[s.id] = s.name || ""; });
+    const weekTxt = c.weeklyText || wDays.slice().sort((a, b) => a.d - b.d).map(x => {
+      const d = dayLbl[x.d] || "";
+      const t = x.t ? (" " + x.t) : "";
+      const sn = x.s && sessById[x.s] ? (" [" + sessById[x.s] + "]") : "";
+      return d + t + sn;
+    }).join(" · ");
+    const phaseTxt = (c.program && (c.program.name || c.program.phaseGoal))
+      ? [c.program.name || "", c.program.phaseGoal || ""].filter(Boolean).join(" — ")
+      : "";
+    if (!sessList.length) {
+      if (weekTxt) rows.push([who, weekTxt, phaseTxt, "Chưa soạn buổi tập", "", "", "", "", ""]);
+      return;
+    }
+    sessList.forEach((sess, si) => {
+      const items = Array.isArray(sess.items) ? sess.items : [];
+      const sName = sess.name || ("Buổi " + (si + 1));
+      const warm = String(sess.warmup || "").replace(/\n+/g, " · ").trim();
+      if (!items.length) {
+        rows.push([who, si === 0 ? weekTxt : "", si === 0 ? phaseTxt : "", sName, warm, "(Chưa có bài tập)", "", "", ""]);
+        return;
+      }
+      items.forEach((it, ii) => {
+        const sr = [it.sets ? (it.sets + " set") : "", it.reps ? (it.reps + " rep") : ""].filter(Boolean).join(" × ");
+        const wts = Array.isArray(it.weights)
+          ? it.weights.map((w, wi) => (w !== undefined && w !== null && String(w).trim() !== "") ? ("T" + (wi + 1) + ": " + w) : "").filter(Boolean).join(" | ")
+          : "";
+        const cues = Array.isArray(it.cues) && it.cues.length ? ("⚠️ " + it.cues.join(", ")) : "";
+        const note = [cues, it.note || ""].filter(Boolean).join(" · ");
+        rows.push([
+          (si === 0 && ii === 0) ? who : "",
+          (si === 0 && ii === 0) ? weekTxt : "",
+          (si === 0 && ii === 0) ? phaseTxt : "",
+          ii === 0 ? sName : "",
+          ii === 0 ? warm : "",
+          it.label || "",
+          sr,
+          wts,
+          note
+        ]);
+      });
+    });
+  });
+  sh.clearContents();
+  sh.getRange(1, 1, rows.length, 9).setValues(rows);
+  sh.setFrozenRows(1);
+  sh.getRange(1, 1, 1, 9).setFontWeight("bold").setBackground("#1e293b").setFontColor("#ffffff");
 }
 
 function jsonOut(obj) {
@@ -52,7 +147,7 @@ function doGet(e) {
 
     sheets.forEach(sh => {
       const title = sh.getName();
-      if (title === MASTER_TAB || title === TEMPLATE_TAB) return;
+      if (SKIP_TABS.indexOf(title) >= 0) return;
       const vals = sh.getRange(1, 1, 25, 10).getDisplayValues();
       const rawVals = sh.getRange(1, 1, 25, 10).getValues();
       const name = (vals[3][2] || "").trim();
@@ -117,9 +212,7 @@ function doPost(e) {
     const master = ss.getSheetByName(MASTER_TAB);
     const measKeys = ["can", "bf", "vai", "nguc", "eo", "bung", "mong", "duiT", "duiP", "tayT", "tayP"];
 
-    if (payload.appBackup) {
-      PropertiesService.getDocumentProperties().setProperty(BACKUP_PROP, JSON.stringify(payload.appBackup));
-    }
+    if (payload.appBackup) saveChunkedBackup(payload.appBackup);
 
     const list = Array.isArray(payload.clients) ? payload.clients : [];
     const allSheets = ss.getSheets();
@@ -128,7 +221,7 @@ function doPost(e) {
       if (!c || !c.name) return;
       let sh = allSheets.find(s => {
         const n = s.getName();
-        if (n === MASTER_TAB || n === TEMPLATE_TAB) return false;
+        if (SKIP_TABS.indexOf(n) >= 0) return false;
         const cName = String(s.getRange("C4").getDisplayValue() || "").trim().toLowerCase();
         return cName === c.name.trim().toLowerCase() || n.toLowerCase() === c.name.trim().toLowerCase();
       });
@@ -190,6 +283,7 @@ function doPost(e) {
       });
     });
 
+    writeWorkoutSheet(ss, list);
     return jsonOut({ ok: true, count: list.length });
   } catch (err) {
     return jsonOut({ ok: false, error: String(err) });
