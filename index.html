@@ -6016,28 +6016,39 @@ async function initCloud() {
     showLoginGate();
   }
 }
+let cloudSyncedOnce = false;
 async function cloudPull(silent) {
   if (!sb || !cloudUser) return;
   const uid0 = cloudUser.id, uKey = userDataKey(uid0), tKey = userUpdatedKey(uid0);
   try {
     const { data: row, error } = await sb.from("pt_backups").select("payload, updated_at").eq("user_id", uid0).maybeSingle();
     if (error) throw error;
+    cloudSyncedOnce = true;
     const localTs = Number(localStorage.getItem(tKey) || 0);
-    if (row && row.payload && Array.isArray(row.payload.clients)) {
+    const hasRemote = !!(row && row.payload && Array.isArray(row.payload.clients));
+    const remoteCnt = hasRemote ? row.payload.clients.length : 0;
+    const localCnt = (data && Array.isArray(data.clients)) ? data.clients.length : 0;
+    if (hasRemote) {
       const remoteTs = row.updated_at ? Date.parse(row.updated_at) : 0;
-      if (!data.clients.length || remoteTs > localTs + 2000) {
+      if (remoteCnt === 0 && localCnt > 0) {
+        // Bảo vệ dữ liệu: tuyệt đối không để bản Cloud rỗng đè mất dữ liệu trên máy
+        await cloudPush(false);
+      } else if (remoteCnt > 0 && (!localCnt || remoteTs > localTs + 2000)) {
+        if (localCnt > 0) {
+          try { localStorage.setItem("pt-emergency-backup-" + uid0, JSON.stringify(data)); } catch (e) {}
+        }
         data = migrate(row.payload);
         localStorage.setItem(uKey, JSON.stringify(data));
         localStorage.setItem(tKey, String(remoteTs || Date.now()));
         render(); renderBell(); if (curId) renderClient(); renderEx(); renderStore();
         toast(`☁️ Đã tải ${data.clients.length} học viên từ Cloud!`);
-      } else if (localTs > remoteTs + 2000 && data.clients.length) {
+      } else if (localTs > remoteTs + 2000 && localCnt > 0) {
         await cloudPush(false);
       } else if (!silent) {
         toast(`☁️ Dữ liệu (${data.clients.length} học viên) đã khớp 100% với Cloud!`);
       }
       setCloudCfg({ ...getCloudCfg(), lastSync: Date.now() });
-    } else if (data.clients.length) {
+    } else if (localCnt > 0) {
       await cloudPush(false);
     } else if (!silent) {
       toast("☁️ Tài khoản mới — chưa có học viên trên Cloud.");
@@ -6049,6 +6060,7 @@ async function cloudPull(silent) {
 }
 async function cloudPush(silent) {
   if (!sb || !cloudUser) return;
+  if (!data || !Array.isArray(data.clients) || !data.clients.length) return; // Chặn tuyệt đối việc đẩy danh sách rỗng đè lên Cloud
   const uid0 = cloudUser.id, tKey = userUpdatedKey(uid0);
   try {
     const nowIso = new Date().toISOString();
@@ -8064,7 +8076,7 @@ $("pl_apply").onclick = () => {
 
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v53";
+const APP_VER = "v54";
 const SYNCED_PHOTOS_KEY = "pt-synced-photos";
 const photoDownInflight = new Map();
 function getSyncedPhotoSet() {
@@ -8387,9 +8399,9 @@ initCloud();
 const AUTO_SYNC_MS = 2 * 60 * 60 * 1000;
 function periodicAutoSync() {
   try {
+    if (sb && cloudUser) cloudPull(true); // So sánh thời gian 2 chiều an toàn trước khi đẩy/tải, không bao giờ ghi đè mù
     const cfg = getSyncCfg();
-    if (cfg.url && cfg.auto !== false) syncPush(true);
-    if (sb && cloudUser) cloudPush(true);
+    if (cfg.url && cfg.auto !== false && data && data.clients && data.clients.length) syncPush(true);
     localStorage.setItem("pt-last-auto-sync", String(Date.now()));
   } catch (e) { /* bỏ qua, lần sau thử lại */ }
 }
