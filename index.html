@@ -777,6 +777,38 @@
   .tp-slot.on { background:var(--brand-grad); color:var(--accent-ink); border-color:transparent; box-shadow:var(--shadow-brand); }
   .tp-custom { display:flex; align-items:center; gap:8px; margin-top:14px; padding-top:12px; border-top:1px solid var(--line); }
   .tp-custom input[type="time"] { flex:1; height:40px; font-size:15px; font-weight:600; min-width:0; }
+
+  /* Nâng cấp Dinh dưỡng chuẩn khoa học hiện đại */
+  .nutri-seg {
+    display:grid; grid-template-columns:1fr 1fr; gap:4px;
+    background:var(--surface-2); border:1px solid var(--line); border-radius:12px;
+    padding:3px; margin:10px 0;
+  }
+  .nutri-seg button {
+    background:transparent; color:var(--muted); border:0; border-radius:9px;
+    padding:7px 6px; font-size:12.5px; font-weight:700; box-shadow:none;
+  }
+  .nutri-seg button:hover { color:var(--text); background:rgba(128,128,128,.08); transform:none; box-shadow:none; }
+  .nutri-seg button.on { background:var(--brand-grad); color:var(--accent-ink); box-shadow:var(--shadow-brand); }
+  .nutri-hero {
+    background:linear-gradient(135deg, var(--surface-2) 0%, var(--accent-soft) 100%);
+    border:1px solid rgba(224,82,25,.2); border-radius:14px; padding:12px 13px; margin-top:8px;
+  }
+  .nutri-kcal-row { display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+  .nutri-kcal { font-family:var(--font-display); font-size:32px; font-weight:700; color:var(--brand); line-height:1; font-variant-numeric:tabular-nums; }
+  .nutri-macros { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:10px; }
+  .nm-pill { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:7px 8px; text-align:center; }
+  .nm-pill .nl { font-size:10.5px; font-weight:700; color:var(--muted); text-transform:uppercase; }
+  .nm-pill .nv { font-size:15px; font-weight:700; margin-top:2px; font-variant-numeric:tabular-nums; }
+  .nm-pill .np { font-size:11px; color:var(--muted); }
+  .nutri-coach { border-radius:12px; padding:10px 12px; font-size:13px; line-height:1.45; margin-top:10px; border:1px solid var(--line); }
+  .nutri-coach.ok { background:var(--ok-soft); color:var(--ok); border-color:rgba(22,121,74,.2); }
+  .nutri-coach.warn { background:var(--warn-soft); color:var(--warn); border-color:rgba(154,91,0,.2); }
+  .nutri-coach.info { background:var(--surface-2); color:var(--text); }
+  .nutri-meal-row { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; padding:8px 0; border-top:1px dashed var(--line); font-size:13px; }
+  .nutri-meal-row:first-child { border-top:0; padding-top:2px; }
+  .nutri-swap { font-size:12.5px; line-height:1.5; padding:7px 0; border-top:1px dashed var(--line); }
+  .nutri-swap:first-child { border-top:0; padding-top:2px; }
 </style>
 </head>
 <body class="locked">
@@ -1610,11 +1642,11 @@ $("btnAdd").onclick = () => tab === "clients" ? openForm() : tab === "income" ? 
 
 // ---------- thực đơn 5 mục tiêu & chăm sóc nhanh ----------
 const GOALS = [
-  { name: "Giảm mỡ tối đa cắt calo nhiều", carbK: 3, proK: 7.5, veg: 600, nut: 15, tip: "Cắt cơm tối; ăn 15g lạc/hạnh nhân; tăng rau luộc giữ no lâu" },
-  { name: "Giảm mỡ tương đối", carbK: 5, proK: 7, veg: 500, nut: 20, tip: "Ăn cơm sáng + trưa/trước tập; 20g lạc rang/hạt điều không muối" },
-  { name: "Giữ cân", carbK: 7, proK: 6.5, veg: 500, nut: 25, tip: "Chia đều 3 bữa chính cân bằng; 25g hạnh nhân/óc chó/lạc" },
-  { name: "Tăng cơ tương đối", carbK: 9, proK: 8, veg: 500, nut: 30, tip: "Ưu tiên thêm cơm trước & sau buổi tập; 30g hạt hỗn hợp" },
-  { name: "Ưu tiên tăng cân", carbK: 11.5, proK: 8.5, veg: 450, nut: 40, tip: "Chia 3 bữa chính + 1 bữa phụ; 40g lạc/hạt điều/bơ đậu phộng" }
+  { name: "Giảm mỡ tối đa cắt calo nhiều", kcalDelta: -0.22, proPerKg: 2.0, fatPerKg: 0.7, veg: 550, nut: 15, tip: "Dồn 50–60% tinh bột quanh buổi tập để giữ sức & giữ cơ; ưu tiên rau xanh + đạm nạc giúp no lâu; ngày nghỉ giảm nhẹ ~20% tinh bột" },
+  { name: "Giảm mỡ tương đối", kcalDelta: -0.15, proPerKg: 1.9, fatPerKg: 0.75, veg: 500, nut: 20, tip: "Phân bổ tinh bột quanh giờ tập (trước 60–90p & sau tập); không cần cắt cơm tối nếu tập chiều tối; duy trì 7.000–10.000 bước/ngày" },
+  { name: "Giữ cân", kcalDelta: 0, proPerKg: 1.7, fatPerKg: 0.8, veg: 500, nut: 25, tip: "Chia đều 3 bữa chính cân bằng đạm – tinh bột – rau; đổi món linh hoạt ngang định lượng để duy trì bền vững" },
+  { name: "Tăng cơ tương đối", kcalDelta: 0.10, proPerKg: 2.0, fatPerKg: 0.85, veg: 450, nut: 30, tip: "Ưu tiên ăn đủ tinh bột trước & sau buổi tập để bơm glycogen phục hồi cơ; ngủ đủ 7–8 tiếng/đêm" },
+  { name: "Ưu tiên tăng cân", kcalDelta: 0.16, proPerKg: 1.9, fatPerKg: 0.9, veg: 400, nut: 35, tip: "Chia 3 bữa chính + 1–2 bữa phụ giàu năng lượng (chuối, sữa, bơ đậu phộng, hạt); ăn tăng dần mỗi tuần tránh đầy bụng" }
 ];
 $("f_goalSelect").innerHTML = `<option value="">— Chọn 1 trong 5 mục tiêu chuẩn —</option>` + GOALS.map(g => `<option value="${esc(g.name)}">${esc(g.name)}</option>`).join("");
 $("f_goalSelect").onchange = () => { if ($("f_goalSelect").value) $("f_goal").value = $("f_goalSelect").value; };
@@ -1682,34 +1714,228 @@ function latestWeight(c) {
   }
   return null;
 }
-function calcMeal(w, goalObj) {
-  if (!goalObj) return null;
-  const hasW = w !== null && w > 0;
-  const carb = hasW ? Math.round(w * goalObj.carbK / 50) * 50 : null;
-  const bowls = carb !== null ? fmtNum(Math.round(carb / 150 * 10) / 10) : null;
-  const pro = hasW ? Math.round(w * goalObj.proK / 50) * 50 : null;
-  const perMeal = pro !== null ? Math.round(pro / 3) : null;
-  const water = hasW ? String(Math.round(w * 0.04 * 100) / 100).replace(".", ",") : null;
-  const bottles = hasW ? fmtNum(Math.round((w * 0.04 / 0.5) * 10) / 10) : null;
-  return { hasW, w, carb, bowls, pro, perMeal, veg: goalObj.veg, dishes: fmtNum(Math.round(goalObj.veg / 250 * 10) / 10), water, bottles, nut: goalObj.nut, tip: goalObj.tip, goalName: goalObj.name };
+let nutriDayMode = "train";
+
+function adaptiveCoachNote(c, gObj) {
+  const list = bodyList(c).filter(b => num(b.m && b.m.can) > 0 && b.date);
+  if (list.length < 2) return null;
+  const last = list[list.length - 1], w2 = num(last.m.can);
+  // Tìm lần đo cách lần gần nhất tối thiểu 7 ngày (ưu tiên 10–35 ngày)
+  let prev = null;
+  for (let i = list.length - 2; i >= 0; i--) {
+    const diffD = Math.round((parseYmd(last.date) - parseYmd(list[i].date)) / 86400000);
+    if (diffD >= 7) { prev = { b: list[i], w: num(list[i].m.can), days: diffD }; break; }
+  }
+  if (!prev || !prev.w) return null;
+  const diffKg = w2 - prev.w;
+  const pctPerWk = ((diffKg / prev.w) * 100) / (prev.days / 7);
+  const sign = diffKg > 0 ? "+" : "";
+  const rateTxt = `${sign}${fmtNum(pctPerWk)}%/tuần (${sign}${fmtNum(diffKg)} kg sau ${prev.days} ngày)`;
+  const delta = gObj ? gObj.kcalDelta : 0;
+
+  if (delta < 0) {
+    if (pctPerWk <= -0.3 && pctPerWk >= -1.2) return { cls: "ok", txt: `✅ <b>Tiến độ giảm mỡ chuẩn:</b> ${rateTxt}. Tiếp tục giữ nguyên mức calo & đạm hiện tại!` };
+    if (pctPerWk < -1.2) return { cls: "warn", txt: `⚠️ <b>Đang giảm hơi nhanh:</b> ${rateTxt}. Cân nhắc tăng +100–150 kcal (thêm ~½ bát cơm quanh buổi tập) để tránh mất cơ & mệt mỏi.` };
+    return { cls: "warn", txt: `💡 <b>Cân nặng đang chững/tăng nhẹ:</b> ${rateTxt}. Kiểm tra lại nước chấm/đồ uống ngoài thực đơn, hoặc giảm ~150 kcal (bớt ½ bát cơm) / tăng thêm 2.000 bước đi bộ/ngày.` };
+  }
+  if (delta > 0) {
+    if (pctPerWk >= 0.2 && pctPerWk <= 0.75) return { cls: "ok", txt: `✅ <b>Tiến độ tăng cân sạch chuẩn:</b> ${rateTxt}. Tiếp tục duy trì thực đơn hiện tại!` };
+    if (pctPerWk < 0.2) return { cls: "warn", txt: `💡 <b>Tăng cân chậm:</b> ${rateTxt}. Gợi ý cộng thêm ~200 kcal/ngày (thêm 1 bát cơm hoặc 1 ly sữa + 1 quả chuối + 1 thìa bơ đậu phộng).` };
+    return { cls: "warn", txt: `⚠️ <b>Tăng hơi nhanh:</b> ${rateTxt}. Giảm nhẹ ~100–150 kcal tinh bột/chất béo để hạn chế tích mỡ bụng.` };
+  }
+  if (Math.abs(pctPerWk) <= 0.35) return { cls: "ok", txt: `✅ <b>Giữ cân ổn định:</b> ${rateTxt}.` };
+  return { cls: "info", txt: `📊 <b>Biến động cân nặng:</b> ${rateTxt}. Điều chỉnh nhẹ ±100 kcal nếu muốn giữ sát mốc cân mục tiêu.` };
 }
+
+function calcSmartMeal(c, goalObj, dayMode = "train") {
+  if (!goalObj) return null;
+  const info = typeof analyzeClientBody === "function" ? analyzeClientBody(c) : { w: latestWeight(c), h: num(c.height), bf: null, bmi: null, age: null, isFemale: false, isKid: false };
+  const w = info.w;
+  const hasW = w !== null && w > 0;
+  if (!hasW) return { hasW: false, goalName: goalObj.name };
+
+  const h = info.h || (info.isKid ? 150 : (info.isFemale ? 158 : 170));
+  const hasH = !!(info.h && info.h > 0);
+  const age = info.age || (info.isKid ? 12 : 28);
+  const bf = info.bf;
+  const isKid = !!info.isKid;
+  const isFemale = !!info.isFemale;
+  const lbm = (bf !== null && bf > 3 && bf < 65) ? (w * (1 - bf / 100)) : null;
+
+  // 1. Cân nặng tham chiếu (Ref Weight) — tránh tính dư đạm/calo/nước với khách thừa cân & béo phì
+  let refW = w, refNote = "";
+  if (lbm !== null) {
+    const highBf = (isFemale && bf >= 32) || (!isFemale && bf >= 25);
+    if (highBf) {
+      const targetLeanRatio = isFemale ? 0.76 : 0.85;
+      refW = Math.min(w, lbm / targetLeanRatio);
+      refNote = `Tính Macro theo khối cơ nạc LBM (${fmtNum(lbm)} kg · BF ${fmtNum(bf)}%)`;
+    } else {
+      refNote = `Katch-McArdle (LBM ${fmtNum(lbm)} kg · BF ${fmtNum(bf)}%)`;
+    }
+  } else if (info.bmi && info.bmi >= 25) {
+    const idealW = 23 * Math.pow(h / 100, 2);
+    refW = Math.min(w, idealW + (w - idealW) * 0.25);
+    refNote = `BMI ${fmtNum(info.bmi)} · quy về cân nặng hiệu chỉnh ${fmtNum(refW)} kg để tránh dư đạm/calo`;
+  } else if (!hasH && w >= 85) {
+    const estIdeal = isFemale ? 58 : 72;
+    refW = Math.min(w, estIdeal + (w - estIdeal) * 0.30);
+    refNote = `Quy về mức hiệu chỉnh ${fmtNum(refW)} kg (nhập thêm Chiều cao / BF% để chuẩn hơn)`;
+  }
+
+  // 2. BMR & TDEE theo số buổi tập/tuần
+  const bmrRaw = lbm !== null
+    ? (370 + 21.6 * lbm)
+    : (10 * w + 6.25 * h - 5 * age + (isFemale ? -161 : 5));
+  const bmr = Math.round(bmrRaw);
+  const method = lbm !== null ? "Katch-McArdle" : "Mifflin-St Jeor";
+  const nDays = (c.weekly && c.weekly.days && c.weekly.days.length) ? c.weekly.days.length : 3;
+  const actMap = { 0: 1.25, 1: 1.30, 2: 1.375, 3: 1.45, 4: 1.525, 5: 1.60, 6: 1.68, 7: 1.72 };
+  const actFactor = actMap[Math.min(7, nDays)] || 1.45;
+  const tdee = Math.round(bmr * actFactor);
+
+  // 3. Calo mục tiêu (chế độ Kid an toàn chiều cao, không cắt calo sâu)
+  let delta = goalObj.kcalDelta;
+  let proPerKg = goalObj.proPerKg;
+  let fatPerKg = goalObj.fatPerKg;
+  if (isKid) {
+    delta = delta < 0 ? Math.max(-0.08, delta) : Math.min(0.10, delta);
+    proPerKg = 1.5;
+    fatPerKg = 0.85;
+  }
+  const minFloor = isKid ? 1450 : (isFemale ? 1200 : 1500);
+  let targetKcal = Math.max(minFloor, Math.round((tdee * (1 + delta)) / 10) * 10);
+
+  // 4. Macro chuẩn (g) & Ngày tập vs Ngày nghỉ (Carb Cycling nhẹ -20% carb ngày nghỉ)
+  const proG = Math.max(55, Math.round(refW * proPerKg));
+  const fatG = Math.max(35, Math.round(refW * fatPerKg));
+  let carbG = Math.max(60, Math.round((targetKcal - proG * 4 - fatG * 9) / 4));
+  const isRest = dayMode === "rest";
+  if (isRest && !isKid) {
+    carbG = Math.max(55, Math.round(carbG * 0.80));
+    targetKcal = Math.max(minFloor, Math.round((proG * 4 + carbG * 4 + fatG * 9) / 10) * 10);
+  } else {
+    targetKcal = Math.round((proG * 4 + carbG * 4 + fatG * 9) / 10) * 10;
+  }
+
+  // 5. Quy đổi ra thực phẩm Việt Nam dễ cân đo
+  // 100g cơm trắng chín ≈ 28g carb (1 bát vừa ≈ 150g); 100g thịt/cá nạc sống ≈ 22g đạm
+  const carb = Math.round((carbG / 0.28) / 10) * 10;
+  const bowls = fmtNum(Math.round((carb / 150) * 10) / 10);
+  const pro = Math.round((proG / 0.22) / 10) * 10;
+  const perMeal = Math.round(pro / 3 / 5) * 5;
+  const veg = isKid ? 350 : goalObj.veg;
+  const dishes = fmtNum(Math.round((veg / 250) * 10) / 10);
+  // Nước uống an toàn: 1.8 – 3.5 lít/ngày (tránh quá tải nước với khách nặng cân)
+  const waterNum = Math.min(3.5, Math.max(1.8, Math.round(refW * 0.038 * 10) / 10));
+  const water = String(waterNum).replace(".", ",");
+  const bottles = fmtNum(Math.round((waterNum / 0.5) * 10) / 10);
+  const nut = Math.max(10, Math.min(40, Math.round(fatG * 0.45 / 5) * 5));
+
+  // 6. Gợi ý chia 3–4 bữa theo khung giờ tập của khách
+  const firstTime = (c.weekly && c.weekly.days && c.weekly.days.find(x => x.t) && c.weekly.days.find(x => x.t).t) || "";
+  const hour = /^\d{2}:/.test(firstTime) ? parseInt(firstTime.slice(0, 2), 10) : 17;
+  const slotPeriod = hour < 11 ? "morning" : (hour < 16 ? "afternoon" : "evening");
+  const r10 = v => Math.max(0, Math.round(v / 10) * 10);
+  const meals = isRest ? [
+    { lbl: "🌅 Bữa Sáng", desc: `${r10(carb * 0.35)}g cơm (hoặc khoai/bánh mì) · ${r10(pro * 0.3)}g thịt/trứng · ${r10(veg * 0.25)}g rau` },
+    { lbl: "☀️ Bữa Trưa", desc: `${r10(carb * 0.40)}g cơm · ${r10(pro * 0.35)}g thịt/cá sống · ${r10(veg * 0.40)}g rau` },
+    { lbl: "🌙 Bữa Tối", desc: `${r10(carb * 0.25)}g cơm · ${r10(pro * 0.35)}g thịt/cá sống · ${r10(veg * 0.35)}g rau · ${nut}g hạt` }
+  ] : slotPeriod === "morning" ? [
+    { lbl: "⚡ Trước tập sáng (45–60p)", desc: `1 quả chuối chín (hoặc ${r10(carb * 0.15)}g bánh mì/yến mạch) · 1 ly nước lọc` },
+    { lbl: "🌅 Sau tập sáng", desc: `${r10(carb * 0.35)}g cơm/phở · ${r10(pro * 0.35)}g thịt/trứng/Whey · ${r10(veg * 0.25)}g rau` },
+    { lbl: "☀️ Bữa Trưa", desc: `${r10(carb * 0.30)}g cơm · ${r10(pro * 0.35)}g thịt/cá sống · ${r10(veg * 0.40)}g rau` },
+    { lbl: "🌙 Bữa Tối", desc: `${r10(carb * 0.20)}g cơm · ${r10(pro * 0.30)}g thịt/cá sống · ${r10(veg * 0.35)}g rau · ${nut}g hạt` }
+  ] : slotPeriod === "afternoon" ? [
+    { lbl: "🌅 Bữa Sáng", desc: `${r10(carb * 0.25)}g cơm/yến mạch · ${r10(pro * 0.30)}g thịt/trứng · ${r10(veg * 0.25)}g rau` },
+    { lbl: "☀️ Bữa Trưa (trước tập 1.5–2h)", desc: `${r10(carb * 0.35)}g cơm · ${r10(pro * 0.35)}g thịt/cá sống · ${r10(veg * 0.35)}g rau` },
+    { lbl: "⚡ Sau tập chiều", desc: `1 quả chuối / ${r10(carb * 0.15)}g khoai · ${nut}g hạt` },
+    { lbl: "🌙 Bữa Tối", desc: `${r10(carb * 0.25)}g cơm · ${r10(pro * 0.35)}g thịt/cá sống · ${r10(veg * 0.40)}g rau` }
+  ] : [
+    { lbl: "🌅 Bữa Sáng", desc: `${r10(carb * 0.25)}g cơm/yến mạch · ${r10(pro * 0.30)}g thịt/trứng · ${r10(veg * 0.25)}g rau` },
+    { lbl: "☀️ Bữa Trưa", desc: `${r10(carb * 0.30)}g cơm · ${r10(pro * 0.35)}g thịt/cá sống · ${r10(veg * 0.35)}g rau` },
+    { lbl: "⚡ Trước tập chiều (60–90p)", desc: `1 quả chuối chín hoặc ${r10(carb * 0.15)}g khoai/bánh mì (tăng sức tập)` },
+    { lbl: "🌙 Bữa Tối sau tập", desc: `${r10(carb * 0.30)}g cơm · ${r10(pro * 0.35)}g thịt/cá sống · ${r10(veg * 0.40)}g rau · ${nut}g hạt` }
+  ];
+
+  const tip = isKid
+    ? "Chế độ Kid an toàn phát triển chiều cao: KHÔNG ăn kiêng cực đoan · Ưu tiên đủ đạm, sữa không đường giàu canxi & rau xanh · Cắt trà sữa, nước ngọt, bánh kẹo & đồ chiên rán."
+    : goalObj.tip;
+
+  const pPct = Math.round((proG * 4 / targetKcal) * 100);
+  const cPct = Math.round((carbG * 4 / targetKcal) * 100);
+  const fPct = Math.max(10, 100 - pPct - cPct);
+
+  return {
+    hasW, w, refW, refNote, isKid, method, bmr, tdee, nDays,
+    targetKcal, proG, carbG, fatG, pPct, cPct, fPct,
+    carb, bowls, pro, perMeal, veg, dishes, water, bottles, nut,
+    tip, meals, isRest, firstTime, goalName: goalObj.name
+  };
+}
+
 function nutriHtml(c) {
   const gObj = canonGoal(c.goal) || GOALS[1];
-  const w = latestWeight(c), m = calcMeal(w, gObj);
+  const m = calcSmartMeal(c, gObj, nutriDayMode);
+  const coach = m.hasW ? adaptiveCoachNote(c, gObj) : null;
   const opts = GOALS.map(g => `<option value="${esc(g.name)}" ${g.name === gObj.name ? "selected" : ""}>${esc(g.name)}</option>`).join("");
   return `<div class="card static">
     <div class="nutri-head">
-      <label style="margin:0">Chế độ dinh dưỡng hằng ngày ${m.hasW ? `· ${fmtNum(w)} kg` : ""}</label>
+      <label style="margin:0">Chế độ dinh dưỡng ${m.hasW ? `· ${fmtNum(m.w)} kg` : ""}${m.isKid ? " · 🧒 Kid" : ""}</label>
       ${m.hasW ? `<button type="button" class="sm ghost" data-act="copyMeal">📋 Chép thực đơn</button>` : `<button type="button" class="sm ghost" data-act="bodyNew">+ Nhập cân nặng</button>`}
     </div>
     <select class="nutri-goal" data-f="cgoal" aria-label="Mục tiêu dinh dưỡng">${opts}</select>
-    ${m.hasW ? `<div class="ngrid">
-      <div class="nitem"><div class="nlbl">🍚 Tinh bột (cơm chín)</div><div class="nval">${m.carb}g / ngày</div><div class="nsub">≈ ${m.bowls} bát cơm vừa</div></div>
-      <div class="nitem"><div class="nlbl">🥩 Đạm (thịt/cá sống)</div><div class="nval">${m.pro}g / ngày</div><div class="nsub">Chia 2–3 bữa (~${m.perMeal}g/bữa)</div></div>
-      <div class="nitem"><div class="nlbl">🥬 Rau xanh (rau chín)</div><div class="nval">${m.veg}g / ngày</div><div class="nsub">≈ ${m.dishes} đĩa rau luộc/hấp</div></div>
-      <div class="nitem"><div class="nlbl">💧 Nước uống (× 0,04)</div><div class="nval">${m.water} lít / ngày</div><div class="nsub">≈ ${m.bottles} chai 500ml</div></div>
-      <div class="nitem wide"><div class="nlbl">🥜 Chất béo tốt từ hạt · Gợi ý</div><div class="nval">${m.nut}g hạt (lạc / hạnh nhân / hạt điều)</div><div class="nsub">${esc(m.tip)}</div></div>
-    </div>` : `<div class="muted" style="margin-top:8px">Chưa có số cân nặng để tự tính gam cơm, thịt và nước uống. Hãy bấm <b>+ Nhập cân nặng</b> ở mục Số đo.</div>`}
+    ${m.hasW ? `
+      ${m.isKid ? "" : `<div class="nutri-seg">
+        <button type="button" class="${nutriDayMode === "train" ? "on" : ""}" data-act="nutriDay" data-dm="train">🏋️ Ngày tập</button>
+        <button type="button" class="${nutriDayMode === "rest" ? "on" : ""}" data-act="nutriDay" data-dm="rest">🛋️ Ngày nghỉ (-20% Carb)</button>
+      </div>`}
+
+      <div class="nutri-hero">
+        <div class="nutri-kcal-row">
+          <div>
+            <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em">Mục tiêu ${m.isRest ? "ngày nghỉ" : "ngày tập"} · ${m.method}</div>
+            <div class="nutri-kcal">${m.targetKcal.toLocaleString("vi-VN")} <span style="font-size:16px;font-weight:600">kcal</span></div>
+          </div>
+          <div style="text-align:right;font-size:12px;color:var(--muted)">
+            <div>BMR <b>${m.bmr.toLocaleString("vi-VN")}</b> · TDEE <b>${m.tdee.toLocaleString("vi-VN")}</b></div>
+            <div>Lịch ${m.nDays} buổi/tuần</div>
+          </div>
+        </div>
+        <div class="nutri-macros">
+          <div class="nm-pill"><div class="nl">Đạm (P)</div><div class="nv" style="color:var(--ok)">${m.proG}g</div><div class="np">${m.pPct}%</div></div>
+          <div class="nm-pill"><div class="nl">Tinh bột (C)</div><div class="nv" style="color:var(--brand)">${m.carbG}g</div><div class="np">${m.cPct}%</div></div>
+          <div class="nm-pill"><div class="nl">Chất béo (F)</div><div class="nv" style="color:var(--warn)">${m.fatG}g</div><div class="np">${m.fPct}%</div></div>
+        </div>
+        ${m.refNote ? `<div class="muted" style="margin-top:7px;font-size:11.5px">📌 ${esc(m.refNote)}</div>` : ""}
+      </div>
+
+      ${coach ? `<div class="nutri-coach ${coach.cls}">${coach.txt}</div>` : ""}
+
+      <div class="ngrid">
+        <div class="nitem"><div class="nlbl">🍚 Tinh bột (cơm chín)</div><div class="nval">${m.carb}g / ngày</div><div class="nsub">≈ ${m.bowls} bát cơm vừa</div></div>
+        <div class="nitem"><div class="nlbl">🥩 Đạm (thịt/cá sống)</div><div class="nval">${m.pro}g / ngày</div><div class="nsub">Chia 3 bữa (~${m.perMeal}g/bữa)</div></div>
+        <div class="nitem"><div class="nlbl">🥬 Rau xanh (rau chín)</div><div class="nval">${m.veg}g / ngày</div><div class="nsub">≈ ${m.dishes} đĩa rau luộc/hấp</div></div>
+        <div class="nitem"><div class="nlbl">💧 Nước uống an toàn</div><div class="nval">${m.water} lít / ngày</div><div class="nsub">≈ ${m.bottles} chai 500ml</div></div>
+        <div class="nitem wide"><div class="nlbl">🥜 Chất béo tốt · Lưu ý hiện đại</div><div class="nval">${m.nut}g hạt (hạnh nhân / lạc / điều không muối)</div><div class="nsub">${esc(m.tip)}</div></div>
+      </div>
+
+      <details open style="margin-top:12px">
+        <summary>🍽️ Gợi ý chia bữa ${m.isRest ? "(Ngày nghỉ)" : (m.firstTime ? `(Tập lúc ${fmtTime(m.firstTime)})` : "(Ngày tập)")}</summary>
+        <div style="margin-top:6px">
+          ${m.meals.map(ml => `<div class="nutri-meal-row"><div><b>${ml.lbl}</b><div class="muted" style="margin-top:2px">${esc(ml.desc)}</div></div></div>`).join("")}
+        </div>
+      </details>
+
+      <details style="margin-top:10px">
+        <summary>🔄 Bảng quy đổi món ăn Việt Nam (ăn linh hoạt không ngán)</summary>
+        <div style="margin-top:6px">
+          <div class="nutri-swap"><b>🍚 1 bát cơm (150g ≈ 42g Carb)</b> đổi ngang bằng:<br>180g khoai lang hấp · 150g bún/phở tươi · 2 lát bánh mì nguyên cám · 50g yến mạch khô · 1,5 bắp ngô luộc.</div>
+          <div class="nutri-swap"><b>🥩 100g ức gà sống (≈ 22g Đạm)</b> đổi ngang bằng:<br>100g thăn heo/bò nạc · 120g cá phi lê/tôm · 3 quả trứng gà · 1 muỗng Whey (30g) · 200g đậu phụ.</div>
+          <div class="nutri-swap"><b>🥜 15g hạt không muối (≈ 8g Fat)</b> đổi ngang bằng:<br>½ quả bơ vừa · 1 thìa cà phê dầu ô liu · 15g bơ đậu phộng nguyên chất.</div>
+        </div>
+      </details>
+    ` : `<div class="muted" style="margin-top:8px">Chưa có số cân nặng để tự tính Calo, Macro và định lượng cơm/thịt. Hãy bấm <b>+ Nhập cân nặng</b> ở mục Số đo.</div>`}
   </div>`;
 }
 async function copyTextAction(text, okMsg) {
@@ -1717,17 +1943,25 @@ async function copyTextAction(text, okMsg) {
   catch (e) { window.prompt("Chép nội dung dưới đây:", text); }
 }
 function copyMealPlan(c) {
-  const gObj = canonGoal(c.goal) || GOALS[1], m = calcMeal(latestWeight(c), gObj);
+  const gObj = canonGoal(c.goal) || GOALS[1];
+  const m = calcSmartMeal(c, gObj, nutriDayMode);
   if (!m || !m.hasW) { toast("Hãy nhập cân nặng của khách trước."); return; }
   const n = chatGreetName(c);
-  const txt = `📋 THỰC ĐƠN HẰNG NGÀY CỦA ${n.toUpperCase()} (${fmtNum(m.w)}kg · ${m.goalName})\n`
-    + `• Tinh bột: ${m.carb}g cơm chín (≈ ${m.bowls} bát cơm vừa)\n`
-    + `• Đạm: ${m.pro}g thịt/cá cân tươi sống (~${m.perMeal}g/bữa)\n`
-    + `• Rau xanh: ${m.veg}g rau luộc/hấp chín (≈ ${m.dishes} đĩa)\n`
+  const txt = `📋 THỰC ĐƠN ${m.isRest ? "NGÀY NGHỈ" : "NGÀY TẬP"} — ${n.toUpperCase()} (${fmtNum(m.w)}kg · ${m.goalName})\n`
+    + `🔥 Mục tiêu: ${m.targetKcal.toLocaleString("vi-VN")} kcal (Đạm ${m.proG}g · Tinh bột ${m.carbG}g · Béo ${m.fatG}g)\n\n`
+    + `📌 ĐỊNH LƯỢNG CẢ NGÀY:\n`
+    + `• Tinh bột: ${m.carb}g cơm chín (≈ ${m.bowls} bát vừa)\n`
+    + `• Đạm: ${m.pro}g thịt/cá tươi sống (~${m.perMeal}g/bữa)\n`
+    + `• Rau xanh: ${m.veg}g rau luộc/hấp (≈ ${m.dishes} đĩa)\n`
     + `• Nước uống: ${m.water} lít/ngày (≈ ${m.bottles} chai 500ml)\n`
-    + `• Chất béo tốt: ${m.nut}g hạt (lạc/hạnh nhân/hạt điều không muối)\n`
-    + `💡 Lưu ý: ${m.tip}.`;
-  copyTextAction(txt, `Đã chép thực đơn của ${n}. Mở Messenger/Zalo dán gửi ngay!`);
+    + `• Chất béo tốt: ${m.nut}g hạt không muối\n\n`
+    + `🍽️ GỢI Ý CHIA BỮA:\n`
+    + m.meals.map(ml => `• ${ml.lbl}: ${ml.desc}`).join("\n") + "\n\n"
+    + `🔄 ĐỔI MÓN TƯƠNG ĐƯƠNG (đỡ ngán):\n`
+    + `• 1 bát cơm (150g) ≈ 180g khoai lang ≈ 150g bún/phở ≈ 2 lát bánh mì nguyên cám ≈ 50g yến mạch\n`
+    + `• 100g ức gà sống ≈ 100g thịt thăn/bò nạc ≈ 120g cá/tôm ≈ 3 quả trứng ≈ 1 muỗng Whey\n\n`
+    + `💡 Lưu ý: ${m.tip}`;
+  copyTextAction(txt, `Đã chép thực đơn chuẩn khoa học của ${n}. Mở Zalo/Messenger dán gửi ngay!`);
 }
 function copyCheckInMsg(c, kind) {
   const n = chatGreetName(c), wt = weeklyText(c);
@@ -1913,7 +2147,7 @@ function backFromClient(fromPop) {
 }
 function showClient(id) {
   const wasInClient = !!curId;
-  curId = id; detailTab = "train"; progWeek = 0; openExtra.clear(); openSessions.clear();
+  curId = id; detailTab = "train"; progWeek = 0; nutriDayMode = "train"; openExtra.clear(); openSessions.clear();
   if (!wasInClient && typeof history !== "undefined" && history.pushState) {
     try { history.pushState({ ptClient: id }, ""); pushedClientHist = true; } catch (e) {}
   }
@@ -2322,6 +2556,7 @@ cv.addEventListener("click", e => {
   if (act === "pickTime") return openTimePicker(+b.dataset.d);
   if (act === "greet") { copyGreeting(c); return; }
   if (act === "copyMeal") { copyMealPlan(c); return; }
+  if (act === "nutriDay") { nutriDayMode = b.dataset.dm || "train"; renderClient(); return; }
   if (act === "msgMeal") { copyCheckInMsg(c, "meal"); return; }
   if (act === "msgSched") { copyCheckInMsg(c, "sched"); return; }
   if (act === "bodyNew") { openBody(c, null); return; }
@@ -6997,7 +7232,7 @@ $("pl_apply").onclick = () => {
 
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v40";
+const APP_VER = "v41";
 const SYNCED_PHOTOS_KEY = "pt-synced-photos";
 const photoDownInflight = new Map();
 function getSyncedPhotoSet() {
