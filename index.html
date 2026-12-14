@@ -559,6 +559,33 @@
   .pl-exrow { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 0; border-top:1px solid var(--line); font-size:13px; }
   .pl-chk { display:flex; flex-wrap:wrap; gap:10px; margin:6px 0 10px; }
   .pl-chk label { display:inline-flex; align-items:center; gap:5px; margin:0; text-transform:none; letter-spacing:0; font-size:13px; color:var(--text); }
+  .cal-modes { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; background:var(--surface-2); border:1px solid var(--line); border-radius:14px; padding:4px; margin:0 0 10px; }
+  .cal-mbtn { background:transparent; color:var(--muted); border:0; border-radius:10px; padding:8px 4px; font-size:12.5px; font-weight:700; cursor:pointer; text-align:center; box-shadow:none; }
+  .cal-mbtn.on { background:var(--brand-grad); color:var(--accent-ink); box-shadow:var(--shadow-brand); }
+  .tt-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; margin:8px -4px 4px; padding:0 4px 6px; }
+  .tt-tbl { width:100%; min-width:660px; border-collapse:separate; border-spacing:3px; table-layout:fixed; }
+  .tt-tbl th { font-size:11.5px; padding:6px 3px; text-align:center; background:var(--surface-2); border:1px solid var(--line); border-radius:8px; color:var(--text); font-weight:700; }
+  .tt-tbl th.now { background:var(--accent-soft); border-color:var(--brand); color:var(--brand); }
+  .tt-tbl th.th-hr { width:52px; position:sticky; left:0; z-index:2; background:var(--card); }
+  .tt-tbl td { vertical-align:top; padding:3px; border-radius:8px; border:1px solid var(--line); background:var(--surface-2); min-height:42px; }
+  .tt-tbl td.td-hr { width:52px; position:sticky; left:0; z-index:1; background:var(--card); text-align:center; font-size:11px; font-weight:700; color:var(--muted); vertical-align:middle; border-color:transparent; }
+  .tt-tbl td.now { background:rgba(56,189,248,.06); border-color:rgba(56,189,248,.22); }
+  .tt-card { display:block; width:100%; text-align:left; border:0; border-radius:7px; padding:4px 5px; margin-bottom:3px; cursor:pointer; font-size:11px; line-height:1.25; box-shadow:none; }
+  .tt-card:last-child { margin-bottom:0; }
+  .tt-card.todo { background:var(--accent-soft); color:var(--brand); border-left:3px solid var(--brand); }
+  .tt-card.done { background:var(--ok-soft, rgba(22,163,74,.14)); color:var(--ok); border-left:3px solid var(--ok); }
+  .tt-card.clash { background:rgba(239,68,68,.15); color:var(--bad, #dc2626); border-left:3px solid var(--bad, #dc2626); }
+  .tt-card.personal { background:var(--warn-soft); color:var(--warn); border-left:3px solid var(--warn); }
+  .tt-card b { display:block; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tt-card span { display:block; font-size:10px; opacity:.85; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tt-empty { width:100%; min-height:34px; background:transparent; border:0; color:transparent; font-size:13px; cursor:pointer; border-radius:6px; box-shadow:none; padding:0; }
+  .tt-empty:hover, .tt-empty:active { background:rgba(128,128,128,.12); color:var(--muted); }
+  .tl-card { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line); margin-bottom:8px; cursor:pointer; }
+  .tl-card.next { border-color:var(--brand); background:var(--accent-soft); }
+  .tl-card.done { border-color:rgba(22,163,74,.35); }
+  .tl-card.personal { border-color:rgba(154,91,0,.3); background:var(--warn-soft); }
+  .tl-time { flex:0 0 54px; text-align:center; font-weight:800; font-size:14px; color:var(--brand); font-variant-numeric:tabular-nums; }
+  .tl-gap { text-align:center; font-size:11.5px; color:var(--muted); padding:3px 0 8px; }
   .dtabs {
     display:grid; grid-template-columns:repeat(4,1fr); gap:4px;
     background:var(--surface-2); border:1px solid var(--line); border-radius:16px;
@@ -1211,6 +1238,15 @@
   </div>
 </dialog>
 
+<!-- Thao tác nhanh trên ô Thời khóa biểu PT (Xếp khách / Đổi giờ / Điểm danh / Khóa giờ cá nhân) -->
+<dialog id="slotDlg">
+  <div class="row" style="align-items:center;margin-bottom:8px">
+    <h2 style="margin:0" id="sl_title">🗓️ Khung giờ dạy</h2>
+    <button type="button" class="sm ghost" id="sl_close" autofocus>Đóng</button>
+  </div>
+  <div id="sl_body"></div>
+</dialog>
+
 <!-- Cài đặt Cloud Supabase (Đồng bộ thời gian thực iPhone / Laptop / PC) -->
 <dialog id="cloudDlg">
   <form id="cloudForm" method="dialog">
@@ -1466,7 +1502,7 @@ function parseWarmupSteps(txt) {
 // ---------- lưu trữ riêng biệt theo từng tài khoản ----------
 function migrate(d) {
   const M = { "Lưng": "Lưng xô", "Tay trước": "Tay trước (Biceps)", "Tay sau": "Tay sau (Triceps)", "Đùi trước": "Đùi trước (Quads)", "Đùi sau": "Đùi sau (Hamstrings)", "Core": "Bụng", "Toàn thân": "Toàn thân / Cardio" };
-  d.exercises = d.exercises || []; d.schedule = d.schedule || []; d.sales = d.sales || []; d.monthlyArchive = d.monthlyArchive || {};
+  d.exercises = d.exercises || []; d.schedule = d.schedule || []; d.sales = d.sales || []; d.monthlyArchive = d.monthlyArchive || {}; d.personalBlocks = d.personalBlocks || [];
   d.exercises.forEach(x => { if (M[x.group]) x.group = M[x.group]; });
   const cardio = new Set(d.exercises.filter(x => x.group === "Toàn thân / Cardio").map(x => String(x.name).toLowerCase()));
   d.exercises = d.exercises.filter(x => {
@@ -3249,36 +3285,366 @@ function calRow(r, key, tKey) {
   return `<div class="trow" data-open="${esc(r.c.id)}"><div class="ttime">${r.t ? fmtTime(r.t) : "--"}</div>
     <div class="twho"><b>${esc(r.c.name)}${bday ? " 🎂" : ""}</b><span>${esc(sub)}</span></div>${btn}</div>`;
 }
+let calMode = localStorage.getItem("pt-cal-mode") || "grid";
+function parseHourMin(t) {
+  const m = String(t || "").match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return null;
+  const h = Number(m[1]), mn = Number(m[2]);
+  if (h < 0 || h > 23 || mn < 0 || mn > 59) return null;
+  return { h, mn, total: h * 60 + mn };
+}
+function personalForDay(d) {
+  const key = ymd(d), di = dowIdx(d);
+  return (data.personalBlocks || []).filter(b => b && (b.date ? b.date === key : Number(b.d) === di));
+}
+function shortClientLbl(c) {
+  const nick = (c.nickname || "").trim();
+  if (nick) return nick;
+  const parts = String(c.name || "").trim().split(/\s+/);
+  return parts.length >= 2 ? parts.slice(-2).join(" ") : (c.name || "Khách");
+}
+
 function renderCal() {
   const box = $("todayBox");
-  if (!data.clients.length) { box.innerHTML = `<div class="empty">Chưa có lịch tập.<br>Thêm khách và chọn ngày tập trong tuần (T2–CN) để lịch tự hiển thị ở đây.</div>`; return; }
   const now = new Date(), tKey = ymd(now), curMon = ymd(mondayOf(now));
   if (calFollow) { calWeek = mondayOf(now); calYM = weekMonth(calWeek); }
   const weeks = monthWeeks(calYM.y, calYM.m), selKey = ymd(calWeek);
-  let total = 0, done = 0;
-  const days = Array.from({ length: 7 }, (_, i) => plusDays(calWeek, i)).map(d => {
-    const key = ymd(d), rows = dayPlan(d), isT = key === tKey;
-    total += rows.length; done += rows.filter(r => r.done).length;
-    const head = `${DAYNAMES[dowIdx(d)]}, ${dm(d)}${isT ? " · Hôm nay" : ""}`;
-    return rows.length
-      ? `<div class="dayh${isT ? " now" : ""}">${head}</div>${rows.map(r => calRow(r, key, tKey)).join("")}`
-      : `<div class="dayh rest${isT ? " now" : ""}">${head} <span>· Nghỉ</span></div>`;
-  }).join("");
-  box.innerHTML = `<div class="card static">
-    ${bdayHtml()}
+  const weekDates = Array.from({ length: 7 }, (_, i) => plusDays(calWeek, i));
+
+  // Thu thập toàn bộ ca dạy & việc cá nhân trong tuần đang xem
+  let total = 0, done = 0, clashCount = 0;
+  let busiest = { lbl: "", cnt: 0 };
+  const dayData = weekDates.map((d, di) => {
+    const key = ymd(d), rows = dayPlan(d), pblocks = personalForDay(d);
+    total += rows.length;
+    done += rows.filter(r => r.done).length;
+    if (rows.length > busiest.cnt) busiest = { lbl: DAYS[di], cnt: rows.length };
+    // Gom theo khung giờ (hour)
+    const byH = new Map();
+    const untimed = [];
+    rows.forEach(r => {
+      const hm = parseHourMin(r.t);
+      if (!hm) { untimed.push(r); return; }
+      if (!byH.has(hm.h)) byH.set(hm.h, { clients: [], personal: [] });
+      byH.get(hm.h).clients.push(r);
+    });
+    pblocks.forEach(pb => {
+      const hm = parseHourMin(pb.t);
+      const hr = hm ? hm.h : 12;
+      if (!byH.has(hr)) byH.set(hr, { clients: [], personal: [] });
+      byH.get(hr).personal.push(pb);
+    });
+    byH.forEach(slot => { if (slot.clients.length > 1) clashCount++; });
+    return { d, di, key, isT: key === tKey, rows, pblocks, byH, untimed };
+  });
+
+  // Đếm khung giờ trống giờ vàng (17:00–20:00) trong tuần
+  let primeFree = 0;
+  dayData.forEach(dd => {
+    for (let h = 17; h <= 20; h++) {
+      const sl = dd.byH.get(h);
+      if (!sl || (!sl.clients.length && !sl.personal.length)) primeFree++;
+    }
+  });
+
+  const modeBar = `<div class="cal-modes">
+    <button type="button" class="cal-mbtn ${calMode === "grid" ? "on" : ""}" data-calmode="grid">🗓️ Thời khóa biểu</button>
+    <button type="button" class="cal-mbtn ${calMode === "today" ? "on" : ""}" data-calmode="today">☀️ Hôm nay</button>
+    <button type="button" class="cal-mbtn ${calMode === "list" ? "on" : ""}" data-calmode="list">📋 Danh sách</button>
+  </div>`;
+
+  let bodyHtml = "";
+
+  if (calMode === "today") {
+    const td = new Date(), tdi = dowIdx(td);
+    const tRows = dayPlan(td), tPbs = personalForDay(td);
+    const tDone = tRows.filter(r => r.done).length;
+    const nowMin = td.getHours() * 60 + td.getMinutes();
+    const events = [
+      ...tRows.map(r => ({ kind: "client", r, hm: parseHourMin(r.t), t: r.t || "" })),
+      ...tPbs.map(pb => ({ kind: "personal", pb, hm: parseHourMin(pb.t), t: pb.t || "" }))
+    ].sort((a, b) => (a.hm ? a.hm.total : 9999) - (b.hm ? b.hm.total : 9999));
+
+    let nextFound = false;
+    let tlHtml = "";
+    events.forEach((ev, idx) => {
+      if (idx > 0 && events[idx - 1].hm && ev.hm) {
+        const gapMin = ev.hm.total - (events[idx - 1].hm.total + 60);
+        if (gapMin >= 45) {
+          const hrs = Math.round(gapMin / 60 * 10) / 10;
+          const fromT = `${String(Math.floor((events[idx - 1].hm.total + 60) / 60)).padStart(2, "0")}:${String((events[idx - 1].hm.total + 60) % 60).padStart(2, "0")}`;
+          tlHtml += `<div class="tl-gap">☕ Trống ${hrs} giờ (${fromT} – ${ev.t})</div>`;
+        }
+      }
+      if (ev.kind === "personal") {
+        tlHtml += `<div class="tl-card personal" data-pb-id="${esc(ev.pb.id)}" data-pb-date="${tKey}">
+          <div class="tl-time" style="color:var(--warn)">${esc(ev.t || "--:--")}</div>
+          <div class="twho"><b>📌 ${esc(ev.pb.title || "Việc cá nhân")}</b><span>${ev.pb.date ? "Chỉ hôm nay" : "Lặp hàng tuần"} · Chạm để sửa/xóa</span></div>
+        </div>`;
+      } else {
+        const r = ev.r;
+        const isNext = !nextFound && !r.done && (!ev.hm || ev.hm.total + 55 >= nowMin);
+        if (isNext) nextFound = true;
+        const sessTxt = r.sess ? `${r.sess.name}${r.sess.items.length ? ` · ${r.sess.items.length} bài` : ""}` : "Chưa gán buổi";
+        const btn = r.done
+          ? `<button class="sm okbtn" data-undo="${esc(r.done.id)}">✓ Đã tập</button>`
+          : `<button class="sm" data-ck="${esc(r.c.id)}" data-date="${tKey}">✓ Điểm danh</button>`;
+        tlHtml += `<div class="tl-card ${r.done ? "done" : (isNext ? "next" : "")}" data-open="${esc(r.c.id)}">
+          <div class="tl-time">${esc(ev.t || "--")}</div>
+          <div class="twho">
+            <b>${esc(r.c.name)}${isNext ? ` <span class="badge b-ok" style="font-size:10px;padding:1px 6px">▶ Ca tiếp theo</span>` : ""}</b>
+            <span>${esc(sessTxt)}</span>
+          </div>
+          ${btn}
+        </div>`;
+      }
+    });
+
+    bodyHtml = `
+      <div class="pl-statbar" style="justify-content:space-between;align-items:center">
+        <span>☀️ <b>${DAYNAMES[tdi]}, ${dm(td)}</b> · <b>${tRows.length} ca</b> (đã xong ${tDone}/${tRows.length})</span>
+        <button type="button" class="sm ghost" data-slot-empty="${tKey}|${tdi}|${String(Math.max(6, Math.min(21, td.getHours() + 1))).padStart(2, "0")}:00">+ Thêm ca / Việc riêng</button>
+      </div>
+      ${tlHtml || `<div class="empty" style="padding:28px 12px">Hôm nay chưa có ca dạy nào.<br><button type="button" class="sm" style="margin-top:10px" data-slot-empty="${tKey}|${tdi}|17:00">+ Xếp lịch dạy hôm nay</button></div>`}`;
+  } else if (calMode === "grid") {
+    let minH = 6, maxH = 21;
+    dayData.forEach(dd => dd.byH.forEach((_, h) => { if (h < minH) minH = h; if (h > maxH) maxH = h; }));
+    const hours = [];
+    for (let h = minH; h <= maxH; h++) hours.push(h);
+
+    const headCols = dayData.map(dd =>
+      `<th class="${dd.isT ? "now" : ""}">${DAYS[dd.di]}<br><small style="font-weight:500;opacity:.8">${dm(dd.d)}</small></th>`
+    ).join("");
+
+    const gridRows = hours.map(h => {
+      const hh = String(h).padStart(2, "0") + ":00";
+      const tds = dayData.map(dd => {
+        const slot = dd.byH.get(h);
+        const cls = dd.isT ? "now" : "";
+        if (!slot || (!slot.clients.length && !slot.personal.length)) {
+          return `<td class="${cls}"><button type="button" class="tt-empty" data-slot-empty="${dd.key}|${dd.di}|${hh}" title="Trống · Chạm để xếp khách hoặc khóa giờ cá nhân">+</button></td>`;
+        }
+        const isClash = slot.clients.length > 1;
+        const cHtml = slot.clients.map(r => {
+          const stCls = isClash ? "clash" : (r.done ? "done" : "todo");
+          const sLbl = r.sess ? shortSess(r.sess) : "Chưa gán";
+          return `<button type="button" class="tt-card ${stCls}" data-slot-client="${esc(r.c.id)}|${dd.key}|${dd.di}|${esc(r.t || hh)}|${esc(r.done ? r.done.id : "")}">
+            <b>${isClash ? "⚠️ " : (r.done ? "✓ " : "")}${esc(shortClientLbl(r.c))}</b>
+            <span>${esc(r.t || hh)} · ${esc(sLbl)}</span>
+          </button>`;
+        }).join("");
+        const pHtml = slot.personal.map(pb =>
+          `<button type="button" class="tt-card personal" data-pb-id="${esc(pb.id)}" data-pb-date="${dd.key}">
+            <b>📌 ${esc(pb.title || "Việc riêng")}</b>
+            <span>${esc(pb.t || hh)}</span>
+          </button>`
+        ).join("");
+        return `<td class="${cls}">${cHtml}${pHtml}</td>`;
+      }).join("");
+      return `<tr><td class="td-hr">${hh}</td>${tds}</tr>`;
+    }).join("");
+
+    const untimedAll = dayData.flatMap(dd => dd.untimed.map(r => ({ dd, r })));
+    const untimedBox = untimedAll.length
+      ? `<div class="phase-box" style="margin-top:8px">
+          <div style="font-size:12px;font-weight:700;margin-bottom:5px">⏰ Ca chưa gán khung giờ (${untimedAll.length} ca — chạm để xếp giờ):</div>
+          <div style="display:flex;flex-wrap:wrap;gap:5px">${untimedAll.map(({ dd, r }) =>
+            `<button type="button" class="sm ghost" data-slot-client="${esc(r.c.id)}|${dd.key}|${dd.di}||${esc(r.done ? r.done.id : "")}">${DAYS[dd.di]} · ${esc(shortClientLbl(r.c))}</button>`
+          ).join("")}</div>
+        </div>` : "";
+
+    bodyHtml = `
+      <div class="pl-statbar" style="align-items:center">
+        <span class="pl-chip">🏋️ ${total} ca/tuần${done ? ` · xong ${done}` : ""}</span>
+        ${busiest.cnt ? `<span class="pl-chip">🔥 Đông nhất: ${busiest.lbl} (${busiest.cnt} ca)</span>` : ""}
+        <span class="pl-chip">✨ Trống giờ vàng (17–20h): ${primeFree} slot</span>
+        ${clashCount ? `<span class="pl-chip" style="color:var(--bad,#dc2626);border-color:rgba(239,68,68,.4)">⚠️ ${clashCount} khung trùng ca!</span>` : ""}
+        <span class="spacer"></span>
+        <button type="button" class="sm ghost" data-copy-free="1">📋 Copy giờ trống</button>
+      </div>
+      <div class="muted" style="margin:0 0 4px;font-size:11.5px">Chạm thẻ khách để điểm danh / mở giáo án / đổi giờ · Chạm ô trống để xếp khách hoặc khóa giờ cá nhân.</div>
+      <div class="tt-wrap"><table class="tt-tbl"><thead><tr><th class="th-hr">Giờ</th>${headCols}</tr></thead><tbody>${gridRows}</tbody></table></div>
+      ${untimedBox}`;
+  } else {
+    const daysHtml = dayData.map(dd => {
+      const head = `${DAYNAMES[dd.di]}, ${dm(dd.d)}${dd.isT ? " · Hôm nay" : ""}`;
+      const pHtml = dd.pblocks.map(pb =>
+        `<div class="trow" data-pb-id="${esc(pb.id)}" data-pb-date="${dd.key}" style="background:var(--warn-soft)">
+          <div class="ttime" style="color:var(--warn)">${esc(pb.t || "--")}</div>
+          <div class="twho"><b>📌 ${esc(pb.title || "Việc cá nhân")}</b><span>${pb.date ? "Chỉ ngày này" : "Lặp hàng tuần"} · Chạm để xóa</span></div>
+        </div>`
+      ).join("");
+      return (dd.rows.length || dd.pblocks.length)
+        ? `<div class="dayh${dd.isT ? " now" : ""}">${head}</div>${dd.rows.map(r => calRow(r, dd.key, tKey)).join("")}${pHtml}`
+        : `<div class="dayh rest${dd.isT ? " now" : ""}">${head} <span>· Nghỉ</span></div>`;
+    }).join("");
+    bodyHtml = `
+      <div class="row" style="align-items:center;margin-bottom:6px">
+        <div class="wksum" style="margin:0">${total ? `${total} buổi tập trong tuần${done ? ` · đã tập ${done}` : ""}` : "Chưa có buổi tập nào trong tuần"}</div>
+        <button type="button" class="sm ghost" data-copy-free="1">📋 Copy giờ trống</button>
+      </div>
+      ${daysHtml}`;
+  }
+
+  const navWeekHtml = calMode === "today" ? "" : `
     <div class="calhead">
       <button class="x" data-cal="prev" aria-label="Tháng trước">‹</button>
       <span class="ttl">Tháng ${calYM.m + 1}/${calYM.y}</span>
       <button class="x" data-cal="next" aria-label="Tháng sau">›</button>
       ${selKey !== curMon ? `<button class="sm ghost" data-cal="today">Tuần này</button>` : ""}
     </div>
-    <div class="wkchips">${weeks.map((w, i) => `<button class="chip ${ymd(w) === selKey ? "on" : ""}" data-wk="${ymd(w)}">Tuần ${i + 1} · ${rangeTxt(w, plusDays(w, 6))}</button>`).join("")}</div>
-    <div class="wksum">${total ? `${total} buổi tập trong tuần${done ? ` · đã tập ${done}` : ""}` : "Chưa có buổi tập nào trong tuần"}</div>
-    ${days}
+    <div class="wkchips">${weeks.map((w, i) => `<button class="chip ${ymd(w) === selKey ? "on" : ""}" data-wk="${ymd(w)}">Tuần ${i + 1} · ${rangeTxt(w, plusDays(w, 6))}</button>`).join("")}</div>`;
+
+  box.innerHTML = `<div class="card static">
+    ${bdayHtml()}
+    ${modeBar}
+    ${navWeekHtml}
+    ${bodyHtml}
   </div>`;
 }
+
+function copyFreeSlotsZalo() {
+  const weekDates = Array.from({ length: 7 }, (_, i) => plusDays(calWeek, i));
+  const lines = [`📅 KHUNG GIỜ DẠY PT CÒN TRỐNG (${rangeTxt(weekDates[0], weekDates[6])}):`, ""];
+  weekDates.forEach((d, di) => {
+    const busy = new Set();
+    dayPlan(d).forEach(r => { const hm = parseHourMin(r.t); if (hm) busy.add(hm.h); });
+    personalForDay(d).forEach(pb => { const hm = parseHourMin(pb.t); if (hm) busy.add(hm.h); });
+    const freeRanges = [];
+    let start = null;
+    for (let h = 6; h <= 21; h++) {
+      if (!busy.has(h)) {
+        if (start === null) start = h;
+      } else if (start !== null) {
+        freeRanges.push(`${String(start).padStart(2, "0")}:00–${String(h).padStart(2, "0")}:00`);
+        start = null;
+      }
+    }
+    if (start !== null) freeRanges.push(`${String(start).padStart(2, "0")}:00–22:00`);
+    lines.push(`• ${DAYNAMES[di]} (${dm(d)}): ${freeRanges.length ? freeRanges.join(", ") : "Đã kín lịch"}`);
+  });
+  lines.push("", "👉 Anh/chị chọn khung giờ phù hợp rồi nhắn em giữ lịch nhé!");
+  copyTextAction(lines.join("\n"), "📋 Đã chép khung giờ trống trong tuần! Dán gửi Zalo/FB ngay nhé.");
+}
+
+function openSlotClientModal(cid, dateKey, dayIdx, timeStr, doneId) {
+  const c = data.clients.find(x => x.id === cid);
+  if (!c) return;
+  const tKey = today();
+  $("sl_title").textContent = `🏋️ ${c.name} · ${DAYNAMES[dayIdx]} ${dm(parseYmd(dateKey))}`;
+  const timeOpts = [];
+  for (let h = 5; h <= 22; h++) {
+    const hh = String(h).padStart(2, "0");
+    timeOpts.push(`${hh}:00`, `${hh}:30`);
+  }
+  $("sl_body").innerHTML = `
+    <div class="muted" style="margin:0 0 10px">Khung giờ hiện tại: <b>${esc(timeStr || "Chưa gán giờ")}</b>${c.goal ? ` · 🎯 ${esc(c.goal)}` : ""}</div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      ${doneId
+        ? `<button type="button" class="ghost" id="sl_uncheck">↩️ Bỏ điểm danh ngày ${fmtDate(dateKey)}</button>`
+        : (dateKey <= tKey ? `<button type="button" id="sl_check">✅ Điểm danh đã tập hôm nay</button>` : "")}
+      <button type="button" class="ghost" id="sl_openClient">📋 Mở giáo án & hồ sơ ${esc(shortClientLbl(c))}</button>
+      <div class="phase-box" style="margin:4px 0 0">
+        <label style="margin:0 0 4px">⏰ Đổi giờ tập cho ${DAYNAMES[dayIdx]} hàng tuần</label>
+        <div class="row" style="gap:6px">
+          <select id="sl_newTime" style="flex:1">${timeOpts.map(t => `<option value="${t}" ${t === timeStr ? "selected" : ""}>${t}</option>`).join("")}</select>
+          <button type="button" class="sm" id="sl_saveTime">Lưu giờ</button>
+        </div>
+      </div>
+    </div>`;
+  $("slotDlg").showModal();
+  if ($("sl_check")) $("sl_check").onclick = () => { $("slotDlg").close(); checkIn(c, dateKey); };
+  if ($("sl_uncheck")) $("sl_uncheck").onclick = () => { $("slotDlg").close(); removeCheck(doneId); };
+  $("sl_openClient").onclick = () => { $("slotDlg").close(); showClient(c.id); };
+  $("sl_saveTime").onclick = () => {
+    const nt = $("sl_newTime").value;
+    ensureProg(c);
+    let slot = c.weekly.days.find(x => x.d === dayIdx);
+    if (slot) slot.t = nt;
+    else c.weekly.days.push({ d: dayIdx, t: nt, s: (c.program.sessions[0] && c.program.sessions[0].id) || "" });
+    save(); autoSyncPush(); $("slotDlg").close(); renderCal();
+    toast(`⏰ Đã đổi giờ ${shortClientLbl(c)} (${DAYNAMES[dayIdx]}) sang ${nt}!`);
+  };
+}
+
+function openSlotEmptyModal(dateKey, dayIdx, timeStr) {
+  $("sl_title").textContent = `➕ ${DAYNAMES[dayIdx]} (${dm(parseYmd(dateKey))}) · ${timeStr}`;
+  const activeClients = data.clients.filter(c => typeof isClientExpired === "function" ? !isClientExpired(c) : true);
+  const clientList = activeClients.length ? activeClients : data.clients;
+  $("sl_body").innerHTML = `
+    <div class="phase-box" style="margin:0 0 10px">
+      <label style="margin:0 0 5px">🏋️ Xếp khách vào khung giờ ${esc(timeStr)} (${DAYNAMES[dayIdx]} hàng tuần)</label>
+      <select id="sl_pickClient" style="margin-bottom:8px">
+        <option value="">— Chọn học viên —</option>
+        ${clientList.map(c => `<option value="${esc(c.id)}">${esc(c.name)}${c.nickname ? ` (${esc(c.nickname)})` : ""}</option>`).join("")}
+      </select>
+      <button type="button" class="sm" id="sl_assignClient" style="width:100%">✅ Xếp khách vào giờ này</button>
+    </div>
+    <div class="phase-box" style="margin:0">
+      <label style="margin:0 0 5px">📌 Hoặc khóa giờ Việc cá nhân / Nghỉ</label>
+      <input id="sl_pbTitle" placeholder="VD: Ăn trưa, Nghỉ ngơi, Đi công việc..." style="margin-bottom:8px">
+      <div class="row" style="gap:6px">
+        <button type="button" class="sm ghost" id="sl_pbOnce" style="flex:1">Chỉ ngày ${dm(parseYmd(dateKey))}</button>
+        <button type="button" class="sm ghost" id="sl_pbRepeat" style="flex:1">Lặp ${DAYNAMES[dayIdx]} hàng tuần</button>
+      </div>
+    </div>`;
+  $("slotDlg").showModal();
+  $("sl_assignClient").onclick = () => {
+    const cid = $("sl_pickClient").value;
+    if (!cid) { toast("Anh chọn 1 học viên trước nhé."); return; }
+    const c = data.clients.find(x => x.id === cid);
+    if (!c) return;
+    ensureProg(c);
+    let slot = c.weekly.days.find(x => x.d === dayIdx);
+    if (slot) slot.t = timeStr;
+    else c.weekly.days.push({ d: dayIdx, t: timeStr, s: (c.program.sessions[0] && c.program.sessions[0].id) || "" });
+    save(); autoSyncPush(); $("slotDlg").close(); renderCal();
+    toast(`✅ Đã xếp ${shortClientLbl(c)} vào ${DAYNAMES[dayIdx]} lúc ${timeStr}!`);
+  };
+  const addPb = isOnce => {
+    const title = $("sl_pbTitle").value.trim() || "Việc cá nhân";
+    data.personalBlocks = data.personalBlocks || [];
+    data.personalBlocks.push({ id: "pb" + uid(), d: dayIdx, t: timeStr, title, date: isOnce ? dateKey : "" });
+    save(); autoSyncPush(); $("slotDlg").close(); renderCal();
+    toast(`📌 Đã khóa lịch "${title}" lúc ${timeStr}!`);
+  };
+  $("sl_pbOnce").onclick = () => addPb(true);
+  $("sl_pbRepeat").onclick = () => addPb(false);
+}
+
+$("sl_close").onclick = () => $("slotDlg").close();
+
 $("todayBox").onclick = e => {
   if (e.target.closest("a")) return; // nút Mở Zalo: để trình duyệt tự mở
+  const cmBtn = e.target.closest("[data-calmode]");
+  if (cmBtn) {
+    calMode = cmBtn.dataset.calmode;
+    try { localStorage.setItem("pt-cal-mode", calMode); } catch (err) {}
+    renderCal(); return;
+  }
+  if (e.target.closest("[data-copy-free]")) { copyFreeSlotsZalo(); return; }
+  const slEmpty = e.target.closest("[data-slot-empty]");
+  if (slEmpty) {
+    const [dk, di, t] = slEmpty.dataset.slotEmpty.split("|");
+    openSlotEmptyModal(dk, Number(di), t);
+    return;
+  }
+  const slClient = e.target.closest("[data-slot-client]");
+  if (slClient) {
+    const [cid, dk, di, t, doneId] = slClient.dataset.slotClient.split("|");
+    openSlotClientModal(cid, dk, Number(di), t, doneId);
+    return;
+  }
+  const pbEl = e.target.closest("[data-pb-id]");
+  if (pbEl) {
+    const pb = (data.personalBlocks || []).find(x => x.id === pbEl.dataset.pbId);
+    if (pb && confirm(`Xóa lịch cá nhân "${pb.title}" lúc ${pb.t || ""}?`)) {
+      data.personalBlocks = (data.personalBlocks || []).filter(x => x.id !== pb.id);
+      save(); autoSyncPush(); renderCal();
+      toast("Đã xóa lịch cá nhân.");
+    }
+    return;
+  }
   const gr = e.target.closest("[data-greet]");
   if (gr) { const c = data.clients.find(x => x.id === gr.dataset.greet); if (c) copyGreeting(c); return; }
   const cb = e.target.closest("[data-cal]");
@@ -7240,7 +7606,7 @@ $("pl_apply").onclick = () => {
 
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v42";
+const APP_VER = "v43";
 const SYNCED_PHOTOS_KEY = "pt-synced-photos";
 const photoDownInflight = new Map();
 function getSyncedPhotoSet() {
