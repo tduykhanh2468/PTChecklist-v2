@@ -884,7 +884,7 @@
       linear-gradient(160deg, #0d1d1a 0%, #0f241f 55%, #091210 100%);
   }
   :root[data-glass="on"][data-theme="dark"] #glassBg::after {
-    background:linear-gradient(180deg, rgba(10,14,18,.28) 0%, rgba(10,14,18,.42) 100%);
+    background:linear-gradient(180deg, rgba(8,12,16,.44) 0%, rgba(8,12,16,.56) 100%);
   }
 
   /* 4 nền chiều sâu kiểu iOS (Light Glass) */
@@ -921,7 +921,7 @@
     backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px);
   }
   :root[data-glass="on"][data-theme="dark"][data-wp="custom"] #glassBg::after {
-    background:rgba(10,14,18,.44);
+    background:rgba(6,10,14,.60);
   }
   :root[data-glass="on"][data-theme="light"][data-wp="custom"] #glassBg::after {
     background:rgba(245,248,250,.48);
@@ -930,20 +930,32 @@
   /* Biến Liquid Glass cho Dark & Light */
   :root[data-glass="on"][data-theme="dark"] {
     --bg:transparent;
-    --card:rgba(255,255,255,.13);
-    --surface-2:rgba(255,255,255,.10);
-    --text:#FFFFFF;
-    --muted:rgba(255,255,255,.74);
+    --card:rgba(16,21,28,.64);
+    --surface-2:rgba(12,17,24,.54);
+    --text:#F8FAFC;
+    --muted:rgba(232,240,246,.84);
     --line:rgba(255,255,255,.22);
-    --line-strong:rgba(255,255,255,.38);
-    --glass:rgba(22,28,34,.42);
-    --nav-glass:rgba(30,36,44,.52);
-    --lg-card-bg:linear-gradient(145deg, rgba(255,255,255,.19) 0%, rgba(255,255,255,.08) 100%);
-    --lg-sub-bg:rgba(255,255,255,.09);
-    --lg-rim:inset 0 1px 0 rgba(255,255,255,.44), inset 0 -1px 0 rgba(255,255,255,.10);
-    --lg-shadow:0 12px 32px -8px rgba(0,0,0,.42), 0 2px 8px rgba(0,0,0,.20);
-    --lg-dock-bg:linear-gradient(180deg, rgba(40,48,58,.66) 0%, rgba(22,28,36,.74) 100%);
-    --lg-dialog-bg:linear-gradient(155deg, rgba(32,40,48,.84) 0%, rgba(18,24,30,.90) 100%);
+    --line-strong:rgba(255,255,255,.36);
+    --glass:rgba(14,19,26,.68);
+    --nav-glass:rgba(16,22,30,.78);
+    --lg-card-bg:linear-gradient(145deg, rgba(28,35,44,.68) 0%, rgba(14,18,24,.62) 100%);
+    --lg-sub-bg:rgba(10,14,20,.50);
+    --lg-rim:inset 0 1px 0 rgba(255,255,255,.34), inset 0 -1px 0 rgba(255,255,255,.08);
+    --lg-shadow:0 14px 34px -8px rgba(0,0,0,.52), 0 2px 8px rgba(0,0,0,.28);
+    --lg-dock-bg:linear-gradient(180deg, rgba(24,30,38,.82) 0%, rgba(12,16,22,.88) 100%);
+    --lg-dialog-bg:linear-gradient(155deg, rgba(20,26,34,.92) 0%, rgba(12,16,22,.96) 100%);
+  }
+  :root[data-glass="on"][data-theme="dark"] .card,
+  :root[data-glass="on"][data-theme="dark"] header,
+  :root[data-glass="on"][data-theme="dark"] nav {
+    text-shadow:0 1px 2px rgba(0,0,0,.28);
+  }
+  :root[data-glass="on"][data-theme="dark"] input::placeholder,
+  :root[data-glass="on"][data-theme="dark"] textarea::placeholder {
+    color:rgba(226,236,244,.58);
+  }
+  :root[data-glass="on"][data-theme="dark"] select option {
+    background:#141a22; color:#F8FAFC;
   }
   :root[data-glass="on"][data-theme="light"] {
     --bg:transparent;
@@ -7976,7 +7988,7 @@ $("pl_apply").onclick = () => {
 
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v49";
+const APP_VER = "v50";
 const SYNCED_PHOTOS_KEY = "pt-synced-photos";
 const photoDownInflight = new Map();
 function getSyncedPhotoSet() {
