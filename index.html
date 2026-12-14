@@ -545,6 +545,17 @@
   .tf-imgbox { position:relative; border-radius:10px; overflow:hidden; background:var(--card); min-height:140px; display:flex; align-items:center; justify-content:center; border:1px solid var(--line); }
   .tf-imgbox img { width:100%; height:180px; object-fit:cover; display:block; }
   .tf-tag { position:absolute; left:6px; bottom:6px; background:rgba(0,0,0,.75); color:#fff; font-size:11px; font-weight:700; padding:2px 7px; border-radius:6px; }
+  .phase-box { background:var(--surface-2); border:1px solid var(--line); border-radius:14px; padding:10px 12px; margin:8px 0 10px; }
+  .warmup-box { background:var(--warn-soft); border:1px solid rgba(154,91,0,.18); border-radius:10px; padding:8px 10px; margin:6px 0 10px; }
+  .warmup-box label { margin:0 0 4px; color:var(--warn); font-size:11.5px; }
+  .warmup-box input { background:var(--card); font-size:13px; padding:7px 10px; }
+  .ph-card { background:var(--surface-2); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-top:8px; font-size:13px; }
+  .pl-statbar { display:flex; flex-wrap:wrap; gap:6px; background:var(--surface-2); border:1px solid var(--line); border-radius:12px; padding:9px 11px; margin-bottom:10px; font-size:12.5px; }
+  .pl-chip { background:var(--card); border:1px solid var(--line); border-radius:99px; padding:3px 9px; font-weight:600; font-size:12px; }
+  .pl-sess { background:var(--surface-2); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-bottom:10px; }
+  .pl-exrow { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 0; border-top:1px solid var(--line); font-size:13px; }
+  .pl-chk { display:flex; flex-wrap:wrap; gap:10px; margin:6px 0 10px; }
+  .pl-chk label { display:inline-flex; align-items:center; gap:5px; margin:0; text-transform:none; letter-spacing:0; font-size:13px; color:var(--text); }
   .dtabs {
     display:grid; grid-template-columns:repeat(4,1fr); gap:4px;
     background:var(--surface-2); border:1px solid var(--line); border-radius:16px;
@@ -1039,6 +1050,74 @@
   </div>
 </dialog>
 
+<!-- Thiết kế Lịch tập Thông minh theo Thể trạng, Mục tiêu & Phase -->
+<dialog id="planDlg">
+  <div class="row" style="align-items:center;margin-bottom:8px">
+    <h2 style="margin:0" id="pl_title">⚡ Thiết kế Lịch tập Thông minh</h2>
+    <button type="button" class="sm ghost" id="pl_close" autofocus>Đóng</button>
+  </div>
+  <div class="pl-statbar" id="pl_stats"></div>
+  <div class="grid2">
+    <div>
+      <label style="margin-top:4px">Tên Phase / Giáo án</label>
+      <input id="pl_phase" placeholder="VD: Phase 1 — Xây nền tảng">
+    </div>
+    <div>
+      <label style="margin-top:4px">Số tuần dự kiến</label>
+      <select id="pl_weeks">
+        <option value="4">4 tuần</option>
+        <option value="6">6 tuần</option>
+        <option value="8" selected>8 tuần</option>
+        <option value="12">12 tuần</option>
+      </select>
+    </div>
+  </div>
+  <label style="margin-top:6px">Mục tiêu cụ thể của Phase này</label>
+  <input id="pl_pgoal" placeholder="VD: Chuẩn hóa kỹ thuật, tăng cơ Mông – Đùi & Lưng, giảm 2kg mỡ">
+  <div class="grid2" style="margin-top:4px">
+    <div>
+      <label style="margin-top:4px">Số buổi / tuần</label>
+      <select id="pl_days">
+        <option value="2">2 buổi / tuần</option>
+        <option value="3">3 buổi / tuần</option>
+        <option value="4" selected>4 buổi / tuần</option>
+        <option value="5">5 buổi / tuần</option>
+        <option value="6">6 buổi / tuần</option>
+      </select>
+    </div>
+    <div>
+      <label style="margin-top:4px">Trình độ tập luyện</label>
+      <select id="pl_level">
+        <option value="beginner">Khách mới (5–6 bài/buổi)</option>
+        <option value="intermediate">Trung cấp (6–7 bài/buổi)</option>
+        <option value="advanced">Có kinh nghiệm (7–8 bài/buổi)</option>
+      </select>
+    </div>
+  </div>
+  <label style="margin-top:6px">Nhóm cơ ưu tiên & Cấu trúc lịch</label>
+  <select id="pl_focus">
+    <option value="f_glute_back">Nữ — Mông Đùi + Lưng (2 Lower · 2 Upper cân bằng)</option>
+    <option value="f_glute_max">Nữ — Độ Mông Đùi tối đa (3 Lower · 1 Upper)</option>
+    <option value="m_upper">Nam — Ngực · Lưng · Vai (V-taper cân đối)</option>
+    <option value="balanced">Cân bằng toàn thân</option>
+  </select>
+  <label style="margin-top:8px">Né vùng chấn thương / đau mỏi (tự lọc bài an toàn)</label>
+  <div class="pl-chk">
+    <label><input type="checkbox" id="pl_inj_back"> Đau lưng dưới</label>
+    <label><input type="checkbox" id="pl_inj_knee"> Đau khớp gối</label>
+    <label><input type="checkbox" id="pl_inj_shoulder"> Đau khớp vai</label>
+  </div>
+  <label id="pl_archWrap" style="display:flex;align-items:center;gap:6px;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text);margin:4px 0 10px">
+    <input type="checkbox" id="pl_archiveOld" checked> 📦 Tự động lưu Phase hiện tại vào Lịch sử trước khi áp dụng
+  </label>
+  <div id="pl_preview"></div>
+  <div class="actions" style="margin-top:12px;gap:8px">
+    <button type="button" class="ghost" id="pl_regen">🎲 Đổi bộ bài khác</button>
+    <span class="spacer"></span>
+    <button type="button" id="pl_apply">✅ Áp dụng Phase này</button>
+  </div>
+</dialog>
+
 <!-- Cài đặt Cloud Supabase (Đồng bộ thời gian thực iPhone / Laptop / PC) -->
 <dialog id="cloudDlg">
   <form id="cloudForm" method="dialog">
@@ -1410,8 +1489,11 @@ function pkgBadge(p) {
   return `<span class="badge b-ok">Còn ${d} ngày</span>`;
 }
 function ensureProg(c) {
-  if (!c.program) c.program = { name: "Chương trình tập", note: "", weeks: 4, sessions: [] };
-  c.program.sessions.forEach(s => { if (!s.id) s.id = uid(); s.items = s.items || []; });
+  if (!c.program) c.program = { name: "Chương trình tập", phaseGoal: "", startDate: "", note: "", weeks: 4, sessions: [] };
+  if (c.program.phaseGoal === undefined) c.program.phaseGoal = "";
+  if (c.program.startDate === undefined) c.program.startDate = "";
+  c.program.sessions.forEach(s => { if (!s.id) s.id = uid(); s.items = s.items || []; if (s.warmup === undefined) s.warmup = ""; });
+  if (!Array.isArray(c.programHistory)) c.programHistory = [];
   if (!c.weekly) c.weekly = { days: [], time: "" };
   c.weekly.days.forEach(x => { if (x.t === undefined) x.t = c.weekly.time || ""; });
   return c.program;
@@ -1784,7 +1866,7 @@ function itemRows(x, s, ii, it) {
 function sessCard(x, c, p) {
   const s = p.sessions[x.si];
   const isOpen = openSessions.has(s.id);
-  const sub = [s.items.length ? `${s.items.length} bài tập` : "Chưa có bài tập", x.t ? fmtTime(x.t) : ""].filter(Boolean).join(" · ");
+  const sub = [s.items.length ? `${s.items.length} bài tập` : "Chưa có bài tập", s.warmup ? "🔥 Khởi động" : "", x.t ? fmtTime(x.t) : ""].filter(Boolean).join(" · ");
   return `<div class="card static sess-card ${isOpen ? "open" : ""}" data-sess-card="${esc(s.id)}">
     <button type="button" class="sess-head" data-act="toggleSess" data-sid="${esc(s.id)}" aria-expanded="${isOpen ? "true" : "false"}">
       <span class="dayTag ${x.tag === "—" ? "off" : ""}">${x.tag}</span>
@@ -1798,6 +1880,10 @@ function sessCard(x, c, p) {
       <div class="row" style="gap:8px;margin:10px 0 8px">
         <span class="ilbl" style="margin:0;white-space:nowrap">Tên buổi</span>
         <input class="sname" data-f="name" data-s="${x.si}" value="${esc(s.name)}" aria-label="Tên buổi">
+      </div>
+      <div class="warmup-box">
+        <label>🔥 Khởi động kích hoạt nhóm cơ / chuyển động buổi này</label>
+        <input data-f="warmup" data-s="${x.si}" value="${esc(s.warmup || "")}" placeholder="VD: Xoay khớp hông 90/90, Glute Bridge 2×15, Band Walk...">
       </div>
       ${s.items.map((it, ii) => itemRows(x, s, ii, it)).join("") || `<div class="muted">Chưa có bài tập nào. Bấm "+ Thêm bài tập" bên dưới.</div>`}
       <div class="actions" style="justify-content:flex-start;margin-top:12px">
@@ -1913,8 +1999,27 @@ function renderClient() {
       </details>
     </div>
 
-    <h3>Chương trình tập luyện</h3>
-    <input data-f="pname" value="${esc(p.name)}" style="margin:8px 0;font-weight:600" aria-label="Tên chương trình">
+    <div class="row" style="align-items:center;flex-wrap:wrap;gap:6px;margin-top:14px">
+      <h3 style="margin:0">Chương trình tập luyện</h3>
+      <span class="spacer"></span>
+      <button class="sm" data-act="genPlan">⚡ Tạo lịch theo thể trạng</button>
+      ${p.sessions.length ? `<button class="sm ghost" data-act="copyPlan">📋 Copy gửi Zalo</button>` : ""}
+      ${p.sessions.length ? `<button class="sm ghost" data-act="archivePhase" title="Lưu Phase hiện tại vào Lịch sử">📦 Lưu Phase</button>` : ""}
+    </div>
+    <div class="phase-box">
+      <div class="grid2" style="gap:8px">
+        <div>
+          <label style="margin:0 0 3px;font-size:11px">Phase / Tên giáo án</label>
+          <input data-f="pname" value="${esc(p.name)}" style="font-weight:600" aria-label="Tên chương trình">
+        </div>
+        <div>
+          <label style="margin:0 0 3px;font-size:11px">Ngày bắt đầu Phase</label>
+          <input type="date" data-f="pstart" value="${esc(p.startDate || "")}" aria-label="Ngày bắt đầu Phase">
+        </div>
+      </div>
+      <label style="margin:6px 0 3px;font-size:11px">🎯 Mục tiêu của Phase này</label>
+      <input data-f="pgoal" value="${esc(p.phaseGoal || "")}" placeholder="VD: Phase 1 — Chuẩn hóa form, tăng cơ Mông & Lưng, giảm 2kg mỡ..." aria-label="Mục tiêu Phase">
+    </div>
     <div class="weeks">
       ${Array.from({ length: W }, (_, w) => `<button class="chip ${w === progWeek ? "on" : ""}" data-act="week" data-w="${w}">Tuần ${w + 1}</button>`).join("")}
       ${W < 12 ? `<button class="chip" data-act="weekAdd" aria-label="Thêm tuần">+</button>` : ""}
@@ -1926,6 +2031,7 @@ function renderClient() {
     <button data-act="addSession">+ Thêm buổi tập</button>
 
     <details><summary>Tiến triển mức tạ theo tuần</summary><div id="progTable" style="margin-top:8px"></div></details>
+    ${typeof phaseHistoryHtml === "function" ? phaseHistoryHtml(c) : ""}
   ` : detailTab === "nutri" ? `
     ${nutriHtml(c)}
   ` : detailTab === "body" ? `
@@ -2010,6 +2116,9 @@ cv.addEventListener("input", e => {
   if (f === "wtime") { const x = c.weekly.days.find(z => z.d === +t.dataset.d); if (x) x.t = t.value; save(); return; }
   if (f === "wsess" || f === "cgoal") return;
   if (f === "pname") p.name = t.value;
+  else if (f === "pgoal") p.phaseGoal = t.value;
+  else if (f === "pstart") p.startDate = t.value;
+  else if (f === "warmup" && s !== undefined) p.sessions[s].warmup = t.value;
   else if (i !== undefined) {
     const it = p.sessions[s].items[i];
     if (f === "w") { it.weights = it.weights || []; it.weights[progWeek] = t.value; renderProgTable(); }
@@ -2042,6 +2151,16 @@ cv.addEventListener("click", e => {
   if (act === "bodyShare") { shareEntry(c, b.dataset.id); return; }
   if (act === "bodyEdit") { openBody(c, b.dataset.id); return; }
   if (act === "transform") { openTransform(c.id); return; }
+  if (act === "genPlan") { openPlanBuilder(c.id); return; }
+  if (act === "copyPlan") { copyProgramZalo(c, p); return; }
+  if (act === "archivePhase") { archiveCurrentPhase(c.id, true); return; }
+  if (act === "copyHistPhase") {
+    const ph = (c.programHistory || []).find(x => x.id === b.dataset.pid);
+    if (ph) copyProgramZalo(c, ph);
+    return;
+  }
+  if (act === "restorePhase") { restoreHistPhase(c.id, b.dataset.pid); return; }
+  if (act === "delHistPhase") { deleteHistPhase(c.id, b.dataset.pid); return; }
   if (act === "photo") { openPhoto(b.dataset.pid, b.dataset.cap); return; }
   if (act === "edit") return openForm(curId);
   if (act === "renew") return openRenewForm(curId);
@@ -5438,9 +5557,464 @@ $("tfBody").onclick = e => {
 };
 $("tf_exportPoster").onclick = exportTransformPoster;
 
+// ---------- thiết kế Lịch tập Thông minh theo Thể trạng, Mục tiêu, Trình độ & Lịch sử Phase (v31) ----------
+const WARMUP_BANK = {
+  lower_quad: "Xoay khớp hông 90/90 & cổ chân (2p) · Glute Bridge không tạ 2×15 · Band Monster Walk 15 bước · Bodyweight Squat chậm 15 reps",
+  lower_glute: "Cat-Cow thả lỏng cột sống (10 nhịp) · Glute Bridge 2×15 · Hip Hinge với gậy/không tạ 15 reps · Leg Swing trước-sau 12 cái/bên",
+  glute_iso: "Clamshell dây kháng lực 2×15/bên · Fire Hydrant 15 cái/bên · Glute Bridge giữ đỉnh 2 giây 15 reps · Xoay khớp hông",
+  upper_pull: "Band Pull-Apart 2×15 · Xoay khớp vai với gậy (Shoulder Dislocate) 12 cái · Scapular Pull-up / Nhún bả vai 12 reps · Dead Hang 20s",
+  upper_push: "Xoay khớp vai & cổ tay (2p) · Band Pull-Apart 15 reps · Push-up tường/gối chậm 10 reps · 1–2 set tạ nhẹ làm nóng bài đẩy đầu tiên",
+  upper_full: "Xoay khớp vai & ngực mở (2p) · Band Pull-Apart 2×15 · Scapular Push-up 12 reps · 1 set nhẹ kích hoạt Lưng & Ngực",
+  full_body: "Xoay toàn khớp 3p · World's Greatest Stretch 6 cái/bên · Glute Bridge 15 reps · Band Pull-Apart 15 reps · Squat không tạ 12 reps"
+};
+
+const INJURY_BAN = {
+  back: ["deadlift", "good morning", "barbell row", "bent over", "back squat", "front squat", "hyperextension", "jefferson", "t-bar"],
+  knee: ["jump", "burpee", "pistol", "sissy", "lunge", "bulgarian", "split squat", "step-up", "step up", "squat"],
+  shoulder: ["behind the neck", "upright row", "dip", "overhead press", "military press", "arnold", "snatch", "handstand"]
+};
+const BEGINNER_PREFER = ["machine", "cable", "leg press", "lat pulldown", "seated", "chest-supported", "dumbbell", "goblet", "glute bridge", "hip thrust", "plank", "deadbug", "curl", "extension", "abduction", "press", "row", "fly", "raise"];
+
+let planCtx = null;
+
+function analyzeClientBody(c) {
+  const w = latestWeight(c);
+  const h = num(c.height);
+  const list = bodyList(c);
+  const last = list.length ? list[list.length - 1] : null;
+  const bf = last ? num(last.m.bf) : null;
+  const bmi = (w && h) ? Math.round((w / Math.pow(h / 100, 2)) * 10) / 10 : null;
+  const goal = String(c.goal || "");
+  const gl = goal.toLowerCase();
+  const isFatLoss = gl.includes("giảm mỡ");
+  const isMaxCut = gl.includes("tối đa") || gl.includes("cắt calo");
+  const isGainWeight = gl.includes("tăng cân");
+  const isGainMuscle = gl.includes("tăng cơ");
+  let bodyType = "normal", bodyLabel = "Cân đối";
+  if ((bmi !== null && bmi < 18.5) || isGainWeight) { bodyType = "lean"; bodyLabel = "Thể trạng gầy / cần tăng cân"; }
+  else if ((bmi !== null && bmi >= 25) || (bf !== null && bf >= 30)) { bodyType = "high_bf"; bodyLabel = "Mỡ cao / ưu tiên đốt calo an toàn khớp"; }
+  const hTxt = String(c.health || "").toLowerCase();
+  const injBack = /lưng|cột sống|đĩa đệm|thoát vị/.test(hTxt);
+  const injKnee = /gối|dây chằng|sụn/.test(hTxt);
+  const injShoulder = /vai|khớp vai|chóp xoay/.test(hTxt);
+  const nameL = String(c.name || "").toLowerCase();
+  const isFemale = /thị|chị|cô|em yêu|ngân|mai|hà|huệ|thảo|linh|hiền|hoài|kim|my|anh thư|ngọc|trang|hương|vy|nhi|yến/.test(nameL);
+  return { w, h, bf, bmi, goal, isFatLoss, isMaxCut, isGainWeight, isGainMuscle, bodyType, bodyLabel, injBack, injKnee, injShoulder, isFemale };
+}
+
+function getSplitDef(days, focus) {
+  const d = Number(days) || 4;
+  if (d === 2) {
+    return [
+      { name: "Buổi 1 · Full Body A (Chân · Đẩy · Kéo)", warmKey: "full_body", slots: ["Đùi trước (Quads)", "Mông", "Ngực", "Lưng xô", "Vai", "Bụng", "Tay sau (Triceps)", "Toàn thân / Cardio"] },
+      { name: "Buổi 2 · Full Body B (Mông · Kéo · Vai)", warmKey: "full_body", slots: ["Mông", "Đùi sau (Hamstrings)", "Lưng xô", "Ngực", "Vai", "Tay trước (Biceps)", "Bụng", "Toàn thân / Cardio"] }
+    ];
+  }
+  if (d === 3) {
+    if (focus === "f_glute_back" || focus === "f_glute_max") {
+      return [
+        { name: "Buổi 1 · Đùi trước + Mông + Core", warmKey: "lower_quad", slots: ["Đùi trước (Quads)", "Mông", "Đùi trước (Quads)", "Đùi trong / Đùi ngoài", "Mông", "Bụng", "Bắp chân", "Toàn thân / Cardio"] },
+        { name: "Buổi 2 · Lưng + Vai + Thân trên", warmKey: "upper_pull", slots: ["Lưng xô", "Lưng xô", "Vai", "Ngực", "Vai", "Tay sau (Triceps)", "Tay trước (Biceps)", "Bụng"] },
+        { name: "Buổi 3 · Mông + Đùi sau + Lưng bổ trợ", warmKey: "lower_glute", slots: ["Mông", "Đùi sau (Hamstrings)", "Mông", "Đùi sau (Hamstrings)", "Lưng xô", "Đùi trong / Đùi ngoài", "Bụng", "Toàn thân / Cardio"] }
+      ];
+    }
+    return [
+      { name: "Buổi 1 · Full Body A (Ưu tiên Chân & Đẩy)", warmKey: "full_body", slots: ["Đùi trước (Quads)", "Ngực", "Lưng xô", "Mông", "Vai", "Tay sau (Triceps)", "Bụng", "Toàn thân / Cardio"] },
+      { name: "Buổi 2 · Full Body B (Ưu tiên Lưng & Mông)", warmKey: "upper_pull", slots: ["Lưng xô", "Đùi sau (Hamstrings)", "Ngực", "Vai", "Mông", "Tay trước (Biceps)", "Bụng", "Toàn thân / Cardio"] },
+      { name: "Buổi 3 · Full Body C (Toàn thân & Core)", warmKey: "full_body", slots: ["Mông", "Đùi trước (Quads)", "Lưng xô", "Vai", "Ngực", "Bụng", "Mang vác (Carry)", "Toàn thân / Cardio"] }
+    ];
+  }
+  if (d === 4) {
+    if (focus === "f_glute_back") {
+      return [
+        { name: "Buổi 1 · Đùi trước + Mông (Quad & Glute)", warmKey: "lower_quad", slots: ["Đùi trước (Quads)", "Mông", "Đùi trước (Quads)", "Đùi trong / Đùi ngoài", "Mông", "Bụng", "Bắp chân", "Toàn thân / Cardio"] },
+        { name: "Buổi 2 · Lưng (Kéo dọc) + Vai + Tay nhẹ", warmKey: "upper_pull", slots: ["Lưng xô", "Lưng xô", "Vai", "Ngực", "Vai", "Tay sau (Triceps)", "Tay trước (Biceps)", "Bụng"] },
+        { name: "Buổi 3 · Mông + Đùi sau (Glute & Hamstring)", warmKey: "lower_glute", slots: ["Mông", "Đùi sau (Hamstrings)", "Mông", "Đùi sau (Hamstrings)", "Đùi trong / Đùi ngoài", "Bụng", "Lưng dưới", "Toàn thân / Cardio"] },
+        { name: "Buổi 4 · Lưng (Kéo ngang) + Vai sau + Core", warmKey: "upper_pull", slots: ["Lưng xô", "Lưng xô", "Cầu vai (Traps)", "Vai", "Ngực", "Tay trước (Biceps)", "Bụng", "Toàn thân / Cardio"] }
+      ];
+    }
+    if (focus === "f_glute_max") {
+      return [
+        { name: "Buổi 1 · Đùi trước + Mông", warmKey: "lower_quad", slots: ["Đùi trước (Quads)", "Mông", "Đùi trước (Quads)", "Đùi trong / Đùi ngoài", "Mông", "Bụng", "Bắp chân", "Toàn thân / Cardio"] },
+        { name: "Buổi 2 · Lưng toàn diện + Vai + Thân trên", warmKey: "upper_pull", slots: ["Lưng xô", "Lưng xô", "Vai", "Ngực", "Vai", "Tay sau (Triceps)", "Tay trước (Biceps)", "Bụng"] },
+        { name: "Buổi 3 · Mông nặng + Đùi sau", warmKey: "lower_glute", slots: ["Mông", "Đùi sau (Hamstrings)", "Mông", "Đùi sau (Hamstrings)", "Đùi trong / Đùi ngoài", "Lưng dưới", "Bụng", "Toàn thân / Cardio"] },
+        { name: "Buổi 4 · Mông cô lập + Lưng trên & Core", warmKey: "glute_iso", slots: ["Mông", "Đùi trong / Đùi ngoài", "Mông", "Lưng xô", "Vai", "Bụng", "Đùi sau (Hamstrings)", "Toàn thân / Cardio"] }
+      ];
+    }
+    if (focus === "m_upper") {
+      return [
+        { name: "Buổi 1 · Upper A (Ngực · Lưng kéo dọc · Tay)", warmKey: "upper_push", slots: ["Ngực", "Lưng xô", "Ngực", "Vai", "Tay sau (Triceps)", "Tay trước (Biceps)", "Cầu vai (Traps)", "Bụng"] },
+        { name: "Buổi 2 · Lower A (Đùi trước · Bắp chân · Bụng)", warmKey: "lower_quad", slots: ["Đùi trước (Quads)", "Đùi trước (Quads)", "Mông", "Đùi sau (Hamstrings)", "Bắp chân", "Bụng", "Mang vác (Carry)", "Toàn thân / Cardio"] },
+        { name: "Buổi 3 · Upper B (Lưng kéo ngang · Vai · Tay)", warmKey: "upper_pull", slots: ["Lưng xô", "Lưng xô", "Vai", "Ngực", "Vai", "Tay trước (Biceps)", "Tay sau (Triceps)", "Cẳng tay"] },
+        { name: "Buổi 4 · Lower B (Đùi sau · Mông · Core)", warmKey: "lower_glute", slots: ["Đùi sau (Hamstrings)", "Mông", "Đùi trước (Quads)", "Đùi sau (Hamstrings)", "Bắp chân", "Bụng", "Lưng dưới", "Toàn thân / Cardio"] }
+      ];
+    }
+    return [
+      { name: "Buổi 1 · Upper A (Đẩy · Kéo · Vai)", warmKey: "upper_full", slots: ["Ngực", "Lưng xô", "Vai", "Ngực", "Lưng xô", "Tay sau (Triceps)", "Tay trước (Biceps)", "Bụng"] },
+      { name: "Buổi 2 · Lower A (Đùi trước · Mông · Core)", warmKey: "lower_quad", slots: ["Đùi trước (Quads)", "Mông", "Đùi trước (Quads)", "Đùi sau (Hamstrings)", "Bắp chân", "Bụng", "Đùi trong / Đùi ngoài", "Toàn thân / Cardio"] },
+      { name: "Buổi 3 · Upper B (Kéo · Vai · Tay)", warmKey: "upper_pull", slots: ["Lưng xô", "Ngực", "Lưng xô", "Vai", "Tay trước (Biceps)", "Tay sau (Triceps)", "Cầu vai (Traps)", "Bụng"] },
+      { name: "Buổi 4 · Lower B (Mông · Đùi sau · Core)", warmKey: "lower_glute", slots: ["Mông", "Đùi sau (Hamstrings)", "Mông", "Đùi trước (Quads)", "Đùi trong / Đùi ngoài", "Bụng", "Bắp chân", "Toàn thân / Cardio"] }
+    ];
+  }
+  if (d === 5) {
+    return [
+      { name: "Buổi 1 · Đùi trước + Mông", warmKey: "lower_quad", slots: ["Đùi trước (Quads)", "Mông", "Đùi trước (Quads)", "Đùi trong / Đùi ngoài", "Bắp chân", "Bụng", "Mông", "Toàn thân / Cardio"] },
+      { name: "Buổi 2 · Push (Ngực · Vai · Tay sau)", warmKey: "upper_push", slots: ["Ngực", "Ngực", "Vai", "Vai", "Tay sau (Triceps)", "Tay sau (Triceps)", "Ngực", "Bụng"] },
+      { name: "Buổi 3 · Pull (Lưng xô · Vai sau · Tay trước)", warmKey: "upper_pull", slots: ["Lưng xô", "Lưng xô", "Lưng xô", "Cầu vai (Traps)", "Vai", "Tay trước (Biceps)", "Tay trước (Biceps)", "Bụng"] },
+      { name: "Buổi 4 · Mông + Đùi sau", warmKey: "lower_glute", slots: ["Mông", "Đùi sau (Hamstrings)", "Mông", "Đùi sau (Hamstrings)", "Đùi trong / Đùi ngoài", "Lưng dưới", "Bụng", "Toàn thân / Cardio"] },
+      { name: "Buổi 5 · Thân trên cân bằng + Core/Cardio", warmKey: "upper_full", slots: ["Lưng xô", "Ngực", "Vai", "Mông", "Tay trước (Biceps)", "Tay sau (Triceps)", "Bụng", "Toàn thân / Cardio"] }
+    ];
+  }
+  return [
+    { name: "Buổi 1 · Push A (Ngực · Vai · Tay sau)", warmKey: "upper_push", slots: ["Ngực", "Ngực", "Vai", "Vai", "Tay sau (Triceps)", "Tay sau (Triceps)", "Ngực", "Bụng"] },
+    { name: "Buổi 2 · Pull A (Lưng kéo dọc · Tay trước)", warmKey: "upper_pull", slots: ["Lưng xô", "Lưng xô", "Cầu vai (Traps)", "Vai", "Tay trước (Biceps)", "Tay trước (Biceps)", "Lưng dưới", "Bụng"] },
+    { name: "Buổi 3 · Legs A (Đùi trước · Mông)", warmKey: "lower_quad", slots: ["Đùi trước (Quads)", "Đùi trước (Quads)", "Mông", "Đùi trong / Đùi ngoài", "Bắp chân", "Bụng", "Mông", "Toàn thân / Cardio"] },
+    { name: "Buổi 4 · Push B (Vai · Ngực trên · Tay sau)", warmKey: "upper_push", slots: ["Vai", "Ngực", "Ngực", "Vai", "Tay sau (Triceps)", "Ngực", "Tay sau (Triceps)", "Bụng"] },
+    { name: "Buổi 5 · Pull B (Lưng kéo ngang · Tay trước)", warmKey: "upper_pull", slots: ["Lưng xô", "Lưng xô", "Lưng xô", "Vai", "Tay trước (Biceps)", "Cẳng tay", "Cầu vai (Traps)", "Bụng"] },
+    { name: "Buổi 6 · Legs B (Mông · Đùi sau)", warmKey: "lower_glute", slots: ["Mông", "Đùi sau (Hamstrings)", "Mông", "Đùi sau (Hamstrings)", "Đùi trong / Đùi ngoài", "Bắp chân", "Bụng", "Toàn thân / Cardio"] }
+  ];
+}
+
+function getPrescription(info, level, slotGroup, idx) {
+  const isCardio = slotGroup === "Toàn thân / Cardio";
+  const isCore = slotGroup === "Bụng" || slotGroup === "Bắp chân";
+  const isMain = idx < 2 && !isCardio && !isCore;
+  if (isCardio) return { sets: "1", reps: info.isMaxCut ? "15 phút" : "10–12 phút", rest: "—", rir: "" };
+  if (isCore) return { sets: "3", reps: "15–20", rest: "45s", rir: "2" };
+  if (info.isGainWeight || info.bodyType === "lean") {
+    return isMain
+      ? { sets: level === "beginner" ? "3" : "4", reps: "8–10", rest: "90–120s", rir: "2" }
+      : { sets: "3", reps: "10–12", rest: "60–90s", rir: "1–2" };
+  }
+  if (info.isFatLoss || info.bodyType === "high_bf") {
+    return isMain
+      ? { sets: level === "beginner" ? "3" : "4", reps: "12–15", rest: "60s", rir: "2" }
+      : { sets: "3", reps: "15", rest: "45s", rir: "1–2" };
+  }
+  // Tăng cơ tương đối / Giữ cân
+  return isMain
+    ? { sets: level === "beginner" ? "3" : "4", reps: "8–10", rest: "75–90s", rir: "1–2" }
+    : { sets: "3", reps: "12–15", rest: "60s", rir: "1–2" };
+}
+
+function filterPoolForGroup(group, inj, level, usedIds) {
+  const all = (data.exercises || []).filter(e => e && e.name && (e.group || "") === group);
+  const banned = [
+    ...(inj.back ? INJURY_BAN.back : []),
+    ...(inj.knee ? INJURY_BAN.knee : []),
+    ...(inj.shoulder ? INJURY_BAN.shoulder : [])
+  ];
+  const safe = all.filter(e => {
+    const n = e.name.toLowerCase();
+    return !banned.some(k => n.includes(k));
+  });
+  let pool = safe.length ? safe : all;
+  if (level === "beginner") {
+    const pref = pool.filter(e => BEGINNER_PREFER.some(k => e.name.toLowerCase().includes(k)));
+    if (pref.length >= 2) pool = pref;
+  }
+  const unused = pool.filter(e => !usedIds.has(e.id));
+  return unused.length ? unused : pool;
+}
+
+function pickRandomEx(group, inj, level, usedIds) {
+  const pool = filterPoolForGroup(group, inj, level, usedIds);
+  if (!pool.length) return { id: "", name: group + " (chọn từ kho)", group };
+  const picked = pool[Math.floor(Math.random() * pool.length)];
+  if (picked.id) usedIds.add(picked.id);
+  return picked;
+}
+
+function buildSmartDraft() {
+  if (!planCtx) return;
+  const c = data.clients.find(x => x.id === planCtx.cid);
+  if (!c) return;
+  const info = analyzeClientBody(c);
+  const days = Number($("pl_days").value) || 4;
+  const level = $("pl_level").value || "beginner";
+  const focus = $("pl_focus").value || "f_glute_back";
+  const inj = {
+    back: $("pl_inj_back").checked,
+    knee: $("pl_inj_knee").checked,
+    shoulder: $("pl_inj_shoulder").checked
+  };
+  const countPerSess = level === "beginner" ? 5 : level === "intermediate" ? 7 : 8;
+  const needCardio = info.isFatLoss || info.bodyType === "high_bf";
+  const defs = getSplitDef(days, focus);
+  const usedGlobal = new Set();
+
+  planCtx.draft = defs.map(def => {
+    const usedSess = new Set();
+    let slots = def.slots.slice();
+    // Với người gầy / tăng cân, thay slot Cardio cuối bằng nhóm cơ chính hoặc Core
+    if (!needCardio) slots = slots.map(g => g === "Toàn thân / Cardio" ? (focus.startsWith("f_") ? "Mông" : "Bụng") : g);
+    // Cắt đúng số bài theo trình độ (Khách mới: 5-6 bài; Trung cấp: 6-7; Kinh nghiệm: 7-8)
+    let chosenSlots = slots.slice(0, countPerSess);
+    if (needCardio && !chosenSlots.includes("Toàn thân / Cardio")) {
+      chosenSlots[chosenSlots.length - 1] = "Toàn thân / Cardio";
+    }
+    const items = chosenSlots.map((g, idx) => {
+      let ex = pickRandomEx(g, inj, level, usedGlobal);
+      if (usedSess.has(ex.id)) ex = pickRandomEx(g, inj, level, usedSess);
+      if (ex.id) usedSess.add(ex.id);
+      const rx = getPrescription(info, level, g, idx);
+      return {
+        exId: ex.id || "",
+        label: ex.name,
+        group: g,
+        sets: rx.sets,
+        reps: rx.reps,
+        rpe: "",
+        rir: rx.rir,
+        tempo: "",
+        rest: rx.rest,
+        weights: []
+      };
+    });
+    return {
+      id: uid(),
+      name: def.name,
+      warmup: WARMUP_BANK[def.warmKey] || WARMUP_BANK.full_body,
+      items
+    };
+  });
+  renderPlanPreview();
+}
+
+function renderPlanPreview() {
+  if (!planCtx || !planCtx.draft) return;
+  $("pl_preview").innerHTML = planCtx.draft.map((s, si) => `
+    <div class="pl-sess">
+      <div class="row" style="margin-bottom:4px">
+        <strong style="font-size:14px">${esc(s.name)}</strong>
+        <span class="badge b-ok">${s.items.length} bài</span>
+      </div>
+      <div class="muted" style="margin:0 0 6px;font-size:12px;color:var(--warn)">🔥 <b>Khởi động:</b> ${esc(s.warmup)}</div>
+      ${s.items.map((it, ii) => `
+        <div class="pl-exrow">
+          <div>
+            <b>${ii + 1}. ${esc(it.label)}</b>
+            <div class="muted" style="margin:0;font-size:11.5px">${esc(it.group || "")} · ${esc(it.sets)} set × ${esc(it.reps)}${it.rest && it.rest !== "—" ? ` · Nghỉ ${esc(it.rest)}` : ""}${it.rir ? ` · RIR ${esc(it.rir)}` : ""}</div>
+          </div>
+          <button type="button" class="sm ghost" data-pl-swap="${si}:${ii}" title="Đổi sang bài khác cùng nhóm cơ">🎲 Đổi</button>
+        </div>
+      `).join("")}
+    </div>
+  `).join("");
+}
+
+function openPlanBuilder(clientId) {
+  const c = data.clients.find(x => x.id === clientId);
+  if (!c) return;
+  const p = ensureProg(c);
+  const info = analyzeClientBody(c);
+  const phaseNum = (c.programHistory || []).length + 1;
+  planCtx = { cid: c.id, draft: [] };
+
+  $("pl_title").textContent = "⚡ Thiết kế Lịch tập · " + c.name;
+  const chips = [
+    info.h ? `📏 ${info.h} cm` : "",
+    info.w ? `⚖️ ${fmtNum(info.w)} kg` : "",
+    info.bmi ? `BMI ${fmtNum(info.bmi)}` : "",
+    info.bf ? `BF ${fmtNum(info.bf)}%` : "",
+    `🧬 ${info.bodyLabel}`,
+    info.goal ? `🎯 ${info.goal}` : ""
+  ].filter(Boolean);
+  $("pl_stats").innerHTML = chips.map(t => `<span class="pl-chip">${esc(t)}</span>`).join("");
+
+  const defFocus = info.isFemale ? "f_glute_back" : "m_upper";
+  const defLevel = doneCount(c) >= 25 ? "advanced" : doneCount(c) >= 10 ? "intermediate" : "beginner";
+  const defDays = (c.weekly && c.weekly.days && c.weekly.days.length >= 2 && c.weekly.days.length <= 6) ? c.weekly.days.length : 4;
+  $("pl_focus").value = defFocus;
+  $("pl_level").value = defLevel;
+  $("pl_days").value = String(defDays);
+  $("pl_weeks").value = String(p.weeks || 8);
+  $("pl_inj_back").checked = info.injBack;
+  $("pl_inj_knee").checked = info.injKnee;
+  $("pl_inj_shoulder").checked = info.injShoulder;
+
+  const phaseTitle = phaseNum === 1
+    ? `Phase 1 — ${defLevel === "beginner" ? "Xây nền tảng & Kỹ thuật" : (info.isFatLoss ? "Giảm mỡ & Tăng sức bền" : "Tăng cơ nền tảng")}`
+    : `Phase ${phaseNum} — ${info.isFatLoss ? "Siết mỡ & Định hình" : "Tăng cơ & Tăng tải trọng"}`;
+  $("pl_phase").value = phaseTitle;
+  $("pl_pgoal").value = info.goal
+    ? `${info.goal}${defFocus === "f_glute_back" ? " · Ưu tiên Mông – Đùi & Lưng" : defFocus === "f_glute_max" ? " · Tập trung độ Mông – Đùi" : defFocus === "m_upper" ? " · Ưu tiên Ngực – Lưng – Vai" : ""}`
+    : "Cải thiện thể lực, chuẩn hóa kỹ thuật và tăng cơ đều toàn thân";
+
+  const hasCur = p.sessions && p.sessions.length > 0;
+  $("pl_archWrap").style.display = hasCur ? "flex" : "none";
+  $("pl_archiveOld").checked = hasCur;
+
+  buildSmartDraft();
+  $("planDlg").showModal();
+}
+
+function archiveCurrentPhase(clientId, showToastMsg) {
+  const c = data.clients.find(x => x.id === clientId);
+  if (!c) return false;
+  const p = ensureProg(c);
+  if (!p.sessions || !p.sessions.length) {
+    if (showToastMsg) toast("Chương trình hiện tại chưa có buổi tập nào để lưu.");
+    return false;
+  }
+  const snap = {
+    id: "ph" + uid(),
+    name: p.name || `Phase ${(c.programHistory.length || 0) + 1}`,
+    phaseGoal: p.phaseGoal || c.goal || "",
+    startDate: p.startDate || "",
+    endDate: today(),
+    weeks: p.weeks || 4,
+    sessions: JSON.parse(JSON.stringify(p.sessions))
+  };
+  c.programHistory.push(snap);
+  if (showToastMsg) {
+    save(); autoSyncPush(); renderClient();
+    toast(`📦 Đã lưu "${snap.name}" vào Lịch sử các Phase!`);
+  }
+  return true;
+}
+
+function phaseHistoryHtml(c) {
+  const hist = Array.isArray(c.programHistory) ? c.programHistory : [];
+  if (!hist.length) return "";
+  return `<details style="margin-top:10px">
+    <summary><span>📜 Lịch sử các Phase đã tập <span class="badge b-ok" style="margin-left:6px">${hist.length} phase</span></span></summary>
+    <div style="margin-top:8px">
+      ${hist.slice().reverse().map(ph => {
+        const sList = (ph.sessions || []).map(s =>
+          `<div style="padding:4px 0;border-top:1px dashed var(--line);font-size:12px"><b>${esc(s.name)}</b> (${(s.items || []).length} bài): ${(s.items || []).map(it => esc(it.label)).join(", ")}</div>`
+        ).join("");
+        return `<div class="ph-card">
+          <div class="row" style="gap:6px;flex-wrap:wrap">
+            <b>${esc(ph.name)}</b>
+            <span class="muted" style="margin:0;font-size:11.5px">${ph.startDate ? fmtDate(ph.startDate) + " → " : ""}${ph.endDate ? fmtDate(ph.endDate) : ""} · ${ph.weeks || 4} tuần · ${(ph.sessions || []).length}b/tuần</span>
+          </div>
+          ${ph.phaseGoal ? `<div class="muted" style="margin:3px 0 6px;font-size:12px">🎯 ${esc(ph.phaseGoal)}</div>` : ""}
+          <details style="margin:4px 0"><summary style="font-size:12px;color:var(--brand)">Xem chi tiết ${(ph.sessions || []).length} buổi tập</summary><div style="margin-top:4px">${sList}</div></details>
+          <div class="actions" style="justify-content:flex-start;gap:6px;margin-top:6px">
+            <button type="button" class="sm ghost" data-act="copyHistPhase" data-pid="${esc(ph.id)}">📋 Copy</button>
+            <button type="button" class="sm ghost" data-act="restorePhase" data-pid="${esc(ph.id)}">♻️ Dùng lại</button>
+            <span class="spacer"></span>
+            <button type="button" class="x" data-act="delHistPhase" data-pid="${esc(ph.id)}" aria-label="Xóa Phase này">✕</button>
+          </div>
+        </div>`;
+      }).join("")}
+    </div>
+  </details>`;
+}
+
+function restoreHistPhase(clientId, phId) {
+  const c = data.clients.find(x => x.id === clientId);
+  if (!c) return;
+  const p = ensureProg(c);
+  const ph = (c.programHistory || []).find(x => x.id === phId);
+  if (!ph) return;
+  if (!confirm(`Đưa "${ph.name}" lên làm chương trình tập hiện tại? (Phase đang tập hiện tại sẽ tự động lưu vào Lịch sử)`)) return;
+  if (p.sessions && p.sessions.length) archiveCurrentPhase(clientId, false);
+  c.program = {
+    name: ph.name,
+    phaseGoal: ph.phaseGoal || "",
+    startDate: today(),
+    note: "",
+    weeks: ph.weeks || 4,
+    sessions: JSON.parse(JSON.stringify(ph.sessions || [])).map(s => ({ ...s, id: uid() }))
+  };
+  openSessions.clear();
+  save(); autoSyncPush(); renderClient();
+  toast(`♻️ Đã khôi phục "${ph.name}" làm Phase hiện tại!`);
+}
+
+function deleteHistPhase(clientId, phId) {
+  const c = data.clients.find(x => x.id === clientId);
+  if (!c) return;
+  if (!confirm("Xóa Phase này khỏi Lịch sử?")) return;
+  c.programHistory = (c.programHistory || []).filter(x => x.id !== phId);
+  save(); autoSyncPush(); renderClient();
+  toast("Đã xóa Phase khỏi Lịch sử.");
+}
+
+function copyProgramZalo(c, p) {
+  if (!c || !p) return;
+  const lines = [
+    `🏋️ LỘ TRÌNH TẬP LUYỆN — ${c.name.toUpperCase()}`,
+    `📌 ${p.name || "Chương trình tập"} (${p.weeks || 4} tuần · ${(p.sessions || []).length} buổi/tuần)`
+  ];
+  if (p.phaseGoal || c.goal) lines.push(`🎯 Mục tiêu: ${p.phaseGoal || c.goal}`);
+  if (p.startDate) lines.push(`📅 Bắt đầu: ${fmtDate(p.startDate)}`);
+  lines.push("");
+  (p.sessions || []).forEach((s, idx) => {
+    lines.push(`━━ ${s.name || ("Buổi " + (idx + 1))} ━━`);
+    if (s.warmup) lines.push(`🔥 Khởi động: ${s.warmup}`);
+    (s.items || []).forEach((it, ii) => {
+      const rx = [it.sets && it.reps ? `${it.sets}×${it.reps}` : (it.sets || it.reps || ""), it.rest && it.rest !== "—" ? `nghỉ ${it.rest}` : "", it.rir ? `RIR ${it.rir}` : ""].filter(Boolean).join(" · ");
+      lines.push(`  ${ii + 1}. ${it.label}${rx ? ` (${rx})` : ""}`);
+    });
+    lines.push("");
+  });
+  lines.push("💪 Tập đúng kỹ thuật, kiểm soát nhịp thở và nhắn PT khi cần chỉnh tạ nhé!");
+  copyTextAction(lines.join("\n"), `📋 Đã chép lịch tập của ${c.name}! Dán gửi Zalo/FB ngay nhé.`);
+}
+
+$("pl_close").onclick = () => $("planDlg").close();
+["pl_days", "pl_level", "pl_focus", "pl_inj_back", "pl_inj_knee", "pl_inj_shoulder"].forEach(id => {
+  $(id).onchange = buildSmartDraft;
+});
+$("pl_regen").onclick = buildSmartDraft;
+$("pl_preview").onclick = e => {
+  const btn = e.target.closest("[data-pl-swap]");
+  if (!btn || !planCtx || !planCtx.draft) return;
+  const [si, ii] = btn.dataset.plSwap.split(":").map(Number);
+  const sess = planCtx.draft[si], it = sess && sess.items[ii];
+  if (!it) return;
+  const inj = { back: $("pl_inj_back").checked, knee: $("pl_inj_knee").checked, shoulder: $("pl_inj_shoulder").checked };
+  const level = $("pl_level").value || "beginner";
+  const used = new Set(sess.items.map(x => x.exId).filter(Boolean));
+  const nextEx = pickRandomEx(it.group || "Ngực", inj, level, used);
+  it.exId = nextEx.id || "";
+  it.label = nextEx.name;
+  renderPlanPreview();
+};
+$("pl_apply").onclick = () => {
+  if (!planCtx || !planCtx.draft || !planCtx.draft.length) return;
+  const c = data.clients.find(x => x.id === planCtx.cid);
+  if (!c) return;
+  const p = ensureProg(c);
+  if ($("pl_archiveOld").checked && p.sessions && p.sessions.length) {
+    archiveCurrentPhase(c.id, false);
+  }
+  const newSess = planCtx.draft.map(s => ({
+    id: uid(),
+    name: s.name,
+    warmup: s.warmup || "",
+    items: s.items.map(({ group, ...rest }) => rest)
+  }));
+  c.program = {
+    name: $("pl_phase").value.trim() || "Phase 1 — Chương trình tập",
+    phaseGoal: $("pl_pgoal").value.trim(),
+    startDate: today(),
+    note: "",
+    weeks: Number($("pl_weeks").value) || 8,
+    sessions: newSess
+  };
+  // Tự gợi ý gán ngày tập trong tuần nếu chưa gán hoặc số buổi thay đổi
+  const dayPresets = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5] };
+  const preset = dayPresets[newSess.length] || [0, 1, 3, 4];
+  const oldTime = (c.weekly && c.weekly.days && c.weekly.days[0] && c.weekly.days[0].t) || (c.weekly && c.weekly.time) || "";
+  c.weekly = {
+    time: oldTime,
+    days: newSess.map((s, idx) => ({ d: preset[idx] ?? idx, s: s.id, t: (c.weekly && c.weekly.days && c.weekly.days[idx] && c.weekly.days[idx].t) || oldTime }))
+  };
+  progWeek = 0;
+  openSessions.clear();
+  if (newSess[0]) openSessions.add(newSess[0].id);
+  $("planDlg").close();
+  save(); autoSyncPush(); renderClient();
+  toast(`⚡ Đã áp dụng "${c.program.name}" (${newSess.length} buổi/tuần)!`);
+};
+
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v30";
+const APP_VER = "v31";
 const SYNCED_PHOTOS_KEY = "pt-synced-photos";
 const photoDownInflight = new Map();
 function getSyncedPhotoSet() {
