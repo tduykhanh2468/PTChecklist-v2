@@ -1101,6 +1101,7 @@
     <option value="f_glute_back">Nữ — Upper / Lower (2 Lower · 2 Upper ưu tiên Mông & Lưng)</option>
     <option value="f_glute_max">Nữ — Độ Mông Đùi tối đa (3 Lower · 1 Upper)</option>
     <option value="m_upper">Nam — Ngực · Lưng · Vai (V-taper cân đối)</option>
+    <option value="kid_posture">🧒 Kid — Giảm mỡ an toàn khớp & Sửa lưng gù (Kéo 2 : Đẩy 1)</option>
     <option value="balanced">Cân bằng toàn thân</option>
   </select>
   <label style="margin-top:8px">Né vùng chấn thương / đau mỏi (tự lọc bài an toàn)</label>
@@ -2453,19 +2454,29 @@ const LIB_EXT_V34 = [
   ["Tay sau (Triceps)",["Single-Arm Cable Tricep Kickback","Overhead Rope Tricep Extension"],"Bổ sung chuẩn PT"],
   ["Khởi động / Mobility",["90/90 Hip Switch","World's Greatest Stretch","Cat-Cow Stretch","Thoracic Spine Open Book","Shoulder Dislocate (Band / PVC)","Scapular Pull-Up","Scapular Push-Up","Ankle Dorsiflexion Mobilization","Pigeon Stretch (Glute)","Couch Stretch (Hip Flexor)","Child's Pose with Lat Stretch","Band Hamstring Stretch"],"Kích hoạt & Linh hoạt khớp"]
 ];
+// 10 bài tập chuyên biệt Chỉnh gù lưng, Cổ rùa & Kid Low-Impact (v35)
+const LIB_EXT_V35 = [
+  ["Khởi động / Mobility",["Chin Tuck (Wall / Lying)","Doorway Pec Stretch","Thoracic Extension (Foam Roller / Bench)"],"Chỉnh tư thế & Sửa gù"],
+  ["Vai",["Prone Swimmer (Shoulder Mobility)","TRX Y-Fly","Band W-Pull (External Rotation)"],"Chỉnh gù lưng & Mở vai"],
+  ["Lưng dưới",["Prone Cobra"],"Chỉnh gù lưng & Dựng sống ngực"],
+  ["Đùi trước (Quads)",["Low Box Step-Up (Knee-Safe)"],"Kid · An toàn khớp gối"],
+  ["Mông",["Marching Glute Bridge"],"Kid · Kích hoạt mông & Core"],
+  ["Toàn thân / Cardio",["Medicine Ball Slam (No Jump)"],"Kid · Đốt mỡ không nhảy"]
+];
 LIB_EXT_V34.forEach(item => LIB.push(item));
+LIB_EXT_V35.forEach(item => LIB.push(item));
 const LIB_TOTAL = LIB.reduce((n, g) => n + g[1].length, 0);
 function mergeExtExercisesV34(d) {
   if (!d || !Array.isArray(d.exercises) || !d.exercises.length) return 0;
-  if (d.libMergedVer === "v34") return 0;
+  if (d.libMergedVer === "v35") return 0;
   const have = new Set(d.exercises.map(x => (x.group || "") + "|" + String(x.name || "").toLowerCase()));
   let added = 0;
-  LIB_EXT_V34.forEach(([group, names, sub], gi) => names.forEach((name, i) => {
+  [...LIB_EXT_V34, ...LIB_EXT_V35].forEach(([group, names, sub], gi) => names.forEach((name, i) => {
     const k = group + "|" + name.toLowerCase();
     if (have.has(k)) return;
     have.add(k);
     d.exercises.push({
-      id: "ev34_" + gi + "_" + i + "_" + uid().slice(-4),
+      id: "ev35_" + gi + "_" + i + "_" + uid().slice(-4),
       name, group,
       pattern: group === "Khởi động / Mobility" ? "Khởi động / Mobility" : "",
       muscle: sub || "",
@@ -2473,7 +2484,7 @@ function mergeExtExercisesV34(d) {
     });
     added++;
   }));
-  d.libMergedVer = "v34";
+  d.libMergedVer = "v35";
   return added;
 }
 function loadLib() {
@@ -2486,11 +2497,11 @@ function loadLib() {
     data.exercises.push({ id: "e" + uid() + gi + "_" + i, name, group, pattern: group === "Mang vác (Carry)" ? "Carry (mang vác)" : group === "Khởi động / Mobility" ? "Khởi động / Mobility" : "", muscle: sub || "", variations: [], regress: "", alt: "", note: "", video: "" });
     n++;
   }));
-  data.libMergedVer = "v34";
+  data.libMergedVer = "v35";
   save(); autoSyncPush(); renderEx();
   alert(`Đã thêm ${n} bài tập vào thư viện (tổng ${data.exercises.length} bài).${dup ? ` Bỏ qua ${dup} bài đã có.` : ""}`);
 }
-$("btnSeed").onclick = () => { if (confirm(`Nạp đủ ${LIB_TOTAL} bài tập (482 bài gốc + 62 bài bổ sung v34) vào thư viện? Bài đã có sẽ không bị trùng.`)) { loadLib(); setTab("exercises"); renderEx(); } };
+$("btnSeed").onclick = () => { if (confirm(`Nạp đủ ${LIB_TOTAL} bài tập (482 gốc + 62 PT + 10 Kid/Sửa gù) vào thư viện? Bài đã có sẽ không bị trùng.`)) { loadLib(); setTab("exercises"); renderEx(); } };
 $("btnClearEx").onclick = () => {
   if (data.exercises.length && confirm(`Xóa toàn bộ ${data.exercises.length} bài trong thư viện? Giáo án đã soạn vẫn giữ nguyên tên bài. Không thể hoàn tác (hãy sao lưu trước nếu cần).`)) { data.exercises = []; save(); renderEx(); }
 };
@@ -5598,7 +5609,7 @@ $("tfBody").onclick = e => {
 };
 $("tf_exportPoster").onclick = exportTransformPoster;
 
-// ---------- thiết kế Lịch tập Thông minh theo Thể trạng, Mục tiêu, Trình độ & Lịch sử Phase (v32) ----------
+// ---------- thiết kế Lịch tập Thông minh theo Thể trạng, Mục tiêu, Trình độ & Lịch sử Phase (v35) ----------
 const WARMUP_BANK = {
   lower_quad: "Xoay khớp hông 90/90 & cổ chân (2p) · Glute Bridge không tạ 2×15 · Band Monster Walk 15 bước · Bodyweight Squat chậm 15 reps",
   lower_glute: "Cat-Cow thả lỏng cột sống (10 nhịp) · Glute Bridge 2×15 · Hip Hinge với gậy/không tạ 15 reps · Leg Swing trước-sau 12 cái/bên",
@@ -5607,6 +5618,7 @@ const WARMUP_BANK = {
   upper_pull: "Band Pull-Apart 2×15 · Xoay khớp vai với gậy (Shoulder Dislocate) 12 cái · Scapular Pull-up / Nhún bả vai 12 reps · Dead Hang 20s",
   upper_push: "Xoay khớp vai & cổ tay (2p) · Band Pull-Apart 15 reps · Push-up tường/gối chậm 10 reps · 1–2 set tạ nhẹ làm nóng bài đẩy đầu tiên",
   upper_full: "Xoay khớp vai & ngực mở (2p) · Band Pull-Apart 2×15 · Scapular Push-up 12 reps · 1 set nhẹ kích hoạt Lưng & Ngực",
+  kid_posture: "Doorway Pec Stretch mở ngực 2×30s · Thoracic Extension / Cat-Cow 10 nhịp · Wall Angel trượt tường 2×10 · Chin Tuck rút cằm 2×12 (chữa cổ rùa) · Xoay hông & cổ chân",
   full_body: "Xoay toàn khớp 3p · World's Greatest Stretch 6 cái/bên · Glute Bridge 15 reps · Band Pull-Apart 15 reps · Squat không tạ 12 reps"
 };
 
@@ -5617,12 +5629,12 @@ const SLOT_PATTERNS = {
   ham_hinge: ["romanian deadlift", "stiff-leg", "cable romanian", "45° back extension (hamstring"],
   ham_curl: ["seated leg curl", "lying leg curl", "standing single-leg curl", "stability ball leg curl", "slider leg curl"],
   quad_compound: ["leg press", "hack squat", "goblet squat", "smith machine squat", "back squat", "pendulum squat", "belt squat"],
-  quad_uni: ["bulgarian", "split squat", "lunge", "leg extension", "step-down"],
+  quad_uni: ["bulgarian", "split squat", "lunge", "leg extension", "step-down", "low box step-up"],
   abduction: ["abduction", "lateral walk", "clamshell", "side-lying leg raise", "fire hydrant"],
   back_vert: ["lat pulldown", "assisted pull-up", "straight-arm pulldown", "cable pullover"],
   back_horiz: ["chest-supported", "seated cable row", "machine row", "hammer strength", "dumbbell row (single-arm)", "single-arm cable row", "seal row", "cable high row", "trx row", "kelso shrug"],
-  lower_back_iso: ["back extension", "45° back extension", "reverse hyperextension", "bird dog", "superman"],
-  rear_delt: ["face pull", "reverse pec deck", "rear delt", "band pull-apart", "cable y-raise", "prone i-y-t", "wall angel"],
+  lower_back_iso: ["back extension", "45° back extension", "reverse hyperextension", "bird dog", "superman", "prone cobra"],
+  rear_delt: ["face pull", "reverse pec deck", "rear delt", "band pull-apart", "cable y-raise", "prone i-y-t", "wall angel", "trx y-fly", "band w-pull", "prone swimmer"],
   delt_lat: ["lateral raise", "lu raise"],
   delt_press: ["shoulder press", "overhead press", "arnold press", "landmine press", "z press", "barbell press"],
   chest_press: ["incline dumbbell press", "machine chest press", "incline machine", "dumbbell bench press", "hammer strength chest", "bench press", "smith machine", "cable chest press"],
@@ -5632,7 +5644,12 @@ const SLOT_PATTERNS = {
   bi_curl: ["curl"],
   core_flex: ["crunch", "leg raise", "knee raise", "sit-up", "v-up", "toe touch", "ab wheel", "heel touch", "flutter kick", "cable lift", "woodchopper"],
   core_anti: ["plank", "dead bug", "hollow body", "pallof press", "bird dog", "stomach vacuum"],
-  calf_iso: ["calf raise", "seated calf", "standing calf", "donkey calf"]
+  calf_iso: ["calf raise", "seated calf", "standing calf", "donkey calf"],
+  kid_leg: ["box squat", "goblet squat", "low box step-up", "leg press", "wall sit", "step-up"],
+  kid_pull: ["trx row", "seated cable row", "chest-supported", "machine row", "lat pulldown", "assisted pull-up", "inverted row"],
+  kid_posture: ["face pull", "band pull-apart", "wall angel", "prone i-y-t", "trx y-fly", "band w-pull", "prone swimmer", "cable y-raise", "rear delt"],
+  kid_push: ["incline push-up", "knee push-up", "machine chest press", "cable chest press", "dumbbell bench press"],
+  kid_cardio: ["sled push", "sled pull", "battle rope", "medicine ball slam (no jump)", "incline treadmill walk", "stationary bike", "bear crawl", "rowing machine"]
 };
 
 const PATTERN_LABELS = {
@@ -5646,7 +5663,7 @@ const PATTERN_LABELS = {
   abduction: "Dạng hông / Mông trên (Abduction)",
   back_vert: "Lưng kéo dọc (Vertical Pull)",
   back_horiz: "Lưng kéo ngang (Horizontal Row)",
-  lower_back_iso: "Lưng dưới ổn định (Back Extension)",
+  lower_back_iso: "Lưng dưới / Dựng sống (Cobra / Extension)",
   rear_delt: "Vai sau / Mở lưng (Rear Delt)",
   delt_lat: "Vai giữa (Lateral Raise)",
   delt_press: "Đẩy vai dọc (Overhead Press)",
@@ -5657,7 +5674,12 @@ const PATTERN_LABELS = {
   bi_curl: "Tay trước gập (Curl)",
   core_flex: "Gập bụng (Crunch / Leg Raise)",
   core_anti: "Core giữ ổn định (Plank / Dead Bug)",
-  calf_iso: "Nhón bắp chân (Calf Raise)"
+  calf_iso: "Nhón bắp chân (Calf Raise)",
+  kid_leg: "Chân an toàn khớp gối (Box Squat / Step-Up)",
+  kid_pull: "Kéo mở lưng sửa gù (Kid Pull)",
+  kid_posture: "Mở vai & Sửa gù lưng (Posture)",
+  kid_push: "Đẩy nhẹ giữ cân bằng (Kid Push)",
+  kid_cardio: "Đốt mỡ vui an toàn khớp (Low-Impact)"
 };
 
 function detectExercisePattern(label, group) {
@@ -5674,7 +5696,8 @@ function detectExercisePattern(label, group) {
     "Tay sau (Triceps)": ["tri_pushdown", "tri_ext"],
     "Tay trước (Biceps)": ["bi_curl"],
     "Bụng": ["core_anti", "core_flex"],
-    "Bắp chân": ["calf_iso"]
+    "Bắp chân": ["calf_iso"],
+    "Toàn thân / Cardio": ["kid_cardio"]
   };
   const candidates = (group && byGroup[group]) ? byGroup[group] : Object.keys(SLOT_PATTERNS);
   for (const p of candidates) {
@@ -5686,9 +5709,10 @@ function detectExercisePattern(label, group) {
 const INJURY_BAN = {
   back: ["deadlift", "good morning", "barbell row", "bent over", "back squat", "front squat", "hyperextension", "jefferson", "t-bar"],
   knee: ["jump", "burpee", "pistol", "sissy", "lunge", "bulgarian", "split squat", "step-up", "step up", "squat"],
-  shoulder: ["behind the neck", "upright row", "dip", "overhead press", "military press", "arnold", "snatch", "handstand"]
+  shoulder: ["behind the neck", "upright row", "dip", "overhead press", "military press", "arnold", "snatch", "handstand"],
+  kid: ["jump", "burpee", "back squat", "front squat", "deadlift", "good morning", "overhead press", "barbell row", "behind the neck", "sprint", "tuck", "plyo", "snatch", "clean"]
 };
-const BEGINNER_PREFER = ["machine", "cable", "leg press", "lat pulldown", "seated", "chest-supported", "dumbbell", "goblet", "glute bridge", "hip thrust", "plank", "deadbug", "curl", "extension", "abduction", "press", "row", "fly", "raise"];
+const BEGINNER_PREFER = ["machine", "cable", "leg press", "lat pulldown", "seated", "chest-supported", "dumbbell", "goblet", "glute bridge", "hip thrust", "plank", "deadbug", "curl", "extension", "abduction", "press", "row", "fly", "raise", "trx", "band", "wall", "prone", "box squat", "step-up", "sled"];
 
 let planCtx = null;
 const sl = (g, p) => ({ g, p: p || "" });
@@ -5713,13 +5737,82 @@ function analyzeClientBody(c) {
   const injBack = /lưng|cột sống|đĩa đệm|thoát vị/.test(hTxt);
   const injKnee = /gối|dây chằng|sụn/.test(hTxt);
   const injShoulder = /vai|khớp vai|chóp xoay/.test(hTxt);
-  const nameL = String(c.name || "").toLowerCase();
-  const isFemale = /thị|chị|cô|em yêu|ngân|mai|hà|huệ|thảo|linh|hiền|hoài|kim|my|anh thư|ngọc|trang|hương|vy|nhi|yến/.test(nameL);
-  return { w, h, bf, bmi, goal, isFatLoss, isMaxCut, isGainWeight, isGainMuscle, bodyType, bodyLabel, injBack, injKnee, injShoulder, isFemale };
+  const nameL = (String(c.name || "") + " " + String(c.nickname || "")).toLowerCase();
+  const bd = nextBirthday(c.dob), age = bd ? (bd.days === 0 ? bd.age : bd.age - 1) : null;
+  const isKid = (age !== null && age > 0 && age <= 16) || /\bcháu\b|\bbé\b|\bkid\b/.test(nameL);
+  const isFemale = !isKid && /thị|chị|cô|em yêu|ngân|mai|hà|huệ|thảo|linh|hiền|hoài|kim|my|anh thư|ngọc|trang|hương|vy|nhi|yến/.test(nameL);
+  return { w, h, bf, bmi, age, goal, isFatLoss, isMaxCut, isGainWeight, isGainMuscle, bodyType, bodyLabel, injBack, injKnee, injShoulder, isFemale, isKid };
 }
 
 function getSplitDef(days, focus) {
   const d = Number(days) || 4;
+  if (focus === "kid_posture") {
+    // Lịch Full Body an toàn khớp & sửa lưng gù cho Kid (Kéo/Mở lưng 2-3 : Đẩy 1, không nhảy, không đè cột sống)
+    const kidTemplates = [
+      {
+        name: "Buổi 1 · Full Body A (Mở lưng · Chân an toàn gối · Core)",
+        warmKey: "kid_posture",
+        slots: [
+          sl("Đùi trước (Quads)", "kid_leg"),
+          sl("Lưng xô", "kid_pull"),
+          sl("Vai", "kid_posture"),
+          sl("Ngực", "kid_push"),
+          sl("Mông", "glute_thrust"),
+          sl("Bụng", "core_anti"),
+          sl("Lưng dưới", "lower_back_iso"),
+          sl("Toàn thân / Cardio", "kid_cardio")
+        ]
+      },
+      {
+        name: "Buổi 2 · Full Body B (Sửa gù lưng · Đốt mỡ vui Low-Impact)",
+        warmKey: "kid_posture",
+        slots: [
+          sl("Lưng xô", "kid_pull"),
+          sl("Vai", "kid_posture"),
+          sl("Đùi trước (Quads)", "kid_leg"),
+          sl("Lưng dưới", "lower_back_iso"),
+          sl("Bụng", "core_anti"),
+          sl("Mang vác (Carry)"),
+          sl("Vai", "kid_posture"),
+          sl("Toàn thân / Cardio", "kid_cardio")
+        ]
+      },
+      {
+        name: "Buổi 3 · Full Body C (Kéo mở vai · Mông Core · Vận động)",
+        warmKey: "kid_posture",
+        slots: [
+          sl("Đùi trước (Quads)", "kid_leg"),
+          sl("Lưng xô", "kid_pull"),
+          sl("Vai", "kid_posture"),
+          sl("Ngực", "kid_push"),
+          sl("Mông", "glute_thrust"),
+          sl("Bụng", "core_anti"),
+          sl("Lưng dưới", "lower_back_iso"),
+          sl("Toàn thân / Cardio", "kid_cardio")
+        ]
+      },
+      {
+        name: "Buổi 4 · Full Body D (Mặt sau sửa dáng · Đốt calo không hại gối)",
+        warmKey: "kid_posture",
+        slots: [
+          sl("Lưng xô", "kid_pull"),
+          sl("Vai", "kid_posture"),
+          sl("Mông", "glute_thrust"),
+          sl("Lưng dưới", "lower_back_iso"),
+          sl("Đùi trước (Quads)", "kid_leg"),
+          sl("Bụng", "core_anti"),
+          sl("Mang vác (Carry)"),
+          sl("Toàn thân / Cardio", "kid_cardio")
+        ]
+      }
+    ];
+    const out = [];
+    for (let i = 0; i < d; i++) {
+      const tpl = kidTemplates[i % kidTemplates.length];
+      out.push({ ...tpl, name: i < 4 ? tpl.name : `Buổi ${i + 1} · Full Body Sửa gù & Đốt mỡ vui` });
+    }
+    return out;
+  }
   if (d === 2) {
     return [
       { name: "Buổi 1 · Full Body A (Mông · Đùi trước · Lưng kéo dọc)", warmKey: "full_body", slots: [sl("Mông", "glute_thrust"), sl("Đùi trước (Quads)", "quad_compound"), sl("Lưng xô", "back_vert"), sl("Ngực", "chest_press"), sl("Đùi sau (Hamstrings)", "ham_curl"), sl("Vai", "delt_lat"), sl("Bụng"), sl("Đùi trong / Đùi ngoài", "abduction")] },
@@ -5921,9 +6014,14 @@ function getSplitDef(days, focus) {
   ];
 }
 
-function getPrescription(info, level, slotGroup, idx) {
+function getPrescription(info, level, slotGroup, idx, focus) {
   const isCardio = slotGroup === "Toàn thân / Cardio";
   const isCore = slotGroup === "Bụng" || slotGroup === "Bắp chân";
+  if (focus === "kid_posture") {
+    if (isCardio) return { sets: "3", reps: "30–40 giây", rest: "30s", rir: "" };
+    if (slotGroup === "Mang vác (Carry)") return { sets: "3", reps: "20–30m", rest: "45s", rir: "" };
+    return { sets: "3", reps: "12–15", rest: "60s", rir: "2–3" };
+  }
   const isMain = idx < 2 && !isCardio && !isCore;
   if (isCardio) return { sets: "1", reps: info.isMaxCut ? "15 phút" : "10–12 phút", rest: "—", rir: "" };
   if (isCore) return { sets: "3", reps: "15–20", rest: "45s", rir: "2" };
@@ -5948,7 +6046,8 @@ function filterPoolForGroup(group, pattern, inj, level, usedIds) {
   const banned = [
     ...(inj.back ? INJURY_BAN.back : []),
     ...(inj.knee ? INJURY_BAN.knee : []),
-    ...(inj.shoulder ? INJURY_BAN.shoulder : [])
+    ...(inj.shoulder ? INJURY_BAN.shoulder : []),
+    ...(inj.kid ? INJURY_BAN.kid : [])
   ];
   const safe = all.filter(e => {
     const n = e.name.toLowerCase();
@@ -5985,7 +6084,7 @@ function calcWeeklyVolume(draft) {
     else if (g === "Đùi trong / Đùi ngoài") v.abd += st;
     else if (g === "Đùi sau (Hamstrings)") v.ham += st;
     else if (g === "Lưng xô" || g === "Lưng dưới" || g === "Cầu vai (Traps)") v.back += st;
-    else if (g === "Vai" && p === "rear_delt") v.rear += st;
+    else if (g === "Vai" && (p === "rear_delt" || p === "kid_posture")) v.rear += st;
     else if (g === "Đùi trước (Quads)") v.quad += st;
     else if (g === "Bụng") v.core += st;
     else if (g === "Ngực" || g === "Vai" || g === "Tay trước (Biceps)" || g === "Tay sau (Triceps)") v.upper += st;
@@ -6001,13 +6100,17 @@ function buildSmartDraft() {
   const days = Number($("pl_days").value) || 4;
   const level = $("pl_level").value || "beginner";
   const focus = $("pl_focus").value || "f_lul_fb";
+  const isKidMode = focus === "kid_posture";
   const inj = {
     back: $("pl_inj_back").checked,
     knee: $("pl_inj_knee").checked,
-    shoulder: $("pl_inj_shoulder").checked
+    shoulder: $("pl_inj_shoulder").checked,
+    kid: isKidMode
   };
-  const countPerSess = level === "beginner" ? 5 : level === "intermediate" ? 7 : 8;
-  const needCardio = info.isFatLoss || info.bodyType === "high_bf";
+  const countPerSess = isKidMode
+    ? (level === "beginner" ? 6 : level === "intermediate" ? 7 : 8)
+    : (level === "beginner" ? 5 : level === "intermediate" ? 7 : 8);
+  const needCardio = isKidMode || info.isFatLoss || info.bodyType === "high_bf";
   const defs = getSplitDef(days, focus);
   const usedGlobal = new Set();
 
@@ -6020,9 +6123,9 @@ function buildSmartDraft() {
     let chosenSlots = slots.slice(0, countPerSess);
     // Đảm bảo khách tập 8 bài/buổi LUÔN CÓ BỤNG ở mọi buổi
     if (countPerSess >= 8 && !chosenSlots.some(s => s.g === "Bụng")) {
-      chosenSlots[chosenSlots.length - 1] = sl("Bụng", "");
+      chosenSlots[chosenSlots.length - 1] = sl("Bụng", isKidMode ? "core_anti" : "");
     }
-    // Nếu cần chèn Cardio (giảm mỡ) thì thay slot phụ cuối cùng nhưng KHÔNG bao giờ đè lên Bụng khi tập 8 bài
+    // Nếu cần chèn Cardio (giảm mỡ / Kid) thì thay slot phụ cuối cùng nhưng KHÔNG bao giờ đè lên Bụng khi tập 8 bài
     if (needCardio && !chosenSlots.some(s => s.g === "Toàn thân / Cardio")) {
       let repIdx = chosenSlots.length - 1;
       if (countPerSess >= 8 && chosenSlots[repIdx].g === "Bụng") {
@@ -6030,7 +6133,7 @@ function buildSmartDraft() {
           if (chosenSlots[k].g !== "Bụng") { repIdx = k; break; }
         }
       }
-      chosenSlots[repIdx] = sl("Toàn thân / Cardio", "");
+      chosenSlots[repIdx] = sl("Toàn thân / Cardio", isKidMode ? "kid_cardio" : "");
     }
     const items = chosenSlots.map((slotObj, idx) => {
       let ex = pickRandomEx(slotObj.g, slotObj.p, inj, level, usedGlobal);
@@ -6066,15 +6169,18 @@ function renderPlanPreview() {
   const vol = calcWeeklyVolume(planCtx.draft);
   const focus = $("pl_focus").value || "f_lul_fb";
   const isF = focus.startsWith("f_");
+  const isKidMode = focus === "kid_posture";
   const volChips = [
+    `🦅 Lưng: ${vol.back}${vol.rear ? ` (+${vol.rear} mở vai/sửa gù)` : ""} set`,
     `🍑 Mông: ${vol.glute}${vol.abd ? ` (+${vol.abd} dạng hông)` : ""} set`,
-    `🦵 Đùi sau: ${vol.ham} set`,
-    `🦅 Lưng: ${vol.back}${vol.rear ? ` (+${vol.rear} vai sau)` : ""} set`,
+    vol.ham ? `🦵 Đùi sau: ${vol.ham} set` : "",
     `🦵 Đùi trước: ${vol.quad} set`,
-    `🔥 Bụng: ${vol.core} set`,
-    vol.upper ? `💪 Ngực/Vai/Tay: ${vol.upper} set` : ""
+    `🔥 Bụng/Core: ${vol.core} set`,
+    vol.upper ? `💪 Đẩy/Thân trên: ${vol.upper} set` : ""
   ].filter(Boolean);
-  const volNote = isF
+  const volNote = isKidMode
+    ? "Chuẩn Kid béo phì & lưng gù: Tỉ lệ Kéo/Mở lưng : Đẩy ≥ 2:1 · Tự loại bỏ bài nhảy & tạ đè cột sống · Tạ nhẹ chuẩn form (RIR 2–3) + Đốt mỡ vui không hại khớp gối."
+    : isF
     ? (focus === "f_lul_fb"
       ? "Chuẩn MAV nữ: Mông 3 buổi/tuần · Đùi sau đủ Hip Hinge + Leg Curl · Lưng đủ Kéo dọc + Kéo ngang + Vai sau · Buổi 4 dồn mặt sau tối đa."
       : focus === "f_fullbody4"
@@ -6118,7 +6224,8 @@ function pickSwapSamePattern(group, pattern, curExId, curLabel, inj, level, othe
   const banned = [
     ...(inj && inj.back ? INJURY_BAN.back : []),
     ...(inj && inj.knee ? INJURY_BAN.knee : []),
-    ...(inj && inj.shoulder ? INJURY_BAN.shoulder : [])
+    ...(inj && inj.shoulder ? INJURY_BAN.shoulder : []),
+    ...(inj && inj.kid ? INJURY_BAN.kid : [])
   ];
   let pool = all.filter(e => !effGroup || (e.group || "") === effGroup);
   if (banned.length) {
@@ -6162,7 +6269,7 @@ function swapLiveItem(clientId, sessIdx, itemIdx) {
   const it = sess && sess.items && sess.items[itemIdx];
   if (!it) return;
   const info = analyzeClientBody(c);
-  const inj = { back: info.injBack, knee: info.injKnee, shoulder: info.injShoulder };
+  const inj = { back: info.injBack, knee: info.injKnee, shoulder: info.injShoulder, kid: info.isKid };
   const otherIds = new Set(sess.items.filter((_, idx) => idx !== itemIdx).map(x => x.exId).filter(Boolean));
   const { ex, effGroup, effPattern } = pickSwapSamePattern(it.group || "", it.pattern || "", it.exId || "", it.label, inj, "", otherIds);
   const patName = (effPattern && PATTERN_LABELS[effPattern]) ? PATTERN_LABELS[effPattern] : (effGroup || "cùng nhóm cơ");
@@ -6192,6 +6299,7 @@ function openPlanBuilder(clientId) {
 
   $("pl_title").textContent = "⚡ Thiết kế Lịch tập · " + c.name;
   const chips = [
+    info.isKid ? "🧒 Kid / Thanh thiếu niên" : "",
     info.h ? `📏 ${info.h} cm` : "",
     info.w ? `⚖️ ${fmtNum(info.w)} kg` : "",
     info.bmi ? `BMI ${fmtNum(info.bmi)}` : "",
@@ -6201,9 +6309,9 @@ function openPlanBuilder(clientId) {
   ].filter(Boolean);
   $("pl_stats").innerHTML = chips.map(t => `<span class="pl-chip">${esc(t)}</span>`).join("");
 
-  const defFocus = info.isFemale ? "f_lul_fb" : "m_upper";
-  const defLevel = doneCount(c) >= 25 ? "advanced" : doneCount(c) >= 10 ? "intermediate" : "beginner";
-  const defDays = (c.weekly && c.weekly.days && c.weekly.days.length >= 2 && c.weekly.days.length <= 6) ? c.weekly.days.length : 4;
+  const defFocus = info.isKid ? "kid_posture" : (info.isFemale ? "f_lul_fb" : "m_upper");
+  const defLevel = info.isKid ? "beginner" : (doneCount(c) >= 25 ? "advanced" : doneCount(c) >= 10 ? "intermediate" : "beginner");
+  const defDays = (c.weekly && c.weekly.days && c.weekly.days.length >= 2 && c.weekly.days.length <= 6) ? c.weekly.days.length : (info.isKid ? 3 : 4);
   $("pl_focus").value = defFocus;
   $("pl_level").value = defLevel;
   $("pl_days").value = String(defDays);
@@ -6212,13 +6320,17 @@ function openPlanBuilder(clientId) {
   $("pl_inj_knee").checked = info.injKnee;
   $("pl_inj_shoulder").checked = info.injShoulder;
 
-  const phaseTitle = phaseNum === 1
-    ? `Phase 1 — ${defLevel === "beginner" ? "Xây nền tảng & Kỹ thuật" : (info.isFatLoss ? "Giảm mỡ & Tăng sức bền" : "Tăng cơ nền tảng")}`
-    : `Phase ${phaseNum} — ${info.isFatLoss ? "Siết mỡ & Định hình" : "Tăng cơ & Tăng tải trọng"}`;
+  const phaseTitle = info.isKid
+    ? `Phase ${phaseNum} — Giảm mỡ an toàn khớp & Sửa lưng gù`
+    : (phaseNum === 1
+      ? `Phase 1 — ${defLevel === "beginner" ? "Xây nền tảng & Kỹ thuật" : (info.isFatLoss ? "Giảm mỡ & Tăng sức bền" : "Tăng cơ nền tảng")}`
+      : `Phase ${phaseNum} — ${info.isFatLoss ? "Siết mỡ & Định hình" : "Tăng cơ & Tăng tải trọng"}`);
   $("pl_phase").value = phaseTitle;
-  $("pl_pgoal").value = info.goal
-    ? `${info.goal}${defFocus === "f_lul_fb" || defFocus === "f_fullbody4" || defFocus === "f_glute_back" ? " · Ưu tiên Mông – Đùi sau & Lưng" : defFocus === "f_glute_max" ? " · Tập trung độ Mông – Đùi" : defFocus === "m_upper" ? " · Ưu tiên Ngực – Lưng – Vai" : ""}`
-    : "Cải thiện thể lực, chuẩn hóa kỹ thuật và tăng cơ đều toàn thân";
+  $("pl_pgoal").value = info.isKid
+    ? "Giảm mỡ an toàn khớp gối, mở ngực – khỏe lưng trên sửa gù & cổ rùa, tăng vận động vui vẻ"
+    : (info.goal
+      ? `${info.goal}${defFocus === "f_lul_fb" || defFocus === "f_fullbody4" || defFocus === "f_glute_back" ? " · Ưu tiên Mông – Đùi sau & Lưng" : defFocus === "f_glute_max" ? " · Tập trung độ Mông – Đùi" : defFocus === "m_upper" ? " · Ưu tiên Ngực – Lưng – Vai" : ""}`
+      : "Cải thiện thể lực, chuẩn hóa kỹ thuật và tăng cơ đều toàn thân");
 
   const hasCur = p.sessions && p.sessions.length > 0;
   $("pl_archWrap").style.display = hasCur ? "flex" : "none";
@@ -6345,7 +6457,7 @@ $("pl_preview").onclick = e => {
   const [si, ii] = btn.dataset.plSwap.split(":").map(Number);
   const sess = planCtx.draft[si], it = sess && sess.items[ii];
   if (!it) return;
-  const inj = { back: $("pl_inj_back").checked, knee: $("pl_inj_knee").checked, shoulder: $("pl_inj_shoulder").checked };
+  const inj = { back: $("pl_inj_back").checked, knee: $("pl_inj_knee").checked, shoulder: $("pl_inj_shoulder").checked, kid: $("pl_focus").value === "kid_posture" };
   const level = $("pl_level").value || "beginner";
   const otherIds = new Set(sess.items.filter((_, idx) => idx !== ii).map(x => x.exId).filter(Boolean));
   const { ex, effGroup, effPattern } = pickSwapSamePattern(it.group || "", it.pattern || "", it.exId || "", it.label, inj, level, otherIds);
@@ -6399,7 +6511,7 @@ $("pl_apply").onclick = () => {
 
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v34";
+const APP_VER = "v35";
 const SYNCED_PHOTOS_KEY = "pt-synced-photos";
 const photoDownInflight = new Map();
 function getSyncedPhotoSet() {
