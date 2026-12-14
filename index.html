@@ -4898,6 +4898,12 @@ async function hydrateThumbs(root) {
 const bodyList = c => (c.body || []).slice().sort((a, b) => a.date.localeCompare(b.date));
 const bodyLabel = i => i === 0 ? "Đầu vào" : "Lần " + (i + 1);
 const shortDate = s => fmtDate(s).replace(/\/\d{2}(\d{2})$/, "/$1");
+function isClientExpired(c) {
+  const end = c && c.pkg && c.pkg.end;
+  if (end && /^\d{4}-\d{2}-\d{2}$/.test(end) && end < today()) return true;
+  const pace = typeof pkgPaceInfo === "function" ? pkgPaceInfo(c, 4) : null;
+  return !!(pace && pace.status === "expired");
+}
 function nextBodyCheckInfo(c) {
   const list = bodyList(c);
   if (!list.length) return null;
@@ -4977,7 +4983,7 @@ function bodyHtml(c) {
   const entries = list.map((e, i) => `<div class="row" style="padding:8px 0;border-top:1px solid var(--line)">
       <span>${bodyLabel(i)} · ${fmtDate(e.date)}${(e.photos || []).length ? ` · ${e.photos.length} ảnh` : ""}</span>
       <span class="mv">${(e.photos || []).length ? `<button class="sm ghost" data-act="bodyShare" data-id="${esc(e.id)}" title="Lưu ảnh lần đo này vào Ảnh / gửi Zalo">📤 Ảnh</button>` : ""}<button class="sm ghost" data-act="bodyEdit" data-id="${esc(e.id)}">Sửa</button></span></div>`).join("");
-  const bInfo = nextBodyCheckInfo(c);
+  const bInfo = isClientExpired(c) ? null : nextBodyCheckInfo(c);
   const bGcal = bInfo ? bodyGcalUrl(c, bInfo) : "";
   const bRemHtml = bInfo ? (() => {
     const cls = bInfo.daysLeft < 0 ? "n-bad" : (bInfo.daysLeft <= 3 ? "n-warn" : "");
@@ -8063,7 +8069,7 @@ $("pl_apply").onclick = () => {
 
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v51";
+const APP_VER = "v52";
 const SYNCED_PHOTOS_KEY = "pt-synced-photos";
 const photoDownInflight = new Map();
 function getSyncedPhotoSet() {
@@ -8219,6 +8225,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && sb
 function collectNotifications() {
   const items = [];
   data.clients.forEach(c => {
+    if (isClientExpired(c)) return;
     const label = c.nickname && fold(c.nickname) !== fold(c.name) ? `${c.name} (${c.nickname})` : c.name;
     const pace = pkgPaceInfo(c, 4);
     if (pace) {
