@@ -1856,7 +1856,7 @@ function itemRows(x, s, ii, it) {
   return `<div class="irow2">
       <div class="itop">
         <div class="iname"><span>${esc(it.label)}</span></div>
-        <div class="mv"><button class="x" data-act="extra" ${at} title="Chi tiết (RPE, RIR, tempo, nghỉ)" aria-label="Chi tiết">⋯</button><button class="x" data-act="delItem" ${at} aria-label="Bỏ bài này">✕</button></div>
+        <div class="mv"><button class="x" data-act="swapItem" ${at} title="Đổi bài khác cùng chuyển động" aria-label="Đổi bài cùng chuyển động">🔄</button><button class="x" data-act="extra" ${at} title="Chi tiết (RPE, RIR, tempo, nghỉ)" aria-label="Chi tiết">⋯</button><button class="x" data-act="delItem" ${at} aria-label="Bỏ bài này">✕</button></div>
       </div>
       <div class="ifields">
         ${fld("sets", "Set", it.sets, "numeric")}
@@ -2163,6 +2163,7 @@ cv.addEventListener("click", e => {
   }
   if (act === "restorePhase") { restoreHistPhase(c.id, b.dataset.pid); return; }
   if (act === "delHistPhase") { deleteHistPhase(c.id, b.dataset.pid); return; }
+  if (act === "swapItem") { swapLiveItem(c.id, s, i); return; }
   if (act === "photo") { openPhoto(b.dataset.pid, b.dataset.cap); return; }
   if (act === "edit") return openForm(curId);
   if (act === "renew") return openRenewForm(curId);
@@ -5585,9 +5586,64 @@ const SLOT_PATTERNS = {
   lower_back_iso: ["back extension", "45° back extension", "reverse hyperextension", "bird dog", "superman"],
   rear_delt: ["face pull", "reverse pec deck", "rear delt", "band pull-apart"],
   delt_lat: ["lateral raise", "lu raise"],
-  chest_press: ["incline dumbbell press", "machine chest press", "incline machine", "dumbbell bench press", "hammer strength chest"],
+  delt_press: ["shoulder press", "overhead press", "arnold press", "landmine press", "z press", "barbell press"],
+  chest_press: ["incline dumbbell press", "machine chest press", "incline machine", "dumbbell bench press", "hammer strength chest", "bench press", "smith machine"],
+  chest_fly: ["fly", "pec deck", "cable crossover"],
+  tri_pushdown: ["pushdown", "cable kickback", "cross-body cable"],
+  tri_ext: ["overhead", "skull crusher", "tricep extension", "dips"],
+  bi_curl: ["curl"],
+  core_flex: ["crunch", "leg raise", "knee raise", "sit-up", "v-up", "toe touch", "ab wheel", "heel touch", "flutter kick"],
+  core_anti: ["plank", "dead bug", "hollow body", "pallof press", "bird dog", "stomach vacuum"],
   calf_iso: ["calf raise", "seated calf", "standing calf", "donkey calf"]
 };
+
+const PATTERN_LABELS = {
+  glute_thrust: "Duỗi hông đỉnh (Hip Thrust / Bridge)",
+  glute_stretch: "Kéo giãn mông (Lunge / Step-Up)",
+  glute_iso: "Cô lập mông (Kickback / Hyper)",
+  ham_hinge: "Gập hông đùi sau (Hip Hinge / RDL)",
+  ham_curl: "Gập gối đùi sau (Leg Curl)",
+  quad_compound: "Đẩy chân đa khớp (Squat / Leg Press)",
+  quad_uni: "Chân đơn / Đùi trước (Split / Extension)",
+  abduction: "Dạng hông / Mông trên (Abduction)",
+  back_vert: "Lưng kéo dọc (Vertical Pull)",
+  back_horiz: "Lưng kéo ngang (Horizontal Row)",
+  lower_back_iso: "Lưng dưới ổn định (Back Extension)",
+  rear_delt: "Vai sau / Mở lưng (Rear Delt)",
+  delt_lat: "Vai giữa (Lateral Raise)",
+  delt_press: "Đẩy vai dọc (Overhead Press)",
+  chest_press: "Đẩy ngực (Chest Press)",
+  chest_fly: "Ép ngực (Chest Fly)",
+  tri_pushdown: "Tay sau kéo cáp (Pushdown)",
+  tri_ext: "Tay sau duỗi (Extension)",
+  bi_curl: "Tay trước gập (Curl)",
+  core_flex: "Gập bụng (Crunch / Leg Raise)",
+  core_anti: "Core giữ ổn định (Plank / Dead Bug)",
+  calf_iso: "Nhón bắp chân (Calf Raise)"
+};
+
+function detectExercisePattern(label, group) {
+  const n = String(label || "").toLowerCase();
+  const byGroup = {
+    "Mông": ["glute_thrust", "glute_stretch", "glute_iso"],
+    "Đùi sau (Hamstrings)": ["ham_hinge", "ham_curl"],
+    "Đùi trước (Quads)": ["quad_compound", "quad_uni"],
+    "Đùi trong / Đùi ngoài": ["abduction"],
+    "Lưng xô": ["back_vert", "back_horiz"],
+    "Lưng dưới": ["lower_back_iso"],
+    "Vai": ["rear_delt", "delt_lat", "delt_press"],
+    "Ngực": ["chest_fly", "chest_press"],
+    "Tay sau (Triceps)": ["tri_pushdown", "tri_ext"],
+    "Tay trước (Biceps)": ["bi_curl"],
+    "Bụng": ["core_anti", "core_flex"],
+    "Bắp chân": ["calf_iso"]
+  };
+  const candidates = (group && byGroup[group]) ? byGroup[group] : Object.keys(SLOT_PATTERNS);
+  for (const p of candidates) {
+    if ((SLOT_PATTERNS[p] || []).some(k => n.includes(k))) return p;
+  }
+  return "";
+}
 
 const INJURY_BAN = {
   back: ["deadlift", "good morning", "barbell row", "bent over", "back squat", "front squat", "hyperextension", "jefferson", "t-bar"],
@@ -6001,17 +6057,91 @@ function renderPlanPreview() {
         <span class="badge b-ok">${s.items.length} bài</span>
       </div>
       <div class="muted" style="margin:0 0 6px;font-size:12px;color:var(--warn)">🔥 <b>Khởi động:</b> ${esc(s.warmup)}</div>
-      ${s.items.map((it, ii) => `
-        <div class="pl-exrow">
+      ${s.items.map((it, ii) => {
+        const pat = it.pattern || detectExercisePattern(it.label, it.group);
+        const patLbl = (pat && PATTERN_LABELS[pat]) ? PATTERN_LABELS[pat] : (it.group || "");
+        return `<div class="pl-exrow">
           <div>
             <b>${ii + 1}. ${esc(it.label)}</b>
-            <div class="muted" style="margin:0;font-size:11.5px">${esc(it.group || "")} · ${esc(it.sets)} set × ${esc(it.reps)}${it.rest && it.rest !== "—" ? ` · Nghỉ ${esc(it.rest)}` : ""}${it.rir ? ` · RIR ${esc(it.rir)}` : ""}</div>
+            <div class="muted" style="margin:0;font-size:11.5px">${esc(patLbl)} · ${esc(it.sets)} set × ${esc(it.reps)}${it.rest && it.rest !== "—" ? ` · Nghỉ ${esc(it.rest)}` : ""}${it.rir ? ` · RIR ${esc(it.rir)}` : ""}</div>
           </div>
-          <button type="button" class="sm ghost" data-pl-swap="${si}:${ii}" title="Đổi sang bài khác cùng nhóm cơ & chuyển động">🎲 Đổi</button>
-        </div>
-      `).join("")}
+          <button type="button" class="sm ghost" data-pl-swap="${si}:${ii}" title="Đổi sang bài khác cùng chuyển động: ${esc(patLbl)}">🔄 Đổi</button>
+        </div>`;
+      }).join("")}
     </div>
   `).join("");
+}
+
+function pickSwapSamePattern(group, pattern, curExId, curLabel, inj, level, otherIds) {
+  const all = (data.exercises || []).filter(e => e && e.name);
+  const curEx = all.find(e => (curExId && e.id === curExId) || e.name.toLowerCase() === String(curLabel || "").toLowerCase());
+  const effGroup = group || (curEx && curEx.group) || "";
+  const effPattern = pattern || detectExercisePattern(curLabel || (curEx && curEx.name), effGroup);
+  const banned = [
+    ...(inj && inj.back ? INJURY_BAN.back : []),
+    ...(inj && inj.knee ? INJURY_BAN.knee : []),
+    ...(inj && inj.shoulder ? INJURY_BAN.shoulder : [])
+  ];
+  let pool = all.filter(e => !effGroup || (e.group || "") === effGroup);
+  if (banned.length) {
+    const safe = pool.filter(e => !banned.some(k => e.name.toLowerCase().includes(k)));
+    if (safe.length) pool = safe;
+  }
+  // Khóa chặt theo đúng chuyển động (pattern) — tuyệt đối không đổi linh tinh sang chuyển động khác
+  if (effPattern && SLOT_PATTERNS[effPattern]) {
+    const kws = SLOT_PATTERNS[effPattern];
+    const patPool = pool.filter(e => kws.some(k => e.name.toLowerCase().includes(k)));
+    if (patPool.length) pool = patPool;
+  }
+  if (level === "beginner") {
+    const pref = pool.filter(e => BEGINNER_PREFER.some(k => e.name.toLowerCase().includes(k)));
+    if (pref.length >= 2) pool = pref;
+  }
+  const curL = String(curLabel || "").toLowerCase();
+  const notCur = pool.filter(e => e.id !== curExId && e.name.toLowerCase() !== curL);
+  if (!notCur.length) return { ex: null, effGroup, effPattern };
+  const fresh = notCur.filter(e => !(otherIds && otherIds.has(e.id)));
+  const candidates = fresh.length ? fresh : notCur;
+  // Xoay vòng tuần tự trong nhóm cùng chuyển động để bấm nhiều lần xem hết các bài mà không trùng lặp khó chịu
+  const curIdx = pool.findIndex(e => e.id === curExId || e.name.toLowerCase() === curL);
+  let picked = candidates[0];
+  if (curIdx >= 0) {
+    for (let step = 1; step <= pool.length; step++) {
+      const cand = pool[(curIdx + step) % pool.length];
+      if (candidates.some(x => x.id === cand.id)) { picked = cand; break; }
+    }
+  } else {
+    picked = candidates[Math.floor(Math.random() * candidates.length)];
+  }
+  return { ex: picked, effGroup, effPattern };
+}
+
+function swapLiveItem(clientId, sessIdx, itemIdx) {
+  const c = data.clients.find(x => x.id === clientId);
+  if (!c) return;
+  const p = ensureProg(c);
+  const sess = p.sessions && p.sessions[sessIdx];
+  const it = sess && sess.items && sess.items[itemIdx];
+  if (!it) return;
+  const info = analyzeClientBody(c);
+  const inj = { back: info.injBack, knee: info.injKnee, shoulder: info.injShoulder };
+  const otherIds = new Set(sess.items.filter((_, idx) => idx !== itemIdx).map(x => x.exId).filter(Boolean));
+  const { ex, effGroup, effPattern } = pickSwapSamePattern(it.group || "", it.pattern || "", it.exId || "", it.label, inj, "", otherIds);
+  const patName = (effPattern && PATTERN_LABELS[effPattern]) ? PATTERN_LABELS[effPattern] : (effGroup || "cùng nhóm cơ");
+  if (!ex) {
+    toast(`Chưa có bài thay thế khác trong chuyển động "${patName}".`);
+    return;
+  }
+  const oldSnap = { exId: it.exId || "", label: it.label, group: it.group || "", pattern: it.pattern || "" };
+  it.exId = ex.id || "";
+  it.label = ex.name;
+  it.group = effGroup || ex.group || "";
+  it.pattern = effPattern || "";
+  save(); autoSyncPush(); renderClient();
+  toast(`🔄 Đổi cùng chuyển động (${patName}): ${ex.name}`, () => {
+    it.exId = oldSnap.exId; it.label = oldSnap.label; it.group = oldSnap.group; it.pattern = oldSnap.pattern;
+    save(); autoSyncPush(); renderClient();
+  });
 }
 
 function openPlanBuilder(clientId) {
@@ -6179,10 +6309,16 @@ $("pl_preview").onclick = e => {
   if (!it) return;
   const inj = { back: $("pl_inj_back").checked, knee: $("pl_inj_knee").checked, shoulder: $("pl_inj_shoulder").checked };
   const level = $("pl_level").value || "beginner";
-  const used = new Set(sess.items.map(x => x.exId).filter(Boolean));
-  const nextEx = pickRandomEx(it.group || "Ngực", it.pattern || "", inj, level, used);
-  it.exId = nextEx.id || "";
-  it.label = nextEx.name;
+  const otherIds = new Set(sess.items.filter((_, idx) => idx !== ii).map(x => x.exId).filter(Boolean));
+  const { ex, effGroup, effPattern } = pickSwapSamePattern(it.group || "", it.pattern || "", it.exId || "", it.label, inj, level, otherIds);
+  if (!ex) {
+    const pName = (effPattern && PATTERN_LABELS[effPattern]) ? PATTERN_LABELS[effPattern] : (effGroup || "chuyển động này");
+    toast(`Đã hết bài thay thế khác trong chuyển động "${pName}".`);
+    return;
+  }
+  it.exId = ex.id || "";
+  it.label = ex.name;
+  it.pattern = effPattern || it.pattern || "";
   renderPlanPreview();
 };
 $("pl_apply").onclick = () => {
@@ -6197,7 +6333,7 @@ $("pl_apply").onclick = () => {
     id: uid(),
     name: s.name,
     warmup: s.warmup || "",
-    items: s.items.map(({ group, pattern, ...rest }) => rest)
+    items: s.items.map(it => ({ ...it }))
   }));
   c.program = {
     name: $("pl_phase").value.trim() || "Phase 1 — Chương trình tập",
@@ -6225,7 +6361,7 @@ $("pl_apply").onclick = () => {
 
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v32";
+const APP_VER = "v33";
 const SYNCED_PHOTOS_KEY = "pt-synced-photos";
 const photoDownInflight = new Map();
 function getSyncedPhotoSet() {
