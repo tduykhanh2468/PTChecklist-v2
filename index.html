@@ -5648,7 +5648,7 @@ function buildIncomeReportForSheet() {
     .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")) || String(b.time || "").localeCompare(String(a.time || "")))
     .map(x => {
       const c = cById.get(x.clientId);
-      const fee = typeof x.fee === "number" ? x.fee : (c && typeof sessionPay === "function" ? (sessionPay(c).fee || 0) : 0);
+      const fee = typeof x.fee === "number" ? x.fee : (c && typeof sessionPayInfo === "function" ? (sessionPayInfo(c).fee || 0) : 0);
       return {
         date: x.date || "", time: x.time || "",
         clientName: c ? c.name : (x.clientName || ""),
@@ -5693,7 +5693,11 @@ async function syncPush(silent) {
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify(payload)
     });
-    const res = await r.json();
+    const rawTxt = await r.text();
+    let res = null;
+    try { res = JSON.parse(rawTxt); } catch (e) {
+      throw new Error("Apps Script trả về trang HTML (thường do chưa chọn quyền 'Bất kỳ ai' khi Triển khai hoặc dán thiếu dòng code trong Code.gs).");
+    }
     if (!res || !res.ok) throw new Error(res && res.error ? res.error : "Lỗi ghi Sheets");
     setSyncCfg({ ...cfg, lastSync: Date.now() });
     if (!silent) toast(`Đã đồng bộ ${data.clients.length} khách & điểm danh lên Google Sheets!`);
@@ -8206,7 +8210,7 @@ $("pl_apply").onclick = () => {
 
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v58";
+const APP_VER = "v59";
 const SYNCED_PHOTOS_KEY = "pt-synced-photos";
 const photoDownInflight = new Map();
 function getSyncedPhotoSet() {
