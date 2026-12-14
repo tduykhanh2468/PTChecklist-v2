@@ -2327,6 +2327,7 @@ function render() {
   if (typeof renderAccount === "function") renderAccount();
   renderBackupNote();
   if (typeof renderBell === "function") renderBell();
+setTimeout(notifyDueOnOpen, 2200);
   const q = $("search").value.trim();
   const activeAll = data.clients.filter(c => !isClientExpired(c));
   const expiredAll = data.clients.filter(c => isClientExpired(c));
@@ -2913,6 +2914,7 @@ cv.addEventListener("click", e => {
   if (act === "swapItem") { swapLiveItem(c.id, s, i); return; }
   if (act === "undoSwap") { undoSwapItem(c.id, s, i); return; }
   if (act === "editItemName") { editItemName(c.id, s, i); return; }
+  if (act === "bodyIcs") { const bi = nextBodyCheckInfo(c); if (bi) downloadBodyIcs(c, bi); return; }
   if (act === "photo") { openPhoto(b.dataset.pid, b.dataset.cap); return; }
   if (act === "edit") return openForm(curId);
   if (act === "renew") return openRenewForm(curId);
@@ -4896,6 +4898,60 @@ async function hydrateThumbs(root) {
 const bodyList = c => (c.body || []).slice().sort((a, b) => a.date.localeCompare(b.date));
 const bodyLabel = i => i === 0 ? "Đầu vào" : "Lần " + (i + 1);
 const shortDate = s => fmtDate(s).replace(/\/\d{2}(\d{2})$/, "/$1");
+function nextBodyCheckInfo(c) {
+  const list = bodyList(c);
+  if (!list.length) return null;
+  const last = list[list.length - 1];
+  if (!last || !last.date || !/^\d{4}-\d{2}-\d{2}$/.test(last.date)) return null;
+  const dueDate = addMonthsYmd(last.date, 1);
+  if (!dueDate) return null;
+  const daysLeft = Math.round((parseYmd(dueDate) - parseYmd(today())) / 86400000);
+  return { lastDate: last.date, dueDate, daysLeft, count: list.length };
+}
+function bodyGcalUrl(c, info) {
+  if (!info || !info.dueDate) return "";
+  const ds = info.dueDate.replace(/-/g, "");
+  const who = c.nickname && fold(c.nickname) !== fold(c.name) ? `${c.name} (${c.nickname})` : c.name;
+  const title = `📏 Đo lại chỉ số cơ thể — ${who}`;
+  const details = `Nhắc định kỳ mỗi tháng 1 lần từ PT CheckList.\nLần đo gần nhất: ${fmtDate(info.lastDate)}.`;
+  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&details=${encodeURIComponent(details)}&dates=${ds}T080000/${ds}T083000&recur=RRULE:FREQ=MONTHLY`;
+}
+function downloadBodyIcs(c, info) {
+  if (!info || !info.dueDate) return;
+  const ds = info.dueDate.replace(/-/g, "");
+  const who = (c.nickname && fold(c.nickname) !== fold(c.name) ? `${c.name} (${c.nickname})` : c.name).replace(/[,;\n]/g, " ");
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
+  const ics = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//PT CheckList//Monthly Body Check//VI",
+    "BEGIN:VEVENT",
+    `UID:pt-body-${c.id}-${ds}@ptchecklist`,
+    `DTSTAMP:${stamp}`,
+    `DTSTART:${ds}T080000`,
+    `DTEND:${ds}T083000`,
+    "RRULE:FREQ=MONTHLY",
+    `SUMMARY:📏 Đo lại chỉ số cơ thể — ${who}`,
+    `DESCRIPTION:Nhắc định kỳ mỗi tháng 1 lần từ PT CheckList (lần đo gần nhất: ${fmtDate(info.lastDate)}).`,
+    "BEGIN:VALARM",
+    "TRIGGER:-PT0M",
+    "ACTION:DISPLAY",
+    `DESCRIPTION:Đến lịch đo lại chỉ số cơ thể cho ${who}`,
+    "END:VALARM",
+    "END:VEVENT",
+    "END:VCALENDAR"
+  ].join("\r\n");
+  const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `nhac-do-chi-so-${fold(c.name).replace(/[^a-z0-9]+/g, "-")}.ics`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  toast("🍎 Đã tạo file Lịch lặp hàng tháng! Bấm mở để thêm vào Lịch iPhone.");
+}
 function bodyHtml(c) {
   const list = bodyList(c);
   if (!list.length) return `<div class="card static"><div class="row">
@@ -4921,9 +4977,28 @@ function bodyHtml(c) {
   const entries = list.map((e, i) => `<div class="row" style="padding:8px 0;border-top:1px solid var(--line)">
       <span>${bodyLabel(i)} · ${fmtDate(e.date)}${(e.photos || []).length ? ` · ${e.photos.length} ảnh` : ""}</span>
       <span class="mv">${(e.photos || []).length ? `<button class="sm ghost" data-act="bodyShare" data-id="${esc(e.id)}" title="Lưu ảnh lần đo này vào Ảnh / gửi Zalo">📤 Ảnh</button>` : ""}<button class="sm ghost" data-act="bodyEdit" data-id="${esc(e.id)}">Sửa</button></span></div>`).join("");
+  const bInfo = nextBodyCheckInfo(c);
+  const bGcal = bInfo ? bodyGcalUrl(c, bInfo) : "";
+  const bRemHtml = bInfo ? (() => {
+    const cls = bInfo.daysLeft < 0 ? "n-bad" : (bInfo.daysLeft <= 3 ? "n-warn" : "");
+    const msg = bInfo.daysLeft < 0
+      ? `🔴 <b>Quá hạn đo lại ${Math.abs(bInfo.daysLeft)} ngày</b> (mốc 1 tháng: ${fmtDate(bInfo.dueDate)})`
+      : bInfo.daysLeft === 0
+      ? `🟠 <b>Hôm nay tròn 1 tháng</b> — đến lịch đo lại chỉ số cơ thể!`
+      : bInfo.daysLeft <= 3
+      ? `🟡 <b>Còn ${bInfo.daysLeft} ngày nữa</b> tới lịch đo lại (${fmtDate(bInfo.dueDate)})`
+      : `📅 Hẹn đo lại định kỳ: <b>${fmtDate(bInfo.dueDate)}</b> (còn ${bInfo.daysLeft} ngày)`;
+    return `<div class="notif-item ${cls}" style="margin:10px 0 4px;cursor:default">
+      <div style="font-size:13px;line-height:1.45">${msg}</div>
+      <div class="notif-act" style="margin-top:7px">
+        ${bGcal ? `<a class="btnlink" href="${esc(bGcal)}" target="_blank" rel="noopener" title="Ghim nhắc lặp lại mỗi tháng lên Google Lịch">📅 Ghim Google Lịch (lặp tháng)</a>` : ""}
+        <button type="button" class="sm ghost" data-act="bodyIcs" title="Thêm lịch nhắc lặp mỗi tháng vào Lịch iPhone">🍎 Lịch iPhone</button>
+      </div>
+    </div>`;
+  })() : "";
   return `<details class="card static bodybox" ${bodyOpen ? "open" : ""}>
     <summary><span>Số đo & hình ảnh <span class="muted" style="font-weight:400">· ${two ? `${list.length} lần đo · mới nhất ${shortDate(last.date)}` : `Đầu vào ${shortDate(first.date)}`}${nPh ? ` · ${nPh} ảnh<span data-bodysize="${esc(c.id)}"></span>` : ""}</span></span></summary>
-    ${table}${photos}
+    ${bRemHtml}${table}${photos}
     <div style="margin-top:12px">${entries}</div>
     <div class="actions" style="justify-content:flex-start;margin-top:10px">
       <button class="sm" data-act="bodyNew">+ Thêm lần đo mới</button>
@@ -7988,7 +8063,7 @@ $("pl_apply").onclick = () => {
 
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v50";
+const APP_VER = "v51";
 const SYNCED_PHOTOS_KEY = "pt-synced-photos";
 const photoDownInflight = new Map();
 function getSyncedPhotoSet() {
@@ -8199,6 +8274,24 @@ function collectNotifications() {
         remind: `Chúc mừng sinh nhật ${firstName(c)}! 🎂🎉 Chúc ${firstName(c)} tuổi mới thật nhiều sức khỏe, luôn vui vẻ và ngày càng khỏe đẹp nhé! 💪`
       });
     }
+    const bi = nextBodyCheckInfo(c);
+    if (bi && bi.daysLeft <= 3) {
+      const ttl = bi.daysLeft < 0
+        ? `📏 ${label} — Quá hạn đo chỉ số ${Math.abs(bi.daysLeft)} ngày`
+        : bi.daysLeft === 0
+        ? `📏 ${label} — Hôm nay tròn 1 tháng đo lại chỉ số`
+        : `📏 ${label} — Sắp tới lịch đo lại (${bi.daysLeft} ngày nữa)`;
+      items.push({
+        prio: bi.daysLeft <= 0 ? 2.8 : 3.8,
+        level: bi.daysLeft < 0 ? "n-bad" : "n-warn",
+        clientId: c.id,
+        openTab: "body",
+        gcalUrl: bodyGcalUrl(c, bi),
+        title: ttl,
+        desc: `Lần đo gần nhất ngày <b>${fmtDate(bi.lastDate)}</b> (lần ${bi.count}) · mốc kiểm tra lại định kỳ 1 tháng là <b>${fmtDate(bi.dueDate)}</b>.`,
+        remind: `Chào ${firstName(c)}, đã tròn 1 tháng kể từ lần đo chỉ số gần nhất (${fmtDate(bi.lastDate)}) rồi ạ! Buổi tập tới mình đo lại cân nặng, số đo & chụp ảnh để kiểm tra tiến độ nhé 💪`
+      });
+    }
   });
   return items.sort((a, b) => a.prio - b.prio);
 }
@@ -8219,13 +8312,15 @@ function openNotifDlg() {
   $("n_summary").textContent = list.length
     ? `Có ${list.length} thông báo (${red ? red + " cảnh báo gấp" : ""}${red && warn ? " · " : ""}${warn ? warn + " nhắc nhở" : ""}) — chuẩn đối chiếu 4 buổi/tuần.`
     : "Tất cả học viên đều đang đúng tiến độ gói tập (4 buổi/tuần) và chưa có cảnh báo mới.";
-  $("n_list").innerHTML = list.length ? list.map((it, idx) => `
-    <div class="notif-item ${it.level}" data-n-open="${esc(it.clientId)}">
+  const canWebNotif = (typeof Notification !== "undefined" && Notification.permission === "default");
+  const webNotifBtn = canWebNotif ? `<div style="margin-bottom:10px"><button type="button" class="sm ghost" data-n-perm="1" style="width:100%">🔔 Bật thông báo nhắc trên điện thoại khi mở app</button></div>` : "";
+  $("n_list").innerHTML = webNotifBtn + (list.length ? list.map((it, idx) => `
+    <div class="notif-item ${it.level}" data-n-open="${esc(it.clientId)}" ${it.openTab ? `data-n-tab="${esc(it.openTab)}"` : ""}>
       <div class="notif-head"><span>${esc(it.title)}</span><span style="font-size:12px;color:var(--muted)">Xem →</span></div>
       <div class="notif-desc">${it.desc}</div>
-      ${it.remind ? `<div class="notif-act"><button type="button" class="sm ghost" data-n-copy="${idx}">💬 Chép tin nhắc khách</button></div>` : ""}
+      ${(it.remind || it.gcalUrl) ? `<div class="notif-act">${it.remind ? `<button type="button" class="sm ghost" data-n-copy="${idx}">💬 Chép tin nhắc khách</button>` : ""}${it.gcalUrl ? `<a class="btnlink" href="${esc(it.gcalUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">📅 Ghim Lịch tháng</a>` : ""}</div>` : ""}
     </div>`).join("")
-    : `<div class="empty">🎉 Không có cảnh báo nào lúc này!<br>Khi có khách sắp trễ tiến độ gói (vượt 4b/tuần) hoặc sắp sinh nhật, chuông sẽ tự báo ở đây.</div>`;
+    : `<div class="empty">🎉 Không có cảnh báo nào lúc này!<br>Khi có khách đến lịch đo chỉ số (1 tháng), sắp trễ tiến độ gói hoặc sắp sinh nhật, chuông sẽ tự báo ở đây.</div>`);
   $("notifDlg")._items = list;
   $("notifDlg").showModal();
 }
@@ -8242,9 +8337,36 @@ $("n_list").onclick = async e => {
     }
     return;
   }
+  const pm = e.target.closest("[data-n-perm]");
+  if (pm && typeof Notification !== "undefined") {
+    e.stopPropagation();
+    const res = await Notification.requestPermission();
+    if (res === "granted") { toast("🔔 Đã bật thông báo! App sẽ báo nhắc khi có khách đến lịch đo."); openNotifDlg(); }
+    else toast("Bạn có thể bật lại Thông báo trong Cài đặt trình duyệt / iPhone.");
+    return;
+  }
   const row = e.target.closest("[data-n-open]");
-  if (row) { $("notifDlg").close(); showClient(row.dataset.nOpen); }
+  if (row) {
+    $("notifDlg").close();
+    showClient(row.dataset.nOpen);
+    if (row.dataset.nTab === "body") { detailTab = "body"; bodyOpen = true; renderClient(); }
+  }
 };
+
+function notifyDueOnOpen() {
+  if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+  const key = "pt-notif-day";
+  if (localStorage.getItem(key) === today()) return;
+  const due = collectNotifications().filter(x => x.openTab === "body" && x.level === "n-bad" || (x.openTab === "body" && x.title.includes("tròn 1 tháng")));
+  if (!due.length) return;
+  try {
+    new Notification("PT CheckList · Nhắc đo chỉ số cơ thể", {
+      body: due.length === 1 ? due[0].title : `Có ${due.length} học viên đến/quá hạn đo lại chỉ số 1 tháng.`,
+      icon: "./icon.svg"
+    });
+    localStorage.setItem(key, today());
+  } catch (e) {}
+}
 
 // ---------- khởi động ----------
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
