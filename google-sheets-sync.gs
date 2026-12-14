@@ -12,8 +12,9 @@
 const MASTER_TAB = "Danh sách tổng";
 const TEMPLATE_TAB = "Mẫu Học Viên";
 const SCHEDULE_TAB = "Lịch Tập & Giáo Án";
+const INCOME_TAB = "Thu Nhập & Điểm Danh";
 const SYNC_LOG_TAB = "Đồng Bộ Trợ Lý";
-const SKIP_TABS = [MASTER_TAB, TEMPLATE_TAB, SCHEDULE_TAB, SYNC_LOG_TAB];
+const SKIP_TABS = [MASTER_TAB, TEMPLATE_TAB, SCHEDULE_TAB, INCOME_TAB, SYNC_LOG_TAB];
 const BACKUP_PROP = "PT_APP_SCHEDULE_BACKUP";
 // (Khuyến nghị bảo mật) Đặt 1 mã khóa bí mật bất kỳ (VD: "PT2026#99") rồi nhập y hệt vào ô "Mã khóa bảo mật" trong Cài đặt cầu nối của app.
 // Để trống "" nếu tạm chưa bật khóa.
@@ -114,6 +115,75 @@ function writeWorkoutSheet(ss, clients) {
   sh.getRange(1, 1, rows.length, 9).setValues(rows);
   sh.setFrozenRows(1);
   sh.getRange(1, 1, 1, 9).setFontWeight("bold").setBackground("#1e293b").setFontColor("#ffffff");
+}
+
+function writeIncomeSheet(ss, rep) {
+  if (!rep) return;
+  let sh = ss.getSheetByName(INCOME_TAB);
+  if (!sh) sh = ss.insertSheet(INCOME_TAB);
+  const rows = [];
+  const headerRows = [];
+
+  // 1. Tổng hợp thu nhập theo tháng
+  rows.push(["1. TỔNG HỢP THU NHẬP PT THEO THÁNG", "", "", "", "", "", "", ""]);
+  headerRows.push(rows.length);
+  rows.push(["Tháng", "Trạng thái", "Số buổi dạy", "Tiền công dạy (VNĐ)", "Doanh số bán gói (VNĐ)", "Bậc Com (%)", "Tiền Com Bán (VNĐ)", "Tổng thu nhập (VNĐ)"]);
+  headerRows.push(rows.length);
+  const months = Array.isArray(rep.months) ? rep.months : [];
+  if (months.length) {
+    months.forEach(m => {
+      rows.push([
+        m.ym || "", m.locked ? "🔒 Đã chốt sổ" : "Đang mở",
+        Number(m.sessionCount || 0), Math.round(Number(m.teachTotal || 0)),
+        Math.round(Number(m.salesGross || 0)), (Number(m.comPct || 0)) + "%",
+        Math.round(Number(m.comTotal || 0)), Math.round(Number(m.grandTotal || 0))
+      ]);
+    });
+  } else {
+    rows.push(["(Chưa có dữ liệu tháng)", "", 0, 0, 0, "0%", 0, 0]);
+  }
+
+  rows.push(["", "", "", "", "", "", "", ""]);
+
+  // 2. Doanh số bán gói (Com Bán)
+  rows.push(["2. DANH SÁCH BÁN GÓI (COM BÁN)", "", "", "", "", "", "", ""]);
+  headerRows.push(rows.length);
+  rows.push(["Ngày bán", "Học viên", "Tên gói", "Giá gói (VNĐ)", "Tính Com (×0,93)", "Ghi chú", "", ""]);
+  headerRows.push(rows.length);
+  const sales = Array.isArray(rep.sales) ? rep.sales : [];
+  if (sales.length) {
+    sales.forEach(sl => {
+      const gross = Math.round(Number(sl.amount || 0));
+      rows.push([sl.date || "", sl.clientName || "", sl.pkgName || "", gross, Math.round(gross * 0.93), sl.note || "", "", ""]);
+    });
+  } else {
+    rows.push(["(Chưa có giao dịch bán gói)", "", "", 0, 0, "", "", ""]);
+  }
+
+  rows.push(["", "", "", "", "", "", "", ""]);
+
+  // 3. Nhật ký điểm danh từng buổi
+  rows.push(["3. NHẬT KÝ ĐIỂM DANH TỪNG BUỔI DẠY", "", "", "", "", "", "", ""]);
+  headerRows.push(rows.length);
+  rows.push(["Ngày tập", "Giờ", "Học viên", "Gói PT", "Buổi tập", "Tiền công dạy (VNĐ)", "Ghi chú", ""]);
+  headerRows.push(rows.length);
+  const checkins = Array.isArray(rep.checkins) ? rep.checkins : [];
+  if (checkins.length) {
+    checkins.forEach(ck => {
+      rows.push([ck.date || "", ck.time || "", ck.clientName || "", ck.pkgName || "", ck.session || "", Math.round(Number(ck.fee || 0)), ck.note || "", ""]);
+    });
+  } else {
+    rows.push(["(Chưa có lịch sử điểm danh)", "", "", "", "", 0, "", ""]);
+  }
+
+  sh.clearContents();
+  sh.getRange(1, 1, rows.length, 8).setValues(rows);
+  sh.setFrozenRows(2);
+  headerRows.forEach((rIdx, i) => {
+    const rng = sh.getRange(rIdx, 1, 1, 8);
+    if (i % 2 === 0) rng.setFontWeight("bold").setBackground("#0f172a").setFontColor("#ffffff");
+    else rng.setFontWeight("bold").setBackground("#334155").setFontColor("#ffffff");
+  });
 }
 
 function jsonOut(obj) {
@@ -284,6 +354,7 @@ function doPost(e) {
     });
 
     writeWorkoutSheet(ss, list);
+    if (payload.incomeReport) writeIncomeSheet(ss, payload.incomeReport);
     return jsonOut({ ok: true, count: list.length });
   } catch (err) {
     return jsonOut({ ok: false, error: String(err) });

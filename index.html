@@ -5591,6 +5591,11 @@ async function syncPull() {
     if (res.appBackup && res.appBackup.monthlyArchive && typeof res.appBackup.monthlyArchive === "object") {
       data.monthlyArchive = { ...res.appBackup.monthlyArchive, ...(data.monthlyArchive || {}) };
     }
+    if (res.appBackup && Array.isArray(res.appBackup.personalBlocks)) {
+      data.personalBlocks = data.personalBlocks || [];
+      const havePb = new Set(data.personalBlocks.map(x => x.id));
+      res.appBackup.personalBlocks.forEach(pb => { if (pb && pb.id && !havePb.has(pb.id)) data.personalBlocks.push(pb); });
+    }
     if (res.appBackup && Array.isArray(res.appBackup.clientPrograms)) {
       res.appBackup.clientPrograms.forEach(cp => {
         if (!cp || !cp.name) return;
@@ -5620,6 +5625,39 @@ function autoSyncPush() {
   autoPushTimer = setTimeout(() => syncPush(true), 1800);
 }
 
+function buildIncomeReportForSheet() {
+  const ymSet = new Set([today().slice(0, 7)]);
+  (data.schedule || []).forEach(s => { if (s && s.status === "done" && s.date && s.date.length >= 7) ymSet.add(s.date.slice(0, 7)); });
+  (data.sales || []).forEach(sl => { if (sl && sl.date && sl.date.length >= 7) ymSet.add(sl.date.slice(0, 7)); });
+  Object.keys(data.monthlyArchive || {}).forEach(k => ymSet.add(k));
+  const months = [...ymSet].sort().reverse().map(ym => {
+    const sum = typeof computeMonthSummary === "function" ? computeMonthSummary(ym, true) : null;
+    if (!sum) return null;
+    return {
+      ym, locked: !!sum.locked, sessionCount: sum.sessionCount || 0,
+      teachTotal: Math.round(sum.teachTotal || 0), salesGross: Math.round(sum.salesGross || 0),
+      comPct: sum.comPct || 0, comTotal: Math.round(sum.comTotal || 0), grandTotal: Math.round(sum.grandTotal || 0)
+    };
+  }).filter(Boolean);
+  const cById = new Map((data.clients || []).map(c => [c.id, c]));
+  const sales = (data.sales || []).slice().sort((a, b) => String(b.date || "").localeCompare(String(a.date || ""))).map(sl => {
+    const c = cById.get(sl.clientId);
+    return { date: sl.date || "", clientName: sl.clientName || (c ? c.name : ""), pkgName: sl.pkgName || "", amount: Number(sl.amount || 0), note: sl.note || "" };
+  });
+  const checkins = (data.schedule || []).filter(x => x && x.status === "done").slice()
+    .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")) || String(b.time || "").localeCompare(String(a.time || "")))
+    .map(x => {
+      const c = cById.get(x.clientId);
+      const fee = typeof x.fee === "number" ? x.fee : (c && typeof sessionPay === "function" ? (sessionPay(c).fee || 0) : 0);
+      return {
+        date: x.date || "", time: x.time || "",
+        clientName: c ? c.name : (x.clientName || ""),
+        pkgName: (c && c.pkg && c.pkg.name) ? c.pkg.name : "",
+        session: x.session || "", fee: Math.round(fee || 0), note: x.note || ""
+      };
+    });
+  return { months, sales, checkins };
+}
 async function syncPush(silent) {
   const cfg = getSyncCfg();
   if (!cfg.url) { if (!silent) $("btnSyncCfg").click(); return; }
@@ -5639,10 +5677,12 @@ async function syncPush(silent) {
         program: c.program || null,
         body: bodyList(c).map(b => ({ date: b.date, m: b.m, note: b.note || "" }))
       })),
+      incomeReport: buildIncomeReportForSheet(),
       appBackup: {
         schedule: data.schedule,
         sales: data.sales || [],
         monthlyArchive: data.monthlyArchive || {},
+        personalBlocks: data.personalBlocks || [],
         clientPrograms: data.clients.map(c => ({
           name: c.name, weekly: c.weekly || null, program: c.program || null, programHistory: c.programHistory || []
         }))
@@ -8166,7 +8206,7 @@ $("pl_apply").onclick = () => {
 
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v57";
+const APP_VER = "v58";
 const SYNCED_PHOTOS_KEY = "pt-synced-photos";
 const photoDownInflight = new Map();
 function getSyncedPhotoSet() {
