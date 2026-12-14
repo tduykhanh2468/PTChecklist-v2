@@ -546,9 +546,12 @@
   .tf-imgbox img { width:100%; height:180px; object-fit:cover; display:block; }
   .tf-tag { position:absolute; left:6px; bottom:6px; background:rgba(0,0,0,.75); color:#fff; font-size:11px; font-weight:700; padding:2px 7px; border-radius:6px; }
   .phase-box { background:var(--surface-2); border:1px solid var(--line); border-radius:14px; padding:10px 12px; margin:8px 0 10px; }
-  .warmup-box { background:var(--warn-soft); border:1px solid rgba(154,91,0,.18); border-radius:10px; padding:8px 10px; margin:6px 0 10px; }
-  .warmup-box label { margin:0 0 4px; color:var(--warn); font-size:11.5px; }
-  .warmup-box input { background:var(--card); font-size:13px; padding:7px 10px; }
+  .warmup-box { background:var(--warn-soft); border:1px solid rgba(154,91,0,.22); border-radius:12px; padding:10px 12px; margin:6px 0 10px; }
+  .warmup-box label { margin:0; color:var(--warn); font-size:11.5px; }
+  .warmup-box textarea { background:var(--card); font-size:13px; padding:8px 10px; min-height:84px; line-height:1.45; margin-top:6px; width:100%; }
+  .wu-list { display:flex; flex-direction:column; gap:5px; margin-top:6px; }
+  .wu-item { display:flex; align-items:flex-start; gap:7px; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:6px 9px; font-size:13px; line-height:1.35; color:var(--text); }
+  .wu-num { flex:0 0 auto; min-width:19px; height:19px; border-radius:99px; background:var(--warn); color:#fff; font-size:11px; font-weight:700; display:inline-flex; align-items:center; justify-content:center; margin-top:1px; }
   .ph-card { background:var(--surface-2); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-top:8px; font-size:13px; }
   .pl-statbar { display:flex; flex-wrap:wrap; gap:6px; background:var(--surface-2); border:1px solid var(--line); border-radius:12px; padding:9px 11px; margin-bottom:10px; font-size:12.5px; }
   .pl-chip { background:var(--card); border:1px solid var(--line); border-radius:99px; padding:3px 9px; font-weight:600; font-size:12px; }
@@ -1423,6 +1426,10 @@ let data = { clients: [], exercises: [], schedule: [], sales: [] };
 let tab = "clients", detailTab = "train", editingId = null, curId = null, progWeek = 0, addToSession = null;
 const openExtra = new Set();
 const openSessions = new Set();
+const openWarmupEdit = new Set();
+function parseWarmupSteps(txt) {
+  return String(txt || "").split(/\r?\n|\s*·\s*/).map(s => s.trim()).filter(Boolean);
+}
 
 // ---------- lưu trữ riêng biệt theo từng tài khoản ----------
 function migrate(d) {
@@ -1958,10 +1965,22 @@ function sessCard(x, c, p) {
         <span class="ilbl" style="margin:0;white-space:nowrap">Tên buổi</span>
         <input class="sname" data-f="name" data-s="${x.si}" value="${esc(s.name)}" aria-label="Tên buổi">
       </div>
-      <div class="warmup-box">
-        <label>🔥 Khởi động kích hoạt nhóm cơ / chuyển động buổi này</label>
-        <input data-f="warmup" data-s="${x.si}" value="${esc(s.warmup || "")}" placeholder="VD: Xoay khớp hông 90/90, Glute Bridge 2×15, Band Walk...">
-      </div>
+      ${(() => {
+        const steps = parseWarmupSteps(s.warmup);
+        const editing = openWarmupEdit.has(s.id);
+        return `<div class="warmup-box">
+          <div class="row" style="align-items:center;gap:6px">
+            <label>🔥 Khởi động kích hoạt (${steps.length} bài)</label>
+            <span class="spacer"></span>
+            <button type="button" class="sm ghost" style="padding:3px 9px;font-size:11.5px" data-act="toggleWarmEdit" data-sid="${esc(s.id)}">${editing ? "✓ Xong" : (steps.length ? "✏️ Sửa" : "+ Thêm")}</button>
+          </div>
+          ${editing
+            ? `<textarea data-f="warmup" data-s="${x.si}" rows="4" placeholder="Mỗi dòng 1 bài khởi động...&#10;VD:&#10;Xoay khớp vai & cổ tay (2p)&#10;Band Pull-Apart 15 reps">${esc(steps.join("\n"))}</textarea>`
+            : (steps.length
+              ? `<div class="wu-list">${steps.map((st, wi) => `<div class="wu-item"><span class="wu-num">${wi + 1}</span><span>${esc(st)}</span></div>`).join("")}</div>`
+              : `<div class="muted" style="margin:4px 0 0;font-size:12px">Chưa có bài khởi động. Bấm "+ Thêm" để nhập từng dòng.</div>`)}
+        </div>`;
+      })()}
       ${s.items.map((it, ii) => itemRows(x, s, ii, it)).join("") || `<div class="muted">Chưa có bài tập nào. Bấm "+ Thêm bài tập" bên dưới.</div>`}
       <div class="actions" style="justify-content:flex-start;margin-top:12px">
         <button class="sm" data-act="addItem" data-s="${x.si}">+ Thêm bài tập</button>
@@ -2265,6 +2284,12 @@ cv.addEventListener("click", e => {
   if (act === "toggleSess") {
     const sid = b.dataset.sid;
     if (openSessions.has(sid)) openSessions.delete(sid); else openSessions.add(sid);
+    renderClient();
+    return;
+  }
+  if (act === "toggleWarmEdit") {
+    const sid = b.dataset.sid;
+    if (openWarmupEdit.has(sid)) openWarmupEdit.delete(sid); else openWarmupEdit.add(sid);
     renderClient();
     return;
   }
@@ -6562,7 +6587,10 @@ function renderPlanPreview() {
         <strong style="font-size:14px"><span class="badge b-warn" style="margin-right:6px">${DAYS[presetDays[si] ?? si]}</span>${esc(s.name)}</strong>
         <span class="badge b-ok">${s.items.length} bài</span>
       </div>
-      <div class="muted" style="margin:0 0 6px;font-size:12px;color:var(--warn)">🔥 <b>Khởi động:</b> ${esc(s.warmup)}</div>
+      <div class="warmup-box" style="margin:4px 0 8px;padding:7px 9px">
+        <label>🔥 Khởi động kích hoạt</label>
+        <div class="wu-list">${parseWarmupSteps(s.warmup).map((st, wi) => `<div class="wu-item" style="padding:4px 7px;font-size:12px"><span class="wu-num">${wi + 1}</span><span>${esc(st)}</span></div>`).join("")}</div>
+      </div>
       ${s.items.map((it, ii) => {
         const pat = it.pattern || detectExercisePattern(it.label, it.group);
         const patLbl = (pat && PATTERN_LABELS[pat]) ? PATTERN_LABELS[pat] : (it.group || "");
@@ -6807,7 +6835,11 @@ function copyProgramZalo(c, p) {
   lines.push("");
   (p.sessions || []).forEach((s, idx) => {
     lines.push(`━━ ${s.name || ("Buổi " + (idx + 1))} ━━`);
-    if (s.warmup) lines.push(`🔥 Khởi động: ${s.warmup}`);
+    const wuSteps = parseWarmupSteps(s.warmup);
+    if (wuSteps.length) {
+      lines.push("🔥 Khởi động kích hoạt:");
+      wuSteps.forEach(st => lines.push(`  • ${st}`));
+    }
     (s.items || []).forEach((it, ii) => {
       const rx = [it.sets && it.reps ? `${it.sets}×${it.reps}` : (it.sets || it.reps || ""), it.rest && it.rest !== "—" ? `nghỉ ${it.rest}` : "", it.rir ? `RIR ${it.rir}` : ""].filter(Boolean).join(" · ");
       lines.push(`  ${ii + 1}. ${it.label}${rx ? ` (${rx})` : ""}`);
@@ -6893,7 +6925,7 @@ $("pl_apply").onclick = () => {
 
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v38";
+const APP_VER = "v39";
 const SYNCED_PHOTOS_KEY = "pt-synced-photos";
 const photoDownInflight = new Map();
 function getSyncedPhotoSet() {
