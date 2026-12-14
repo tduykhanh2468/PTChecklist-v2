@@ -6161,11 +6161,12 @@ function getSplitDef(days, focus) {
     ];
   }
   if (d === 5) {
+    // Tối ưu phục hồi 48–72h cho mọi nhóm cơ: Lower A (T2) -> Push (T3) -> Lower B (T4) -> Pull (T5) -> [Nghỉ T6] -> FullBody (T7) -> [Nghỉ CN]
     return [
       { name: "Buổi 1 · Lower A (Đùi trước · Mông)", warmKey: "lower_quad", slots: [sl("Đùi trước (Quads)", "quad_compound"), sl("Mông", "glute_thrust"), sl("Đùi trước (Quads)", "quad_uni"), sl("Đùi trong / Đùi ngoài", "abduction"), sl("Bắp chân", "calf_iso"), sl("Mông", "glute_iso"), sl("Bụng"), sl("Toàn thân / Cardio")] },
       { name: "Buổi 2 · Push (Ngực · Vai · Tay sau)", warmKey: "upper_push", slots: [sl("Ngực", "chest_press"), sl("Ngực"), sl("Vai", "delt_lat"), sl("Vai"), sl("Tay sau (Triceps)"), sl("Tay sau (Triceps)"), sl("Ngực"), sl("Bụng")] },
-      { name: "Buổi 3 · Pull (Lưng xô · Vai sau · Tay trước)", warmKey: "upper_pull", slots: [sl("Lưng xô", "back_vert"), sl("Lưng xô", "back_horiz"), sl("Lưng xô"), sl("Cầu vai (Traps)"), sl("Vai", "rear_delt"), sl("Tay trước (Biceps)"), sl("Tay trước (Biceps)"), sl("Bụng")] },
-      { name: "Buổi 4 · Lower B (Mông · Đùi sau)", warmKey: "lower_glute", slots: [sl("Mông", "glute_thrust"), sl("Đùi sau (Hamstrings)", "ham_hinge"), sl("Mông", "glute_stretch"), sl("Đùi sau (Hamstrings)", "ham_curl"), sl("Đùi trong / Đùi ngoài", "abduction"), sl("Lưng dưới", "lower_back_iso"), sl("Mông", "glute_iso"), sl("Bụng")] },
+      { name: "Buổi 3 · Lower B (Mông · Đùi sau)", warmKey: "lower_glute", slots: [sl("Mông", "glute_thrust"), sl("Đùi sau (Hamstrings)", "ham_hinge"), sl("Mông", "glute_stretch"), sl("Đùi sau (Hamstrings)", "ham_curl"), sl("Đùi trong / Đùi ngoài", "abduction"), sl("Lưng dưới", "lower_back_iso"), sl("Mông", "glute_iso"), sl("Bụng")] },
+      { name: "Buổi 4 · Pull (Lưng xô · Vai sau · Tay trước)", warmKey: "upper_pull", slots: [sl("Lưng xô", "back_vert"), sl("Lưng xô", "back_horiz"), sl("Lưng xô"), sl("Cầu vai (Traps)"), sl("Vai", "rear_delt"), sl("Tay trước (Biceps)"), sl("Tay trước (Biceps)"), sl("Bụng")] },
       { name: "Buổi 5 · FullBody Mặt Sau & Core", warmKey: "posterior_fb", slots: [sl("Lưng xô", "back_horiz"), sl("Mông", "glute_iso"), sl("Đùi sau (Hamstrings)", "ham_curl"), sl("Vai", "rear_delt"), sl("Ngực", "chest_press"), sl("Tay trước (Biceps)"), sl("Bụng"), sl("Toàn thân / Cardio")] }
     ];
   }
@@ -6177,6 +6178,24 @@ function getSplitDef(days, focus) {
     { name: "Buổi 5 · Pull B (Lưng kéo ngang · Tay trước)", warmKey: "upper_pull", slots: [sl("Lưng xô", "back_horiz"), sl("Lưng xô", "back_vert"), sl("Lưng xô"), sl("Vai", "rear_delt"), sl("Tay trước (Biceps)"), sl("Cẳng tay"), sl("Cầu vai (Traps)"), sl("Bụng")] },
     { name: "Buổi 6 · Legs B (Mông · Đùi sau)", warmKey: "lower_glute", slots: [sl("Mông", "glute_thrust"), sl("Đùi sau (Hamstrings)", "ham_hinge"), sl("Mông", "glute_stretch"), sl("Đùi sau (Hamstrings)", "ham_curl"), sl("Đùi trong / Đùi ngoài", "abduction"), sl("Bắp chân", "calf_iso"), sl("Bụng"), sl("Toàn thân / Cardio")] }
   ];
+}
+
+// Phân bổ thứ trong tuần thông minh theo cấu trúc giáo án — tránh trùng nhóm cơ 2 ngày liên tiếp (đảm bảo nghỉ 48–72h)
+function smartPresetDays(numDays, focus) {
+  const n = Math.max(2, Math.min(6, Number(numDays) || 4));
+  if (n === 2) return [0, 3]; // T2, T5 (nghỉ 72–96h)
+  if (n === 3) return [0, 2, 4]; // T2, T4, T6 (nghỉ 48–72h)
+  if (n === 4) {
+    // 3 buổi có Thân dưới / FullBody: giãn T2 - T3 - [T4 nghỉ] - T5 - [T6 nghỉ] - T7 - [CN nghỉ] để Lower B & FullBody cách nhau 48h!
+    if (focus === "f_lul_fb" || focus === "f_glute_max") return [0, 1, 3, 5];
+    if (focus === "f_fullbody4" || focus === "m_fullbody") return [0, 2, 4, 6]; // T2, T4, T6, CN (cách 48h giữa các buổi FullBody)
+    return [0, 1, 3, 4]; // Upper/Lower & PPL-Arm chuẩn: T2, T3, T5, T6
+  }
+  if (n === 5) {
+    if (focus === "m_ppl_ul") return [0, 1, 2, 4, 5]; // T2 Push · T3 Pull · T4 Legs · [T5 nghỉ] · T6 Upper · T7 Lower · [CN nghỉ]
+    return [0, 1, 2, 3, 5]; // T2 Lower A · T3 Push · T4 Lower B · T5 Pull · [T6 nghỉ] · T7 FullBody · [CN nghỉ]
+  }
+  return [0, 1, 2, 3, 4, 5]; // 6 buổi PPLx2: T2–T7, nghỉ CN (mỗi nhóm cơ nghỉ 72h)
 }
 
 function getPrescription(info, level, slotGroup, idx, focus) {
@@ -6522,16 +6541,25 @@ function renderPlanPreview() {
       : "Tối ưu phát triển Mông – Đùi sau – Lưng theo ngưỡng volume tăng cơ khoa học (MAV).")
     : "Phân bổ tổng số set/tuần cân bằng giữa các nhóm cơ chính & khả năng hồi phục.";
 
+  const presetDays = smartPresetDays(planCtx.draft.length, focus);
+  const schedSummary = DAYS.map((lbl, d) => {
+    const idx = presetDays.indexOf(d);
+    if (idx < 0) return `${lbl}: Nghỉ`;
+    const sn = (planCtx.draft[idx] && planCtx.draft[idx].name || "").replace(/^Buổi\s*\d+\s*·\s*/i, "").split("(")[0].trim();
+    return `${lbl}: ${sn || ("B" + (idx + 1))}`;
+  }).join(" · ");
+
   const volBox = `<div class="phase-box" style="margin:0 0 10px">
     <div style="font-size:12px;font-weight:700;margin-bottom:6px">📊 Phân bổ Volume tuần (tổng số Set)</div>
     <div style="display:flex;flex-wrap:wrap;gap:5px">${volChips.map(t => `<span class="pl-chip">${esc(t)}</span>`).join("")}</div>
-    <div class="muted" style="margin:6px 0 0;font-size:11.5px">💡 ${esc(volNote)}</div>
+    <div class="muted" style="margin:6px 0 0;font-size:11.5px">🗓️ <b>Phân bổ ngày hồi phục 48–72h:</b> ${esc(schedSummary)}</div>
+    <div class="muted" style="margin:4px 0 0;font-size:11.5px">💡 ${esc(volNote)}</div>
   </div>`;
 
   $("pl_preview").innerHTML = volBox + planCtx.draft.map((s, si) => `
     <div class="pl-sess">
       <div class="row" style="margin-bottom:4px">
-        <strong style="font-size:14px">${esc(s.name)}</strong>
+        <strong style="font-size:14px"><span class="badge b-warn" style="margin-right:6px">${DAYS[presetDays[si] ?? si]}</span>${esc(s.name)}</strong>
         <span class="badge b-ok">${s.items.length} bài</span>
       </div>
       <div class="muted" style="margin:0 0 6px;font-size:12px;color:var(--warn)">🔥 <b>Khởi động:</b> ${esc(s.warmup)}</div>
@@ -6848,9 +6876,8 @@ $("pl_apply").onclick = () => {
     weeks: Number($("pl_weeks").value) || 8,
     sessions: newSess
   };
-  // Tự gợi ý gán ngày tập trong tuần nếu chưa gán hoặc số buổi thay đổi
-  const dayPresets = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5] };
-  const preset = dayPresets[newSess.length] || [0, 1, 3, 4];
+  // Tự gợi ý gán ngày tập trong tuần thông minh theo cấu trúc giáo án (tránh trùng nhóm cơ 2 ngày liền)
+  const preset = smartPresetDays(newSess.length, $("pl_focus").value);
   const oldTime = (c.weekly && c.weekly.days && c.weekly.days[0] && c.weekly.days[0].t) || (c.weekly && c.weekly.time) || "";
   c.weekly = {
     time: oldTime,
@@ -6866,7 +6893,7 @@ $("pl_apply").onclick = () => {
 
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v37";
+const APP_VER = "v38";
 const SYNCED_PHOTOS_KEY = "pt-synced-photos";
 const photoDownInflight = new Map();
 function getSyncedPhotoSet() {
