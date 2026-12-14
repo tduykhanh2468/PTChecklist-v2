@@ -1096,7 +1096,9 @@
   </div>
   <label style="margin-top:6px">Nhóm cơ ưu tiên & Cấu trúc lịch</label>
   <select id="pl_focus">
-    <option value="f_glute_back">Nữ — Mông Đùi + Lưng (2 Lower · 2 Upper cân bằng)</option>
+    <option value="f_lul_fb">Nữ — Lower · Upper · Lower · FullBody Mặt Sau (Khuyên dùng)</option>
+    <option value="f_fullbody4">Nữ — Full Body 4 buổi (Mông · Đùi sau · Lưng mỗi buổi)</option>
+    <option value="f_glute_back">Nữ — Upper / Lower (2 Lower · 2 Upper ưu tiên Mông & Lưng)</option>
     <option value="f_glute_max">Nữ — Độ Mông Đùi tối đa (3 Lower · 1 Upper)</option>
     <option value="m_upper">Nam — Ngực · Lưng · Vai (V-taper cân đối)</option>
     <option value="balanced">Cân bằng toàn thân</option>
@@ -5557,15 +5559,34 @@ $("tfBody").onclick = e => {
 };
 $("tf_exportPoster").onclick = exportTransformPoster;
 
-// ---------- thiết kế Lịch tập Thông minh theo Thể trạng, Mục tiêu, Trình độ & Lịch sử Phase (v31) ----------
+// ---------- thiết kế Lịch tập Thông minh theo Thể trạng, Mục tiêu, Trình độ & Lịch sử Phase (v32) ----------
 const WARMUP_BANK = {
   lower_quad: "Xoay khớp hông 90/90 & cổ chân (2p) · Glute Bridge không tạ 2×15 · Band Monster Walk 15 bước · Bodyweight Squat chậm 15 reps",
   lower_glute: "Cat-Cow thả lỏng cột sống (10 nhịp) · Glute Bridge 2×15 · Hip Hinge với gậy/không tạ 15 reps · Leg Swing trước-sau 12 cái/bên",
   glute_iso: "Clamshell dây kháng lực 2×15/bên · Fire Hydrant 15 cái/bên · Glute Bridge giữ đỉnh 2 giây 15 reps · Xoay khớp hông",
+  posterior_fb: "Cat-Cow 10 nhịp · Band Pull-Apart 2×15 · Hip Hinge không tạ 15 reps · Glute Bridge giữ đỉnh 2s (2×15) · Xoay khớp vai & hông",
   upper_pull: "Band Pull-Apart 2×15 · Xoay khớp vai với gậy (Shoulder Dislocate) 12 cái · Scapular Pull-up / Nhún bả vai 12 reps · Dead Hang 20s",
   upper_push: "Xoay khớp vai & cổ tay (2p) · Band Pull-Apart 15 reps · Push-up tường/gối chậm 10 reps · 1–2 set tạ nhẹ làm nóng bài đẩy đầu tiên",
   upper_full: "Xoay khớp vai & ngực mở (2p) · Band Pull-Apart 2×15 · Scapular Push-up 12 reps · 1 set nhẹ kích hoạt Lưng & Ngực",
   full_body: "Xoay toàn khớp 3p · World's Greatest Stretch 6 cái/bên · Glute Bridge 15 reps · Band Pull-Apart 15 reps · Squat không tạ 12 reps"
+};
+
+const SLOT_PATTERNS = {
+  glute_thrust: ["hip thrust", "glute bridge"],
+  glute_stretch: ["step-up", "deficit reverse lunge", "sumo squat", "curtsy lunge", "b-stance"],
+  glute_iso: ["kickback", "45° hyperextension", "pull-through", "frog pump", "donkey kick"],
+  ham_hinge: ["romanian deadlift", "stiff-leg", "cable romanian"],
+  ham_curl: ["seated leg curl", "lying leg curl", "standing single-leg curl", "stability ball leg curl", "slider leg curl"],
+  quad_compound: ["leg press", "hack squat", "goblet squat", "smith machine squat", "back squat", "pendulum squat", "belt squat"],
+  quad_uni: ["bulgarian", "split squat", "lunge", "leg extension"],
+  abduction: ["abduction", "lateral walk", "clamshell", "side-lying leg raise"],
+  back_vert: ["lat pulldown", "assisted pull-up", "straight-arm pulldown", "cable pullover"],
+  back_horiz: ["chest-supported", "seated cable row", "machine row", "hammer strength", "dumbbell row (single-arm)", "single-arm cable row", "seal row"],
+  lower_back_iso: ["back extension", "45° back extension", "reverse hyperextension", "bird dog", "superman"],
+  rear_delt: ["face pull", "reverse pec deck", "rear delt", "band pull-apart"],
+  delt_lat: ["lateral raise", "lu raise"],
+  chest_press: ["incline dumbbell press", "machine chest press", "incline machine", "dumbbell bench press", "hammer strength chest"],
+  calf_iso: ["calf raise", "seated calf", "standing calf", "donkey calf"]
 };
 
 const INJURY_BAN = {
@@ -5576,6 +5597,7 @@ const INJURY_BAN = {
 const BEGINNER_PREFER = ["machine", "cable", "leg press", "lat pulldown", "seated", "chest-supported", "dumbbell", "goblet", "glute bridge", "hip thrust", "plank", "deadbug", "curl", "extension", "abduction", "press", "row", "fly", "raise"];
 
 let planCtx = null;
+const sl = (g, p) => ({ g, p: p || "" });
 
 function analyzeClientBody(c) {
   const w = latestWeight(c);
@@ -5606,72 +5628,202 @@ function getSplitDef(days, focus) {
   const d = Number(days) || 4;
   if (d === 2) {
     return [
-      { name: "Buổi 1 · Full Body A (Chân · Đẩy · Kéo)", warmKey: "full_body", slots: ["Đùi trước (Quads)", "Mông", "Ngực", "Lưng xô", "Vai", "Bụng", "Tay sau (Triceps)", "Toàn thân / Cardio"] },
-      { name: "Buổi 2 · Full Body B (Mông · Kéo · Vai)", warmKey: "full_body", slots: ["Mông", "Đùi sau (Hamstrings)", "Lưng xô", "Ngực", "Vai", "Tay trước (Biceps)", "Bụng", "Toàn thân / Cardio"] }
+      { name: "Buổi 1 · Full Body A (Mông · Đùi trước · Lưng kéo dọc)", warmKey: "full_body", slots: [sl("Mông", "glute_thrust"), sl("Đùi trước (Quads)", "quad_compound"), sl("Lưng xô", "back_vert"), sl("Ngực", "chest_press"), sl("Đùi sau (Hamstrings)", "ham_curl"), sl("Vai", "delt_lat"), sl("Bụng"), sl("Đùi trong / Đùi ngoài", "abduction")] },
+      { name: "Buổi 2 · Full Body B (Đùi sau · Lưng kéo ngang · Mặt sau)", warmKey: "posterior_fb", slots: [sl("Đùi sau (Hamstrings)", "ham_hinge"), sl("Lưng xô", "back_horiz"), sl("Mông", "glute_stretch"), sl("Vai", "rear_delt"), sl("Mông", "glute_iso"), sl("Tay trước (Biceps)"), sl("Bụng"), sl("Toàn thân / Cardio")] }
     ];
   }
   if (d === 3) {
-    if (focus === "f_glute_back" || focus === "f_glute_max") {
+    if (focus === "f_lul_fb" || focus === "f_glute_back" || focus === "f_glute_max") {
       return [
-        { name: "Buổi 1 · Đùi trước + Mông + Core", warmKey: "lower_quad", slots: ["Đùi trước (Quads)", "Mông", "Đùi trước (Quads)", "Đùi trong / Đùi ngoài", "Mông", "Bụng", "Bắp chân", "Toàn thân / Cardio"] },
-        { name: "Buổi 2 · Lưng + Vai + Thân trên", warmKey: "upper_pull", slots: ["Lưng xô", "Lưng xô", "Vai", "Ngực", "Vai", "Tay sau (Triceps)", "Tay trước (Biceps)", "Bụng"] },
-        { name: "Buổi 3 · Mông + Đùi sau + Lưng bổ trợ", warmKey: "lower_glute", slots: ["Mông", "Đùi sau (Hamstrings)", "Mông", "Đùi sau (Hamstrings)", "Lưng xô", "Đùi trong / Đùi ngoài", "Bụng", "Toàn thân / Cardio"] }
+        { name: "Buổi 1 · Lower A (Đùi trước · Mông · Dạng hông)", warmKey: "lower_quad", slots: [sl("Đùi trước (Quads)", "quad_compound"), sl("Mông", "glute_thrust"), sl("Đùi trước (Quads)", "quad_uni"), sl("Đùi sau (Hamstrings)", "ham_curl"), sl("Đùi trong / Đùi ngoài", "abduction"), sl("Mông", "glute_iso"), sl("Bụng"), sl("Bắp chân", "calf_iso")] },
+        { name: "Buổi 2 · Upper (Lưng toàn diện · Vai sau · Thân trên)", warmKey: "upper_pull", slots: [sl("Lưng xô", "back_vert"), sl("Lưng xô", "back_horiz"), sl("Ngực", "chest_press"), sl("Vai", "delt_lat"), sl("Vai", "rear_delt"), sl("Tay sau (Triceps)"), sl("Tay trước (Biceps)"), sl("Bụng")] },
+        { name: "Buổi 3 · FullBody Mặt Sau (Mông · Đùi sau · Lưng)", warmKey: "posterior_fb", slots: [sl("Mông", "glute_thrust"), sl("Đùi sau (Hamstrings)", "ham_hinge"), sl("Lưng xô", "back_vert"), sl("Mông", "glute_stretch"), sl("Đùi sau (Hamstrings)", "ham_curl"), sl("Lưng xô", "back_horiz"), sl("Bụng"), sl("Đùi trong / Đùi ngoài", "abduction")] }
+      ];
+    }
+    if (focus === "f_fullbody4") {
+      return [
+        { name: "Buổi 1 · Full Body A (Mông · Lưng kéo dọc · Đùi trước)", warmKey: "full_body", slots: [sl("Mông", "glute_thrust"), sl("Lưng xô", "back_vert"), sl("Đùi trước (Quads)", "quad_compound"), sl("Đùi sau (Hamstrings)", "ham_curl"), sl("Vai", "delt_lat"), sl("Đùi trong / Đùi ngoài", "abduction"), sl("Bụng"), sl("Ngực", "chest_press")] },
+        { name: "Buổi 2 · Full Body B (Đùi sau · Lưng kéo ngang · Vai sau)", warmKey: "posterior_fb", slots: [sl("Đùi sau (Hamstrings)", "ham_hinge"), sl("Lưng xô", "back_horiz"), sl("Mông", "glute_stretch"), sl("Vai", "rear_delt"), sl("Mông", "glute_iso"), sl("Tay sau (Triceps)"), sl("Bụng"), sl("Đùi trong / Đùi ngoài", "abduction")] },
+        { name: "Buổi 3 · Full Body C (Mông nặng · Lưng · Mặt sau)", warmKey: "posterior_fb", slots: [sl("Mông", "glute_thrust"), sl("Lưng xô", "back_vert"), sl("Đùi sau (Hamstrings)", "ham_curl"), sl("Lưng xô", "back_horiz"), sl("Đùi trước (Quads)", "quad_uni"), sl("Vai", "rear_delt"), sl("Bụng"), sl("Lưng dưới", "lower_back_iso")] }
       ];
     }
     return [
-      { name: "Buổi 1 · Full Body A (Ưu tiên Chân & Đẩy)", warmKey: "full_body", slots: ["Đùi trước (Quads)", "Ngực", "Lưng xô", "Mông", "Vai", "Tay sau (Triceps)", "Bụng", "Toàn thân / Cardio"] },
-      { name: "Buổi 2 · Full Body B (Ưu tiên Lưng & Mông)", warmKey: "upper_pull", slots: ["Lưng xô", "Đùi sau (Hamstrings)", "Ngực", "Vai", "Mông", "Tay trước (Biceps)", "Bụng", "Toàn thân / Cardio"] },
-      { name: "Buổi 3 · Full Body C (Toàn thân & Core)", warmKey: "full_body", slots: ["Mông", "Đùi trước (Quads)", "Lưng xô", "Vai", "Ngực", "Bụng", "Mang vác (Carry)", "Toàn thân / Cardio"] }
+      { name: "Buổi 1 · Full Body A (Chân · Đẩy · Kéo)", warmKey: "full_body", slots: [sl("Đùi trước (Quads)", "quad_compound"), sl("Ngực", "chest_press"), sl("Lưng xô", "back_vert"), sl("Mông", "glute_thrust"), sl("Vai", "delt_lat"), sl("Tay sau (Triceps)"), sl("Bụng"), sl("Toàn thân / Cardio")] },
+      { name: "Buổi 2 · Full Body B (Lưng · Đùi sau · Vai)", warmKey: "upper_pull", slots: [sl("Lưng xô", "back_horiz"), sl("Đùi sau (Hamstrings)", "ham_hinge"), sl("Ngực", "chest_press"), sl("Vai", "rear_delt"), sl("Mông", "glute_stretch"), sl("Tay trước (Biceps)"), sl("Bụng"), sl("Toàn thân / Cardio")] },
+      { name: "Buổi 3 · Full Body C (Toàn thân & Core)", warmKey: "full_body", slots: [sl("Mông", "glute_thrust"), sl("Đùi trước (Quads)", "quad_uni"), sl("Lưng xô", "back_vert"), sl("Vai", "delt_lat"), sl("Ngực", "chest_press"), sl("Mang vác (Carry)"), sl("Bụng"), sl("Toàn thân / Cardio")] }
     ];
   }
   if (d === 4) {
+    if (focus === "f_lul_fb") {
+      // Lịch tủ tối ưu mặt sau cho nữ: Lower A · Upper · Lower B · FullBody Mặt Sau
+      // Volume chuẩn MAV (8 bài/buổi): Mông 17s (+6s dạng hông), Đùi sau 14s (đủ Hinge + Curl), Lưng 14s (+3s lưng dưới +6s vai sau), Đùi trước 7s, Bụng 12s (4/4 buổi)
+      return [
+        {
+          name: "Buổi 1 · Lower A (Đùi trước · Mông · Dạng hông)",
+          warmKey: "lower_quad",
+          slots: [
+            sl("Đùi trước (Quads)", "quad_compound"),
+            sl("Mông", "glute_thrust"),
+            sl("Đùi trước (Quads)", "quad_uni"),
+            sl("Đùi sau (Hamstrings)", "ham_curl"),
+            sl("Đùi trong / Đùi ngoài", "abduction"),
+            sl("Mông", "glute_iso"),
+            sl("Bắp chân", "calf_iso"),
+            sl("Bụng")
+          ]
+        },
+        {
+          name: "Buổi 2 · Upper (Lưng toàn diện · Vai · Ngực nhẹ · Tay)",
+          warmKey: "upper_pull",
+          slots: [
+            sl("Lưng xô", "back_vert"),
+            sl("Lưng xô", "back_horiz"),
+            sl("Ngực", "chest_press"),
+            sl("Vai", "delt_lat"),
+            sl("Vai", "rear_delt"),
+            sl("Tay sau (Triceps)"),
+            sl("Tay trước (Biceps)"),
+            sl("Bụng")
+          ]
+        },
+        {
+          name: "Buổi 3 · Lower B (Mông nặng · Đùi sau · Dạng hông)",
+          warmKey: "lower_glute",
+          slots: [
+            sl("Mông", "glute_thrust"),
+            sl("Đùi sau (Hamstrings)", "ham_hinge"),
+            sl("Mông", "glute_stretch"),
+            sl("Đùi sau (Hamstrings)", "ham_curl"),
+            sl("Đùi trong / Đùi ngoài", "abduction"),
+            sl("Lưng dưới", "lower_back_iso"),
+            sl("Bắp chân", "calf_iso"),
+            sl("Bụng")
+          ]
+        },
+        {
+          name: "Buổi 4 · FullBody Mặt Sau (Mông · Đùi sau · Lưng · Vai sau)",
+          warmKey: "posterior_fb",
+          slots: [
+            sl("Đùi sau (Hamstrings)", "ham_hinge"),
+            sl("Lưng xô", "back_vert"),
+            sl("Mông", "glute_thrust"),
+            sl("Lưng xô", "back_horiz"),
+            sl("Đùi sau (Hamstrings)", "ham_curl"),
+            sl("Vai", "rear_delt"),
+            sl("Mông", "glute_iso"),
+            sl("Bụng")
+          ]
+        }
+      ];
+    }
+    if (focus === "f_fullbody4") {
+      // Full Body 4 buổi cho nữ: Mông 17s (+9s dạng hông), Đùi sau 14s (luân phiên Curl-Hinge-Curl-Hinge), Lưng 16s (+6s vai sau), Đùi trước 6s, Bụng 12s (4/4 buổi)
+      return [
+        {
+          name: "Buổi 1 · Full Body A (Mông Thrust · Lưng kéo dọc · Đùi trước)",
+          warmKey: "full_body",
+          slots: [
+            sl("Mông", "glute_thrust"),
+            sl("Lưng xô", "back_vert"),
+            sl("Đùi trước (Quads)", "quad_compound"),
+            sl("Ngực", "chest_press"),
+            sl("Đùi sau (Hamstrings)", "ham_curl"),
+            sl("Vai", "delt_lat"),
+            sl("Đùi trong / Đùi ngoài", "abduction"),
+            sl("Bụng")
+          ]
+        },
+        {
+          name: "Buổi 2 · Full Body B (Đùi sau Hinge · Lưng kéo ngang · Vai sau)",
+          warmKey: "posterior_fb",
+          slots: [
+            sl("Đùi sau (Hamstrings)", "ham_hinge"),
+            sl("Lưng xô", "back_horiz"),
+            sl("Mông", "glute_stretch"),
+            sl("Vai", "rear_delt"),
+            sl("Đùi trong / Đùi ngoài", "abduction"),
+            sl("Tay sau (Triceps)"),
+            sl("Mông", "glute_iso"),
+            sl("Bụng")
+          ]
+        },
+        {
+          name: "Buổi 3 · Full Body C (Mông nặng · Lưng kéo dọc · Đùi trước)",
+          warmKey: "full_body",
+          slots: [
+            sl("Mông", "glute_thrust"),
+            sl("Lưng xô", "back_vert"),
+            sl("Đùi trước (Quads)", "quad_uni"),
+            sl("Đùi sau (Hamstrings)", "ham_curl"),
+            sl("Vai", "delt_lat"),
+            sl("Tay trước (Biceps)"),
+            sl("Ngực", "chest_press"),
+            sl("Bụng")
+          ]
+        },
+        {
+          name: "Buổi 4 · Full Body D (Mặt sau chuyên sâu · Lưng kéo ngang · Core)",
+          warmKey: "posterior_fb",
+          slots: [
+            sl("Đùi sau (Hamstrings)", "ham_hinge"),
+            sl("Lưng xô", "back_horiz"),
+            sl("Mông", "glute_iso"),
+            sl("Vai", "rear_delt"),
+            sl("Đùi trong / Đùi ngoài", "abduction"),
+            sl("Lưng dưới", "lower_back_iso"),
+            sl("Mông", "glute_stretch"),
+            sl("Bụng")
+          ]
+        }
+      ];
+    }
     if (focus === "f_glute_back") {
       return [
-        { name: "Buổi 1 · Đùi trước + Mông (Quad & Glute)", warmKey: "lower_quad", slots: ["Đùi trước (Quads)", "Mông", "Đùi trước (Quads)", "Đùi trong / Đùi ngoài", "Mông", "Bụng", "Bắp chân", "Toàn thân / Cardio"] },
-        { name: "Buổi 2 · Lưng (Kéo dọc) + Vai + Tay nhẹ", warmKey: "upper_pull", slots: ["Lưng xô", "Lưng xô", "Vai", "Ngực", "Vai", "Tay sau (Triceps)", "Tay trước (Biceps)", "Bụng"] },
-        { name: "Buổi 3 · Mông + Đùi sau (Glute & Hamstring)", warmKey: "lower_glute", slots: ["Mông", "Đùi sau (Hamstrings)", "Mông", "Đùi sau (Hamstrings)", "Đùi trong / Đùi ngoài", "Bụng", "Lưng dưới", "Toàn thân / Cardio"] },
-        { name: "Buổi 4 · Lưng (Kéo ngang) + Vai sau + Core", warmKey: "upper_pull", slots: ["Lưng xô", "Lưng xô", "Cầu vai (Traps)", "Vai", "Ngực", "Tay trước (Biceps)", "Bụng", "Toàn thân / Cardio"] }
+        { name: "Buổi 1 · Lower A (Đùi trước · Mông · Dạng hông)", warmKey: "lower_quad", slots: [sl("Đùi trước (Quads)", "quad_compound"), sl("Mông", "glute_thrust"), sl("Đùi trước (Quads)", "quad_uni"), sl("Đùi sau (Hamstrings)", "ham_curl"), sl("Đùi trong / Đùi ngoài", "abduction"), sl("Mông", "glute_iso"), sl("Bắp chân", "calf_iso"), sl("Bụng")] },
+        { name: "Buổi 2 · Upper A (Lưng kéo dọc · Vai · Tay nhẹ)", warmKey: "upper_pull", slots: [sl("Lưng xô", "back_vert"), sl("Lưng xô", "back_horiz"), sl("Ngực", "chest_press"), sl("Vai", "delt_lat"), sl("Vai", "rear_delt"), sl("Tay sau (Triceps)"), sl("Tay trước (Biceps)"), sl("Bụng")] },
+        { name: "Buổi 3 · Lower B (Mông · Đùi sau · Lưng dưới)", warmKey: "lower_glute", slots: [sl("Mông", "glute_thrust"), sl("Đùi sau (Hamstrings)", "ham_hinge"), sl("Mông", "glute_stretch"), sl("Đùi sau (Hamstrings)", "ham_curl"), sl("Đùi trong / Đùi ngoài", "abduction"), sl("Mông", "glute_iso"), sl("Lưng dưới", "lower_back_iso"), sl("Bụng")] },
+        { name: "Buổi 4 · Upper B (Lưng kéo ngang · Vai sau · Core)", warmKey: "upper_pull", slots: [sl("Lưng xô", "back_horiz"), sl("Lưng xô", "back_vert"), sl("Cầu vai (Traps)"), sl("Vai", "rear_delt"), sl("Ngực", "chest_press"), sl("Tay trước (Biceps)"), sl("Tay sau (Triceps)"), sl("Bụng")] }
       ];
     }
     if (focus === "f_glute_max") {
       return [
-        { name: "Buổi 1 · Đùi trước + Mông", warmKey: "lower_quad", slots: ["Đùi trước (Quads)", "Mông", "Đùi trước (Quads)", "Đùi trong / Đùi ngoài", "Mông", "Bụng", "Bắp chân", "Toàn thân / Cardio"] },
-        { name: "Buổi 2 · Lưng toàn diện + Vai + Thân trên", warmKey: "upper_pull", slots: ["Lưng xô", "Lưng xô", "Vai", "Ngực", "Vai", "Tay sau (Triceps)", "Tay trước (Biceps)", "Bụng"] },
-        { name: "Buổi 3 · Mông nặng + Đùi sau", warmKey: "lower_glute", slots: ["Mông", "Đùi sau (Hamstrings)", "Mông", "Đùi sau (Hamstrings)", "Đùi trong / Đùi ngoài", "Lưng dưới", "Bụng", "Toàn thân / Cardio"] },
-        { name: "Buổi 4 · Mông cô lập + Lưng trên & Core", warmKey: "glute_iso", slots: ["Mông", "Đùi trong / Đùi ngoài", "Mông", "Lưng xô", "Vai", "Bụng", "Đùi sau (Hamstrings)", "Toàn thân / Cardio"] }
+        { name: "Buổi 1 · Lower A (Đùi trước · Mông)", warmKey: "lower_quad", slots: [sl("Đùi trước (Quads)", "quad_compound"), sl("Mông", "glute_thrust"), sl("Đùi trước (Quads)", "quad_uni"), sl("Đùi trong / Đùi ngoài", "abduction"), sl("Mông", "glute_iso"), sl("Đùi sau (Hamstrings)", "ham_curl"), sl("Bắp chân", "calf_iso"), sl("Bụng")] },
+        { name: "Buổi 2 · Upper (Lưng toàn diện · Vai · Thân trên)", warmKey: "upper_pull", slots: [sl("Lưng xô", "back_vert"), sl("Lưng xô", "back_horiz"), sl("Ngực", "chest_press"), sl("Vai", "delt_lat"), sl("Vai", "rear_delt"), sl("Tay sau (Triceps)"), sl("Tay trước (Biceps)"), sl("Bụng")] },
+        { name: "Buổi 3 · Lower B (Mông nặng · Đùi sau)", warmKey: "lower_glute", slots: [sl("Mông", "glute_thrust"), sl("Đùi sau (Hamstrings)", "ham_hinge"), sl("Mông", "glute_stretch"), sl("Đùi sau (Hamstrings)", "ham_curl"), sl("Đùi trong / Đùi ngoài", "abduction"), sl("Lưng dưới", "lower_back_iso"), sl("Mông", "glute_iso"), sl("Bụng")] },
+        { name: "Buổi 4 · Lower C (Mông cô lập · Lưng trên · Core)", warmKey: "glute_iso", slots: [sl("Mông", "glute_iso"), sl("Đùi trong / Đùi ngoài", "abduction"), sl("Mông", "glute_stretch"), sl("Lưng xô", "back_horiz"), sl("Đùi sau (Hamstrings)", "ham_curl"), sl("Vai", "rear_delt"), sl("Lưng dưới", "lower_back_iso"), sl("Bụng")] }
       ];
     }
     if (focus === "m_upper") {
       return [
-        { name: "Buổi 1 · Upper A (Ngực · Lưng kéo dọc · Tay)", warmKey: "upper_push", slots: ["Ngực", "Lưng xô", "Ngực", "Vai", "Tay sau (Triceps)", "Tay trước (Biceps)", "Cầu vai (Traps)", "Bụng"] },
-        { name: "Buổi 2 · Lower A (Đùi trước · Bắp chân · Bụng)", warmKey: "lower_quad", slots: ["Đùi trước (Quads)", "Đùi trước (Quads)", "Mông", "Đùi sau (Hamstrings)", "Bắp chân", "Bụng", "Mang vác (Carry)", "Toàn thân / Cardio"] },
-        { name: "Buổi 3 · Upper B (Lưng kéo ngang · Vai · Tay)", warmKey: "upper_pull", slots: ["Lưng xô", "Lưng xô", "Vai", "Ngực", "Vai", "Tay trước (Biceps)", "Tay sau (Triceps)", "Cẳng tay"] },
-        { name: "Buổi 4 · Lower B (Đùi sau · Mông · Core)", warmKey: "lower_glute", slots: ["Đùi sau (Hamstrings)", "Mông", "Đùi trước (Quads)", "Đùi sau (Hamstrings)", "Bắp chân", "Bụng", "Lưng dưới", "Toàn thân / Cardio"] }
+        { name: "Buổi 1 · Upper A (Ngực · Lưng kéo dọc · Tay)", warmKey: "upper_push", slots: [sl("Ngực", "chest_press"), sl("Lưng xô", "back_vert"), sl("Ngực"), sl("Vai", "delt_lat"), sl("Tay sau (Triceps)"), sl("Tay trước (Biceps)"), sl("Cầu vai (Traps)"), sl("Bụng")] },
+        { name: "Buổi 2 · Lower A (Đùi trước · Bắp chân · Bụng)", warmKey: "lower_quad", slots: [sl("Đùi trước (Quads)", "quad_compound"), sl("Đùi trước (Quads)", "quad_uni"), sl("Mông", "glute_thrust"), sl("Đùi sau (Hamstrings)", "ham_curl"), sl("Bắp chân", "calf_iso"), sl("Mang vác (Carry)"), sl("Bụng"), sl("Toàn thân / Cardio")] },
+        { name: "Buổi 3 · Upper B (Lưng kéo ngang · Vai · Tay)", warmKey: "upper_pull", slots: [sl("Lưng xô", "back_horiz"), sl("Lưng xô", "back_vert"), sl("Vai", "delt_lat"), sl("Ngực", "chest_press"), sl("Vai", "rear_delt"), sl("Tay trước (Biceps)"), sl("Tay sau (Triceps)"), sl("Bụng")] },
+        { name: "Buổi 4 · Lower B (Đùi sau · Mông · Core)", warmKey: "lower_glute", slots: [sl("Đùi sau (Hamstrings)", "ham_hinge"), sl("Mông", "glute_thrust"), sl("Đùi trước (Quads)", "quad_compound"), sl("Đùi sau (Hamstrings)", "ham_curl"), sl("Bắp chân", "calf_iso"), sl("Lưng dưới", "lower_back_iso"), sl("Bụng"), sl("Toàn thân / Cardio")] }
       ];
     }
     return [
-      { name: "Buổi 1 · Upper A (Đẩy · Kéo · Vai)", warmKey: "upper_full", slots: ["Ngực", "Lưng xô", "Vai", "Ngực", "Lưng xô", "Tay sau (Triceps)", "Tay trước (Biceps)", "Bụng"] },
-      { name: "Buổi 2 · Lower A (Đùi trước · Mông · Core)", warmKey: "lower_quad", slots: ["Đùi trước (Quads)", "Mông", "Đùi trước (Quads)", "Đùi sau (Hamstrings)", "Bắp chân", "Bụng", "Đùi trong / Đùi ngoài", "Toàn thân / Cardio"] },
-      { name: "Buổi 3 · Upper B (Kéo · Vai · Tay)", warmKey: "upper_pull", slots: ["Lưng xô", "Ngực", "Lưng xô", "Vai", "Tay trước (Biceps)", "Tay sau (Triceps)", "Cầu vai (Traps)", "Bụng"] },
-      { name: "Buổi 4 · Lower B (Mông · Đùi sau · Core)", warmKey: "lower_glute", slots: ["Mông", "Đùi sau (Hamstrings)", "Mông", "Đùi trước (Quads)", "Đùi trong / Đùi ngoài", "Bụng", "Bắp chân", "Toàn thân / Cardio"] }
+      { name: "Buổi 1 · Upper A (Đẩy · Kéo · Vai)", warmKey: "upper_full", slots: [sl("Ngực", "chest_press"), sl("Lưng xô", "back_vert"), sl("Vai", "delt_lat"), sl("Ngực"), sl("Lưng xô", "back_horiz"), sl("Tay sau (Triceps)"), sl("Tay trước (Biceps)"), sl("Bụng")] },
+      { name: "Buổi 2 · Lower A (Đùi trước · Mông · Core)", warmKey: "lower_quad", slots: [sl("Đùi trước (Quads)", "quad_compound"), sl("Mông", "glute_thrust"), sl("Đùi trước (Quads)", "quad_uni"), sl("Đùi sau (Hamstrings)", "ham_curl"), sl("Bắp chân", "calf_iso"), sl("Đùi trong / Đùi ngoài", "abduction"), sl("Bụng"), sl("Toàn thân / Cardio")] },
+      { name: "Buổi 3 · Upper B (Kéo · Vai · Tay)", warmKey: "upper_pull", slots: [sl("Lưng xô", "back_horiz"), sl("Ngực", "chest_press"), sl("Lưng xô", "back_vert"), sl("Vai", "rear_delt"), sl("Tay trước (Biceps)"), sl("Tay sau (Triceps)"), sl("Cầu vai (Traps)"), sl("Bụng")] },
+      { name: "Buổi 4 · Lower B (Mông · Đùi sau · Core)", warmKey: "lower_glute", slots: [sl("Mông", "glute_thrust"), sl("Đùi sau (Hamstrings)", "ham_hinge"), sl("Mông", "glute_stretch"), sl("Đùi trước (Quads)", "quad_uni"), sl("Đùi trong / Đùi ngoài", "abduction"), sl("Bắp chân", "calf_iso"), sl("Bụng"), sl("Toàn thân / Cardio")] }
     ];
   }
   if (d === 5) {
     return [
-      { name: "Buổi 1 · Đùi trước + Mông", warmKey: "lower_quad", slots: ["Đùi trước (Quads)", "Mông", "Đùi trước (Quads)", "Đùi trong / Đùi ngoài", "Bắp chân", "Bụng", "Mông", "Toàn thân / Cardio"] },
-      { name: "Buổi 2 · Push (Ngực · Vai · Tay sau)", warmKey: "upper_push", slots: ["Ngực", "Ngực", "Vai", "Vai", "Tay sau (Triceps)", "Tay sau (Triceps)", "Ngực", "Bụng"] },
-      { name: "Buổi 3 · Pull (Lưng xô · Vai sau · Tay trước)", warmKey: "upper_pull", slots: ["Lưng xô", "Lưng xô", "Lưng xô", "Cầu vai (Traps)", "Vai", "Tay trước (Biceps)", "Tay trước (Biceps)", "Bụng"] },
-      { name: "Buổi 4 · Mông + Đùi sau", warmKey: "lower_glute", slots: ["Mông", "Đùi sau (Hamstrings)", "Mông", "Đùi sau (Hamstrings)", "Đùi trong / Đùi ngoài", "Lưng dưới", "Bụng", "Toàn thân / Cardio"] },
-      { name: "Buổi 5 · Thân trên cân bằng + Core/Cardio", warmKey: "upper_full", slots: ["Lưng xô", "Ngực", "Vai", "Mông", "Tay trước (Biceps)", "Tay sau (Triceps)", "Bụng", "Toàn thân / Cardio"] }
+      { name: "Buổi 1 · Lower A (Đùi trước · Mông)", warmKey: "lower_quad", slots: [sl("Đùi trước (Quads)", "quad_compound"), sl("Mông", "glute_thrust"), sl("Đùi trước (Quads)", "quad_uni"), sl("Đùi trong / Đùi ngoài", "abduction"), sl("Bắp chân", "calf_iso"), sl("Mông", "glute_iso"), sl("Bụng"), sl("Toàn thân / Cardio")] },
+      { name: "Buổi 2 · Push (Ngực · Vai · Tay sau)", warmKey: "upper_push", slots: [sl("Ngực", "chest_press"), sl("Ngực"), sl("Vai", "delt_lat"), sl("Vai"), sl("Tay sau (Triceps)"), sl("Tay sau (Triceps)"), sl("Ngực"), sl("Bụng")] },
+      { name: "Buổi 3 · Pull (Lưng xô · Vai sau · Tay trước)", warmKey: "upper_pull", slots: [sl("Lưng xô", "back_vert"), sl("Lưng xô", "back_horiz"), sl("Lưng xô"), sl("Cầu vai (Traps)"), sl("Vai", "rear_delt"), sl("Tay trước (Biceps)"), sl("Tay trước (Biceps)"), sl("Bụng")] },
+      { name: "Buổi 4 · Lower B (Mông · Đùi sau)", warmKey: "lower_glute", slots: [sl("Mông", "glute_thrust"), sl("Đùi sau (Hamstrings)", "ham_hinge"), sl("Mông", "glute_stretch"), sl("Đùi sau (Hamstrings)", "ham_curl"), sl("Đùi trong / Đùi ngoài", "abduction"), sl("Lưng dưới", "lower_back_iso"), sl("Mông", "glute_iso"), sl("Bụng")] },
+      { name: "Buổi 5 · FullBody Mặt Sau & Core", warmKey: "posterior_fb", slots: [sl("Lưng xô", "back_horiz"), sl("Mông", "glute_iso"), sl("Đùi sau (Hamstrings)", "ham_curl"), sl("Vai", "rear_delt"), sl("Ngực", "chest_press"), sl("Tay trước (Biceps)"), sl("Bụng"), sl("Toàn thân / Cardio")] }
     ];
   }
   return [
-    { name: "Buổi 1 · Push A (Ngực · Vai · Tay sau)", warmKey: "upper_push", slots: ["Ngực", "Ngực", "Vai", "Vai", "Tay sau (Triceps)", "Tay sau (Triceps)", "Ngực", "Bụng"] },
-    { name: "Buổi 2 · Pull A (Lưng kéo dọc · Tay trước)", warmKey: "upper_pull", slots: ["Lưng xô", "Lưng xô", "Cầu vai (Traps)", "Vai", "Tay trước (Biceps)", "Tay trước (Biceps)", "Lưng dưới", "Bụng"] },
-    { name: "Buổi 3 · Legs A (Đùi trước · Mông)", warmKey: "lower_quad", slots: ["Đùi trước (Quads)", "Đùi trước (Quads)", "Mông", "Đùi trong / Đùi ngoài", "Bắp chân", "Bụng", "Mông", "Toàn thân / Cardio"] },
-    { name: "Buổi 4 · Push B (Vai · Ngực trên · Tay sau)", warmKey: "upper_push", slots: ["Vai", "Ngực", "Ngực", "Vai", "Tay sau (Triceps)", "Ngực", "Tay sau (Triceps)", "Bụng"] },
-    { name: "Buổi 5 · Pull B (Lưng kéo ngang · Tay trước)", warmKey: "upper_pull", slots: ["Lưng xô", "Lưng xô", "Lưng xô", "Vai", "Tay trước (Biceps)", "Cẳng tay", "Cầu vai (Traps)", "Bụng"] },
-    { name: "Buổi 6 · Legs B (Mông · Đùi sau)", warmKey: "lower_glute", slots: ["Mông", "Đùi sau (Hamstrings)", "Mông", "Đùi sau (Hamstrings)", "Đùi trong / Đùi ngoài", "Bắp chân", "Bụng", "Toàn thân / Cardio"] }
+    { name: "Buổi 1 · Push A (Ngực · Vai · Tay sau)", warmKey: "upper_push", slots: [sl("Ngực", "chest_press"), sl("Ngực"), sl("Vai", "delt_lat"), sl("Vai"), sl("Tay sau (Triceps)"), sl("Tay sau (Triceps)"), sl("Ngực"), sl("Bụng")] },
+    { name: "Buổi 2 · Pull A (Lưng kéo dọc · Tay trước)", warmKey: "upper_pull", slots: [sl("Lưng xô", "back_vert"), sl("Lưng xô", "back_horiz"), sl("Cầu vai (Traps)"), sl("Vai", "rear_delt"), sl("Tay trước (Biceps)"), sl("Tay trước (Biceps)"), sl("Lưng dưới", "lower_back_iso"), sl("Bụng")] },
+    { name: "Buổi 3 · Legs A (Đùi trước · Mông)", warmKey: "lower_quad", slots: [sl("Đùi trước (Quads)", "quad_compound"), sl("Đùi trước (Quads)", "quad_uni"), sl("Mông", "glute_thrust"), sl("Đùi trong / Đùi ngoài", "abduction"), sl("Bắp chân", "calf_iso"), sl("Mông", "glute_iso"), sl("Bụng"), sl("Toàn thân / Cardio")] },
+    { name: "Buổi 4 · Push B (Vai · Ngực trên · Tay sau)", warmKey: "upper_push", slots: [sl("Vai", "delt_lat"), sl("Ngực", "chest_press"), sl("Ngực"), sl("Vai"), sl("Tay sau (Triceps)"), sl("Ngực"), sl("Tay sau (Triceps)"), sl("Bụng")] },
+    { name: "Buổi 5 · Pull B (Lưng kéo ngang · Tay trước)", warmKey: "upper_pull", slots: [sl("Lưng xô", "back_horiz"), sl("Lưng xô", "back_vert"), sl("Lưng xô"), sl("Vai", "rear_delt"), sl("Tay trước (Biceps)"), sl("Cẳng tay"), sl("Cầu vai (Traps)"), sl("Bụng")] },
+    { name: "Buổi 6 · Legs B (Mông · Đùi sau)", warmKey: "lower_glute", slots: [sl("Mông", "glute_thrust"), sl("Đùi sau (Hamstrings)", "ham_hinge"), sl("Mông", "glute_stretch"), sl("Đùi sau (Hamstrings)", "ham_curl"), sl("Đùi trong / Đùi ngoài", "abduction"), sl("Bắp chân", "calf_iso"), sl("Bụng"), sl("Toàn thân / Cardio")] }
   ];
 }
 
@@ -5697,7 +5849,7 @@ function getPrescription(info, level, slotGroup, idx) {
     : { sets: "3", reps: "12–15", rest: "60s", rir: "1–2" };
 }
 
-function filterPoolForGroup(group, inj, level, usedIds) {
+function filterPoolForGroup(group, pattern, inj, level, usedIds) {
   const all = (data.exercises || []).filter(e => e && e.name && (e.group || "") === group);
   const banned = [
     ...(inj.back ? INJURY_BAN.back : []),
@@ -5709,20 +5861,42 @@ function filterPoolForGroup(group, inj, level, usedIds) {
     return !banned.some(k => n.includes(k));
   });
   let pool = safe.length ? safe : all;
+  if (pattern && SLOT_PATTERNS[pattern]) {
+    const kws = SLOT_PATTERNS[pattern];
+    const patPool = pool.filter(e => kws.some(k => e.name.toLowerCase().includes(k)));
+    if (patPool.length) pool = patPool;
+  }
   if (level === "beginner") {
     const pref = pool.filter(e => BEGINNER_PREFER.some(k => e.name.toLowerCase().includes(k)));
-    if (pref.length >= 2) pool = pref;
+    if (pref.length >= 1) pool = pref;
   }
   const unused = pool.filter(e => !usedIds.has(e.id));
   return unused.length ? unused : pool;
 }
 
-function pickRandomEx(group, inj, level, usedIds) {
-  const pool = filterPoolForGroup(group, inj, level, usedIds);
+function pickRandomEx(group, pattern, inj, level, usedIds) {
+  const pool = filterPoolForGroup(group, pattern, inj, level, usedIds);
   if (!pool.length) return { id: "", name: group + " (chọn từ kho)", group };
   const picked = pool[Math.floor(Math.random() * pool.length)];
   if (picked.id) usedIds.add(picked.id);
   return picked;
+}
+
+function calcWeeklyVolume(draft) {
+  const v = { glute: 0, abd: 0, ham: 0, back: 0, rear: 0, quad: 0, core: 0, upper: 0 };
+  (draft || []).forEach(s => (s.items || []).forEach(it => {
+    const st = parseInt(it.sets, 10) || 0;
+    const g = it.group || "", p = it.pattern || "";
+    if (g === "Mông") v.glute += st;
+    else if (g === "Đùi trong / Đùi ngoài") v.abd += st;
+    else if (g === "Đùi sau (Hamstrings)") v.ham += st;
+    else if (g === "Lưng xô" || g === "Lưng dưới" || g === "Cầu vai (Traps)") v.back += st;
+    else if (g === "Vai" && p === "rear_delt") v.rear += st;
+    else if (g === "Đùi trước (Quads)") v.quad += st;
+    else if (g === "Bụng") v.core += st;
+    else if (g === "Ngực" || g === "Vai" || g === "Tay trước (Biceps)" || g === "Tay sau (Triceps)") v.upper += st;
+  }));
+  return v;
 }
 
 function buildSmartDraft() {
@@ -5732,7 +5906,7 @@ function buildSmartDraft() {
   const info = analyzeClientBody(c);
   const days = Number($("pl_days").value) || 4;
   const level = $("pl_level").value || "beginner";
-  const focus = $("pl_focus").value || "f_glute_back";
+  const focus = $("pl_focus").value || "f_lul_fb";
   const inj = {
     back: $("pl_inj_back").checked,
     knee: $("pl_inj_knee").checked,
@@ -5745,23 +5919,35 @@ function buildSmartDraft() {
 
   planCtx.draft = defs.map(def => {
     const usedSess = new Set();
-    let slots = def.slots.slice();
-    // Với người gầy / tăng cân, thay slot Cardio cuối bằng nhóm cơ chính hoặc Core
-    if (!needCardio) slots = slots.map(g => g === "Toàn thân / Cardio" ? (focus.startsWith("f_") ? "Mông" : "Bụng") : g);
-    // Cắt đúng số bài theo trình độ (Khách mới: 5-6 bài; Trung cấp: 6-7; Kinh nghiệm: 7-8)
-    let chosenSlots = slots.slice(0, countPerSess);
-    if (needCardio && !chosenSlots.includes("Toàn thân / Cardio")) {
-      chosenSlots[chosenSlots.length - 1] = "Toàn thân / Cardio";
+    let slots = def.slots.map(x => typeof x === "string" ? sl(x, "") : { ...x });
+    if (!needCardio) {
+      slots = slots.map(s => s.g === "Toàn thân / Cardio" ? (focus.startsWith("f_") ? sl("Mông", "glute_iso") : sl("Bụng", "")) : s);
     }
-    const items = chosenSlots.map((g, idx) => {
-      let ex = pickRandomEx(g, inj, level, usedGlobal);
-      if (usedSess.has(ex.id)) ex = pickRandomEx(g, inj, level, usedSess);
+    let chosenSlots = slots.slice(0, countPerSess);
+    // Đảm bảo khách tập 8 bài/buổi LUÔN CÓ BỤNG ở mọi buổi
+    if (countPerSess >= 8 && !chosenSlots.some(s => s.g === "Bụng")) {
+      chosenSlots[chosenSlots.length - 1] = sl("Bụng", "");
+    }
+    // Nếu cần chèn Cardio (giảm mỡ) thì thay slot phụ cuối cùng nhưng KHÔNG bao giờ đè lên Bụng khi tập 8 bài
+    if (needCardio && !chosenSlots.some(s => s.g === "Toàn thân / Cardio")) {
+      let repIdx = chosenSlots.length - 1;
+      if (countPerSess >= 8 && chosenSlots[repIdx].g === "Bụng") {
+        for (let k = chosenSlots.length - 1; k >= 3; k--) {
+          if (chosenSlots[k].g !== "Bụng") { repIdx = k; break; }
+        }
+      }
+      chosenSlots[repIdx] = sl("Toàn thân / Cardio", "");
+    }
+    const items = chosenSlots.map((slotObj, idx) => {
+      let ex = pickRandomEx(slotObj.g, slotObj.p, inj, level, usedGlobal);
+      if (usedSess.has(ex.id)) ex = pickRandomEx(slotObj.g, slotObj.p, inj, level, usedSess);
       if (ex.id) usedSess.add(ex.id);
-      const rx = getPrescription(info, level, g, idx);
+      const rx = getPrescription(info, level, slotObj.g, idx, focus);
       return {
         exId: ex.id || "",
         label: ex.name,
-        group: g,
+        group: slotObj.g,
+        pattern: slotObj.p,
         sets: rx.sets,
         reps: rx.reps,
         rpe: "",
@@ -5783,7 +5969,32 @@ function buildSmartDraft() {
 
 function renderPlanPreview() {
   if (!planCtx || !planCtx.draft) return;
-  $("pl_preview").innerHTML = planCtx.draft.map((s, si) => `
+  const vol = calcWeeklyVolume(planCtx.draft);
+  const focus = $("pl_focus").value || "f_lul_fb";
+  const isF = focus.startsWith("f_");
+  const volChips = [
+    `🍑 Mông: ${vol.glute}${vol.abd ? ` (+${vol.abd} dạng hông)` : ""} set`,
+    `🦵 Đùi sau: ${vol.ham} set`,
+    `🦅 Lưng: ${vol.back}${vol.rear ? ` (+${vol.rear} vai sau)` : ""} set`,
+    `🦵 Đùi trước: ${vol.quad} set`,
+    `🔥 Bụng: ${vol.core} set`,
+    vol.upper ? `💪 Ngực/Vai/Tay: ${vol.upper} set` : ""
+  ].filter(Boolean);
+  const volNote = isF
+    ? (focus === "f_lul_fb"
+      ? "Chuẩn MAV nữ: Mông 3 buổi/tuần · Đùi sau đủ Hip Hinge + Leg Curl · Lưng đủ Kéo dọc + Kéo ngang + Vai sau · Buổi 4 dồn mặt sau tối đa."
+      : focus === "f_fullbody4"
+      ? "Full Body 4 buổi cho nữ: rải đều Mông – Đùi sau – Lưng qua 4 ngày luân phiên (Thrust/Stretch · Hinge/Curl · Kéo dọc/ngang), phục hồi cực nhanh."
+      : "Tối ưu phát triển Mông – Đùi sau – Lưng theo ngưỡng volume tăng cơ khoa học (MAV).")
+    : "Phân bổ tổng số set/tuần cân bằng giữa các nhóm cơ chính & khả năng hồi phục.";
+
+  const volBox = `<div class="phase-box" style="margin:0 0 10px">
+    <div style="font-size:12px;font-weight:700;margin-bottom:6px">📊 Phân bổ Volume tuần (tổng số Set)</div>
+    <div style="display:flex;flex-wrap:wrap;gap:5px">${volChips.map(t => `<span class="pl-chip">${esc(t)}</span>`).join("")}</div>
+    <div class="muted" style="margin:6px 0 0;font-size:11.5px">💡 ${esc(volNote)}</div>
+  </div>`;
+
+  $("pl_preview").innerHTML = volBox + planCtx.draft.map((s, si) => `
     <div class="pl-sess">
       <div class="row" style="margin-bottom:4px">
         <strong style="font-size:14px">${esc(s.name)}</strong>
@@ -5796,7 +6007,7 @@ function renderPlanPreview() {
             <b>${ii + 1}. ${esc(it.label)}</b>
             <div class="muted" style="margin:0;font-size:11.5px">${esc(it.group || "")} · ${esc(it.sets)} set × ${esc(it.reps)}${it.rest && it.rest !== "—" ? ` · Nghỉ ${esc(it.rest)}` : ""}${it.rir ? ` · RIR ${esc(it.rir)}` : ""}</div>
           </div>
-          <button type="button" class="sm ghost" data-pl-swap="${si}:${ii}" title="Đổi sang bài khác cùng nhóm cơ">🎲 Đổi</button>
+          <button type="button" class="sm ghost" data-pl-swap="${si}:${ii}" title="Đổi sang bài khác cùng nhóm cơ & chuyển động">🎲 Đổi</button>
         </div>
       `).join("")}
     </div>
@@ -5822,7 +6033,7 @@ function openPlanBuilder(clientId) {
   ].filter(Boolean);
   $("pl_stats").innerHTML = chips.map(t => `<span class="pl-chip">${esc(t)}</span>`).join("");
 
-  const defFocus = info.isFemale ? "f_glute_back" : "m_upper";
+  const defFocus = info.isFemale ? "f_lul_fb" : "m_upper";
   const defLevel = doneCount(c) >= 25 ? "advanced" : doneCount(c) >= 10 ? "intermediate" : "beginner";
   const defDays = (c.weekly && c.weekly.days && c.weekly.days.length >= 2 && c.weekly.days.length <= 6) ? c.weekly.days.length : 4;
   $("pl_focus").value = defFocus;
@@ -5838,7 +6049,7 @@ function openPlanBuilder(clientId) {
     : `Phase ${phaseNum} — ${info.isFatLoss ? "Siết mỡ & Định hình" : "Tăng cơ & Tăng tải trọng"}`;
   $("pl_phase").value = phaseTitle;
   $("pl_pgoal").value = info.goal
-    ? `${info.goal}${defFocus === "f_glute_back" ? " · Ưu tiên Mông – Đùi & Lưng" : defFocus === "f_glute_max" ? " · Tập trung độ Mông – Đùi" : defFocus === "m_upper" ? " · Ưu tiên Ngực – Lưng – Vai" : ""}`
+    ? `${info.goal}${defFocus === "f_lul_fb" || defFocus === "f_fullbody4" || defFocus === "f_glute_back" ? " · Ưu tiên Mông – Đùi sau & Lưng" : defFocus === "f_glute_max" ? " · Tập trung độ Mông – Đùi" : defFocus === "m_upper" ? " · Ưu tiên Ngực – Lưng – Vai" : ""}`
     : "Cải thiện thể lực, chuẩn hóa kỹ thuật và tăng cơ đều toàn thân";
 
   const hasCur = p.sessions && p.sessions.length > 0;
@@ -5969,7 +6180,7 @@ $("pl_preview").onclick = e => {
   const inj = { back: $("pl_inj_back").checked, knee: $("pl_inj_knee").checked, shoulder: $("pl_inj_shoulder").checked };
   const level = $("pl_level").value || "beginner";
   const used = new Set(sess.items.map(x => x.exId).filter(Boolean));
-  const nextEx = pickRandomEx(it.group || "Ngực", inj, level, used);
+  const nextEx = pickRandomEx(it.group || "Ngực", it.pattern || "", inj, level, used);
   it.exId = nextEx.id || "";
   it.label = nextEx.name;
   renderPlanPreview();
@@ -5986,7 +6197,7 @@ $("pl_apply").onclick = () => {
     id: uid(),
     name: s.name,
     warmup: s.warmup || "",
-    items: s.items.map(({ group, ...rest }) => rest)
+    items: s.items.map(({ group, pattern, ...rest }) => rest)
   }));
   c.program = {
     name: $("pl_phase").value.trim() || "Phase 1 — Chương trình tập",
@@ -6014,7 +6225,7 @@ $("pl_apply").onclick = () => {
 
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v31";
+const APP_VER = "v32";
 const SYNCED_PHOTOS_KEY = "pt-synced-photos";
 const photoDownInflight = new Map();
 function getSyncedPhotoSet() {
