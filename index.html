@@ -2231,7 +2231,7 @@ function itemRows(x, s, ii, it) {
   return `<div class="irow2">
       <div class="itop">
         <div class="iname"><span>${esc(it.label)}</span></div>
-        <div class="mv"><button class="x" data-act="swapItem" ${at} title="Đổi bài khác cùng chuyển động" aria-label="Đổi bài cùng chuyển động">🔄</button><button class="x" data-act="extra" ${at} title="Chi tiết (RPE, RIR, tempo, nghỉ)" aria-label="Chi tiết">⋯</button><button class="x" data-act="delItem" ${at} aria-label="Bỏ bài này">✕</button></div>
+        <div class="mv">${(it.swapHist && it.swapHist.length) ? `<button class="x" data-act="undoSwap" ${at} title="Hoàn tác: quay lại bài ${esc(it.swapHist[it.swapHist.length - 1].label)}" aria-label="Hoàn tác đổi bài">↩️</button>` : ""}<button class="x" data-act="editItemName" ${at} title="Sửa tên bài & lưu vào thư viện" aria-label="Sửa tên bài">✏️</button><button class="x" data-act="swapItem" ${at} title="Đổi bài khác cùng chuyển động" aria-label="Đổi bài cùng chuyển động">🔄</button><button class="x" data-act="extra" ${at} title="Chi tiết (RPE, RIR, tempo, nghỉ)" aria-label="Chi tiết">⋯</button><button class="x" data-act="delItem" ${at} aria-label="Bỏ bài này">✕</button></div>
       </div>
       <div class="ifields">
         ${fld("sets", "Set", it.sets, "numeric")}
@@ -2634,6 +2634,8 @@ cv.addEventListener("click", e => {
   if (act === "restorePhase") { restoreHistPhase(c.id, b.dataset.pid); return; }
   if (act === "delHistPhase") { deleteHistPhase(c.id, b.dataset.pid); return; }
   if (act === "swapItem") { swapLiveItem(c.id, s, i); return; }
+  if (act === "undoSwap") { undoSwapItem(c.id, s, i); return; }
+  if (act === "editItemName") { editItemName(c.id, s, i); return; }
   if (act === "photo") { openPhoto(b.dataset.pid, b.dataset.cap); return; }
   if (act === "edit") return openForm(curId);
   if (act === "renew") return openRenewForm(curId);
@@ -7364,6 +7366,7 @@ function swapLiveItem(clientId, sessIdx, itemIdx) {
     return;
   }
   const oldSnap = { exId: it.exId || "", label: it.label, group: it.group || "", pattern: it.pattern || "" };
+  it.swapHist = (it.swapHist || []).concat([{ ...oldSnap }]).slice(-10);
   it.exId = ex.id || "";
   it.label = ex.name;
   it.group = effGroup || ex.group || "";
@@ -7371,8 +7374,44 @@ function swapLiveItem(clientId, sessIdx, itemIdx) {
   save(); autoSyncPush(); renderClient();
   toast(`🔄 Đổi cùng chuyển động (${patName}): ${ex.name}`, () => {
     it.exId = oldSnap.exId; it.label = oldSnap.label; it.group = oldSnap.group; it.pattern = oldSnap.pattern;
+    if (it.swapHist) it.swapHist.pop();
     save(); autoSyncPush(); renderClient();
   });
+}
+
+function undoSwapItem(clientId, sessIdx, itemIdx) {
+  const c = data.clients.find(x => x.id === clientId); if (!c) return;
+  const sess = ensureProg(c).sessions[sessIdx];
+  const it = sess && sess.items && sess.items[itemIdx];
+  if (!it || !it.swapHist || !it.swapHist.length) { toast("Không còn bài nào để hoàn tác."); return; }
+  const prev = it.swapHist.pop();
+  it.exId = prev.exId; it.label = prev.label; it.group = prev.group; it.pattern = prev.pattern;
+  save(); autoSyncPush(); renderClient();
+  toast(`↩️ Đã quay lại bài: ${prev.label}`);
+}
+
+function editItemName(clientId, sessIdx, itemIdx) {
+  const c = data.clients.find(x => x.id === clientId); if (!c) return;
+  const it = ensureProg(c).sessions[sessIdx].items[itemIdx]; if (!it) return;
+  const input = prompt("Sửa tên bài tập (sẽ lưu vào thư viện bài tập):", it.label);
+  if (input === null) return;
+  const name = input.trim();
+  if (!name || name === it.label) return;
+  data.exercises = data.exercises || [];
+  const lower = name.toLowerCase();
+  const old = { exId: it.exId || "", label: it.label };
+  let ex = data.exercises.find(e => e.name.toLowerCase() === lower);
+  if (!ex) {
+    const cur = data.exercises.find(e => (it.exId && e.id === it.exId) || e.name.toLowerCase() === String(it.label).toLowerCase());
+    if (cur) { cur.name = name; ex = cur; }
+    else {
+      ex = { id: "e" + uid(), name, group: it.group || "", pattern: it.pattern || "", muscle: "", variations: [], regress: "", alt: "", note: "", video: "" };
+      data.exercises.push(ex);
+    }
+  }
+  it.exId = ex.id; it.label = ex.name;
+  save(); autoSyncPush(); renderClient();
+  toast(`✏️ Đã sửa & lưu vào thư viện: ${ex.name}`);
 }
 
 function openPlanBuilder(clientId) {
@@ -7621,7 +7660,7 @@ $("pl_apply").onclick = () => {
 
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v45";
+const APP_VER = "v46";
 const SYNCED_PHOTOS_KEY = "pt-synced-photos";
 const photoDownInflight = new Map();
 function getSyncedPhotoSet() {
@@ -7891,6 +7930,23 @@ renderSyncStatus();
 renderEx();
 restoreViewState();
 initCloud();
+
+// ---------- tự động đồng bộ mỗi 2 giờ ----------
+const AUTO_SYNC_MS = 2 * 60 * 60 * 1000;
+function periodicAutoSync() {
+  try {
+    const cfg = getSyncCfg();
+    if (cfg.url && cfg.auto !== false) syncPush(true);
+    if (sb && cloudUser) cloudPush(true);
+    localStorage.setItem("pt-last-auto-sync", String(Date.now()));
+  } catch (e) { /* bỏ qua, lần sau thử lại */ }
+}
+setInterval(periodicAutoSync, AUTO_SYNC_MS);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return;
+  const last = +localStorage.getItem("pt-last-auto-sync") || 0;
+  if (Date.now() - last >= AUTO_SYNC_MS) periodicAutoSync();
+});
 </script>
 </body>
 </html>
