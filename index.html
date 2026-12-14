@@ -1972,6 +1972,7 @@ function sessCard(x, c, p) {
           <div class="row" style="align-items:center;gap:6px">
             <label>🔥 Khởi động kích hoạt (${steps.length} bài)</label>
             <span class="spacer"></span>
+            <button type="button" class="sm ghost" style="padding:3px 8px;font-size:11.5px" data-act="autoWarm" data-s="${x.si}" title="Tự gợi ý bài khởi động khớp với các bài trong buổi này">⚡ Gợi ý</button>
             <button type="button" class="sm ghost" style="padding:3px 9px;font-size:11.5px" data-act="toggleWarmEdit" data-sid="${esc(s.id)}">${editing ? "✓ Xong" : (steps.length ? "✏️ Sửa" : "+ Thêm")}</button>
           </div>
           ${editing
@@ -2148,6 +2149,7 @@ function renderClient() {
       <h3 style="margin:0">Chương trình tập luyện</h3>
       <span class="spacer"></span>
       <button class="sm" data-act="genPlan">⚡ Tạo lịch theo thể trạng</button>
+      ${p.sessions.length && p.sessions.some(s => !parseWarmupSteps(s.warmup).length) ? `<button class="sm ghost" data-act="autoWarmAll" title="Tự điền khởi động kích hoạt phù hợp cho các buổi chưa có">🔥 Điền khởi động</button>` : ""}
       ${p.sessions.length ? `<button class="sm ghost" data-act="copyPlan">📋 Copy gửi Zalo</button>` : ""}
       ${p.sessions.length ? `<button class="sm ghost" data-act="archivePhase" title="Lưu Phase hiện tại vào Lịch sử">📦 Lưu Phase</button>` : ""}
     </div>
@@ -2291,6 +2293,30 @@ cv.addEventListener("click", e => {
     const sid = b.dataset.sid;
     if (openWarmupEdit.has(sid)) openWarmupEdit.delete(sid); else openWarmupEdit.add(sid);
     renderClient();
+    return;
+  }
+  if (act === "autoWarm") {
+    const sess = p.sessions && p.sessions[s];
+    if (sess && typeof suggestWarmupForSession === "function") {
+      sess.warmup = suggestWarmupForSession(sess, c, false, s);
+      openWarmupEdit.delete(sess.id);
+      save(); autoSyncPush(); renderClient();
+      toast(`🔥 Đã điền khởi động kích hoạt phù hợp cho ${sess.name || "buổi này"}!`);
+    }
+    return;
+  }
+  if (act === "autoWarmAll") {
+    if (typeof suggestWarmupForSession === "function") {
+      let filled = 0;
+      (p.sessions || []).forEach((sess, idx) => {
+        if (!parseWarmupSteps(sess.warmup).length) {
+          sess.warmup = suggestWarmupForSession(sess, c, false, idx);
+          filled++;
+        }
+      });
+      save(); autoSyncPush(); renderClient();
+      toast(`🔥 Đã tự điền khởi động kích hoạt cho ${filled} buổi tập!`);
+    }
     return;
   }
   if (act === "pickTime") return openTimePicker(+b.dataset.d);
@@ -6441,6 +6467,49 @@ function applyAreaBoost(chosenSlots, areas, gender, sessIdx, countPerSess) {
   return out;
 }
 
+function suggestWarmupForSession(sess, client, forceBackSafe, sessIdx) {
+  const info = client ? analyzeClientBody(client) : {};
+  const isBackSafe = !!forceBackSafe || !!info.injBack || /thoát vị|lưng|đĩa đệm|cột sống/i.test(String((client && client.health) || ""));
+  if (info.isKid && !isBackSafe) return parseWarmupSteps(WARMUP_BANK.kid_posture).join("\n");
+
+  const items = (sess && sess.items) || [];
+  const names = items.map(it => String(it.label || "").toLowerCase()).join(" ");
+  const sName = String((sess && sess.name) || "").toLowerCase();
+  const hasLower = /squat|leg press|lunge|step-up|hip thrust|glute|rdl|deadlift|leg curl|leg extension|hyperextension|pull-through/.test(names) || /lower|mông|đùi|chân|legs/.test(sName);
+  const hasPull = /row|pulldown|pull-up|rear delt|face pull|shrug|curl/.test(names) || /pull|lưng|mặt sau/.test(sName);
+  const hasPush = /bench|chest press|shoulder press|incline|fly|pushdown|push-up|landmine|lateral raise/.test(names) || /push|ngực|vai/.test(sName);
+
+  if (isBackSafe) {
+    const extraPool = [
+      hasLower ? "Glute Bridge giữ đỉnh 2s (2×12)" : "Band Pull-Apart 2×15",
+      hasPull ? "Band Pull-Apart 2×15" : "Xoay khớp vai & cổ tay (2p)",
+      "Xoay khớp hông 90/90 & khớp vai (2p)",
+      "Scapular Pull-Up / Band Pull-Apart 15 reps"
+    ];
+    const extra = extraPool[(sessIdx || 0) % extraPool.length];
+    return [
+      "Cat-Cow thả lỏng cột sống (10 nhịp)",
+      "Dead Bug 2×10/bên (khóa thắt lưng sát sàn)",
+      "Bird Dog 2×10/bên",
+      extra
+    ].join("\n");
+  }
+
+  let key = "full_body";
+  if (hasLower && !hasPush && !hasPull) {
+    key = /rdl|deadlift|hinge|hamstring|đùi sau|mông/.test(names + " " + sName) ? "lower_glute" : "lower_quad";
+  } else if (hasPull && !hasLower && !hasPush) {
+    key = "upper_pull";
+  } else if (hasPush && !hasLower && !hasPull) {
+    key = "upper_push";
+  } else if ((hasPush || hasPull) && !hasLower) {
+    key = "upper_full";
+  } else if (/mặt sau/.test(sName)) {
+    key = "posterior_fb";
+  }
+  return parseWarmupSteps(WARMUP_BANK[key] || WARMUP_BANK.full_body).join("\n");
+}
+
 function buildSmartDraft() {
   if (!planCtx) return;
   const c = data.clients.find(x => x.id === planCtx.cid);
@@ -6518,10 +6587,13 @@ function buildSmartDraft() {
         weights: []
       };
     });
+    const wuText = inj.back
+      ? suggestWarmupForSession({ name: def.name, items }, c, true, sIdx)
+      : parseWarmupSteps(WARMUP_BANK[def.warmKey] || WARMUP_BANK.full_body).join("\n");
     return {
       id: uid(),
       name: def.name,
-      warmup: WARMUP_BANK[def.warmKey] || WARMUP_BANK.full_body,
+      warmup: wuText,
       items
     };
   });
@@ -6925,7 +6997,7 @@ $("pl_apply").onclick = () => {
 
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v39";
+const APP_VER = "v40";
 const SYNCED_PHOTOS_KEY = "pt-synced-photos";
 const photoDownInflight = new Map();
 function getSyncedPhotoSet() {
