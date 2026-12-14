@@ -849,9 +849,223 @@
   .nutri-meal-row:first-child { border-top:0; padding-top:2px; }
   .nutri-swap { font-size:12.5px; line-height:1.5; padding:7px 0; border-top:1px dashed var(--line); }
   .nutri-swap:first-child { border-top:0; padding-top:2px; }
+
+  /* ========== iOS 26 Liquid Glass (Kính lỏng trong suốt) ========== */
+  #glassBg { display:none; position:fixed; inset:0; z-index:-1; pointer-events:none; background-size:cover; background-position:center; transition:background .35s ease; }
+  #glassBg::after { content:""; position:absolute; inset:0; pointer-events:none; }
+  :root[data-glass="on"] #glassBg { display:block; }
+
+  /* 4 nền chiều sâu kiểu iOS (Dark Glass) */
+  :root[data-glass="on"][data-theme="dark"] #glassBg,
+  :root[data-glass="on"][data-theme="dark"][data-wp="ocean"] #glassBg {
+    background:
+      radial-gradient(circle at 18% 15%, rgba(92,158,196,.48) 0%, transparent 48%),
+      radial-gradient(circle at 85% 28%, rgba(212,132,84,.42) 0%, transparent 46%),
+      radial-gradient(circle at 48% 82%, rgba(44,108,118,.52) 0%, transparent 55%),
+      linear-gradient(160deg, #1b2a34 0%, #162129 45%, #1d1a1b 100%);
+  }
+  :root[data-glass="on"][data-theme="dark"][data-wp="night"] #glassBg {
+    background:
+      radial-gradient(circle at 20% 18%, rgba(99,102,241,.42) 0%, transparent 50%),
+      radial-gradient(circle at 82% 72%, rgba(255,120,64,.30) 0%, transparent 48%),
+      linear-gradient(165deg, #0b0e18 0%, #121524 55%, #0c0d12 100%);
+  }
+  :root[data-glass="on"][data-theme="dark"][data-wp="sunset"] #glassBg {
+    background:
+      radial-gradient(circle at 25% 18%, rgba(244,114,68,.52) 0%, transparent 50%),
+      radial-gradient(circle at 80% 45%, rgba(168,85,147,.44) 0%, transparent 50%),
+      radial-gradient(circle at 40% 88%, rgba(59,74,114,.50) 0%, transparent 52%),
+      linear-gradient(165deg, #251722 0%, #1c1524 55%, #12131c 100%);
+  }
+  :root[data-glass="on"][data-theme="dark"][data-wp="forest"] #glassBg {
+    background:
+      radial-gradient(circle at 22% 16%, rgba(52,211,153,.36) 0%, transparent 50%),
+      radial-gradient(circle at 80% 78%, rgba(16,120,96,.45) 0%, transparent 52%),
+      linear-gradient(160deg, #0d1d1a 0%, #0f241f 55%, #091210 100%);
+  }
+  :root[data-glass="on"][data-theme="dark"] #glassBg::after {
+    background:linear-gradient(180deg, rgba(10,14,18,.28) 0%, rgba(10,14,18,.42) 100%);
+  }
+
+  /* 4 nền chiều sâu kiểu iOS (Light Glass) */
+  :root[data-glass="on"][data-theme="light"] #glassBg,
+  :root[data-glass="on"][data-theme="light"][data-wp="ocean"] #glassBg {
+    background:
+      radial-gradient(circle at 18% 15%, rgba(125,196,238,.55) 0%, transparent 52%),
+      radial-gradient(circle at 85% 25%, rgba(255,196,158,.52) 0%, transparent 50%),
+      radial-gradient(circle at 50% 85%, rgba(147,213,205,.52) 0%, transparent 55%),
+      linear-gradient(160deg, #dbe8f0 0%, #e8ecf1 50%, #dfeae6 100%);
+  }
+  :root[data-glass="on"][data-theme="light"][data-wp="night"] #glassBg {
+    background:
+      radial-gradient(circle at 20% 18%, rgba(165,180,252,.52) 0%, transparent 52%),
+      radial-gradient(circle at 82% 72%, rgba(253,186,116,.44) 0%, transparent 50%),
+      linear-gradient(165deg, #e2e7f7 0%, #eceef6 55%, #e5e7ef 100%);
+  }
+  :root[data-glass="on"][data-theme="light"][data-wp="sunset"] #glassBg {
+    background:
+      radial-gradient(circle at 22% 18%, rgba(253,164,122,.56) 0%, transparent 52%),
+      radial-gradient(circle at 82% 45%, rgba(232,165,212,.48) 0%, transparent 52%),
+      linear-gradient(165deg, #f6e4dd 0%, #f2e5ee 55%, #e6e4f2 100%);
+  }
+  :root[data-glass="on"][data-theme="light"][data-wp="forest"] #glassBg {
+    background:
+      radial-gradient(circle at 22% 16%, rgba(110,231,183,.48) 0%, transparent 52%),
+      radial-gradient(circle at 80% 78%, rgba(125,211,192,.48) 0%, transparent 52%),
+      linear-gradient(160deg, #dff2ea 0%, #eaf3ef 55%, #ddece6 100%);
+  }
+  :root[data-glass="on"][data-theme="light"] #glassBg::after {
+    background:linear-gradient(180deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.28) 100%);
+  }
+  :root[data-glass="on"][data-wp="custom"] #glassBg::after {
+    backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px);
+  }
+  :root[data-glass="on"][data-theme="dark"][data-wp="custom"] #glassBg::after {
+    background:rgba(10,14,18,.44);
+  }
+  :root[data-glass="on"][data-theme="light"][data-wp="custom"] #glassBg::after {
+    background:rgba(245,248,250,.48);
+  }
+
+  /* Biến Liquid Glass cho Dark & Light */
+  :root[data-glass="on"][data-theme="dark"] {
+    --bg:transparent;
+    --card:rgba(255,255,255,.13);
+    --surface-2:rgba(255,255,255,.10);
+    --text:#FFFFFF;
+    --muted:rgba(255,255,255,.74);
+    --line:rgba(255,255,255,.22);
+    --line-strong:rgba(255,255,255,.38);
+    --glass:rgba(22,28,34,.42);
+    --nav-glass:rgba(30,36,44,.52);
+    --lg-card-bg:linear-gradient(145deg, rgba(255,255,255,.19) 0%, rgba(255,255,255,.08) 100%);
+    --lg-sub-bg:rgba(255,255,255,.09);
+    --lg-rim:inset 0 1px 0 rgba(255,255,255,.44), inset 0 -1px 0 rgba(255,255,255,.10);
+    --lg-shadow:0 12px 32px -8px rgba(0,0,0,.42), 0 2px 8px rgba(0,0,0,.20);
+    --lg-dock-bg:linear-gradient(180deg, rgba(40,48,58,.66) 0%, rgba(22,28,36,.74) 100%);
+    --lg-dialog-bg:linear-gradient(155deg, rgba(32,40,48,.84) 0%, rgba(18,24,30,.90) 100%);
+  }
+  :root[data-glass="on"][data-theme="light"] {
+    --bg:transparent;
+    --card:rgba(255,255,255,.64);
+    --surface-2:rgba(255,255,255,.52);
+    --text:#101A16;
+    --muted:rgba(16,26,22,.66);
+    --line:rgba(255,255,255,.68);
+    --line-strong:rgba(16,26,22,.20);
+    --glass:rgba(255,255,255,.46);
+    --nav-glass:rgba(255,255,255,.62);
+    --lg-card-bg:linear-gradient(145deg, rgba(255,255,255,.76) 0%, rgba(255,255,255,.50) 100%);
+    --lg-sub-bg:rgba(255,255,255,.48);
+    --lg-rim:inset 0 1px 0 rgba(255,255,255,.92), inset 0 -1px 0 rgba(255,255,255,.35);
+    --lg-shadow:0 12px 30px -8px rgba(16,32,42,.15), 0 2px 8px rgba(16,32,42,.06);
+    --lg-dock-bg:linear-gradient(180deg, rgba(255,255,255,.78) 0%, rgba(244,248,252,.66) 100%);
+    --lg-dialog-bg:linear-gradient(155deg, rgba(255,255,255,.88) 0%, rgba(244,248,252,.82) 100%);
+  }
+
+  :root[data-glass="on"] body { background:transparent; }
+  :root[data-glass="on"] main { padding-bottom:calc(126px + env(safe-area-inset-bottom,0px)); }
+
+  /* Header kính lỏng */
+  :root[data-glass="on"] header {
+    background:var(--glass);
+    -webkit-backdrop-filter:blur(26px) saturate(190%); backdrop-filter:blur(26px) saturate(190%);
+    border-bottom:1px solid var(--line);
+    box-shadow:inset 0 -1px 0 rgba(255,255,255,.12);
+  }
+
+  /* Thẻ kính lỏng bo tròn 24px chuẩn iOS 26 */
+  :root[data-glass="on"] .card,
+  :root[data-glass="on"] .gate-card,
+  :root[data-glass="on"] .cloud-banner,
+  :root[data-glass="on"] .acct-hero {
+    background:var(--lg-card-bg);
+    -webkit-backdrop-filter:blur(24px) saturate(185%); backdrop-filter:blur(24px) saturate(185%);
+    border:1px solid var(--line);
+    border-radius:24px;
+    box-shadow:var(--lg-shadow), var(--lg-rim);
+  }
+  :root[data-glass="on"] .nutri-hero,
+  :root[data-glass="on"] .nitem,
+  :root[data-glass="on"] .nm-pill,
+  :root[data-glass="on"] .mini,
+  :root[data-glass="on"] .icue-panel,
+  :root[data-glass="on"] .infocell,
+  :root[data-glass="on"] .kpi,
+  :root[data-glass="on"] .notif-item,
+  :root[data-glass="on"] .set-row {
+    background:var(--lg-sub-bg);
+    border-color:var(--line);
+    border-radius:18px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.22);
+  }
+
+  /* Thanh điều hướng đáy dạng Floating Glass Pill Dock */
+  :root[data-glass="on"] nav {
+    left:12px; right:12px; bottom:calc(10px + env(safe-area-inset-bottom,0px));
+    max-width:528px; margin:0 auto;
+    border-radius:99px;
+    padding:6px 8px;
+    background:var(--lg-dock-bg);
+    -webkit-backdrop-filter:blur(28px) saturate(210%); backdrop-filter:blur(28px) saturate(210%);
+    border:1px solid var(--line);
+    box-shadow:0 14px 36px -6px rgba(0,0,0,.38), var(--lg-rim);
+  }
+  :root[data-glass="on"] nav button {
+    height:52px; border-radius:99px;
+  }
+  :root[data-glass="on"] nav button.on {
+    background:linear-gradient(180deg, rgba(255,120,64,.28) 0%, rgba(255,120,64,.16) 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.36);
+  }
+  :root[data-glass="on"] .fab {
+    bottom:calc(86px + env(safe-area-inset-bottom,0px));
+    box-shadow:0 12px 28px -4px rgba(224,82,25,.52), inset 0 1px 0 rgba(255,255,255,.45);
+  }
+
+  /* Nút tròn, nút ghost, ô nhập liệu kính mờ */
+  :root[data-glass="on"] .iconbtn,
+  :root[data-glass="on"] button.ghost,
+  :root[data-glass="on"] .chip,
+  :root[data-glass="on"] .dtab,
+  :root[data-glass="on"] .cal-mbtn,
+  :root[data-glass="on"] .tp-slot,
+  :root[data-glass="on"] .icue-chip {
+    background:var(--lg-sub-bg);
+    -webkit-backdrop-filter:blur(16px) saturate(170%); backdrop-filter:blur(16px) saturate(170%);
+    border-color:var(--line);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.28);
+  }
+  :root[data-glass="on"] input,
+  :root[data-glass="on"] textarea,
+  :root[data-glass="on"] select {
+    background:var(--lg-sub-bg);
+    border-color:var(--line);
+    border-radius:14px;
+  }
+  :root[data-glass="on"] dialog {
+    background:var(--lg-dialog-bg);
+    -webkit-backdrop-filter:blur(32px) saturate(200%); backdrop-filter:blur(32px) saturate(200%);
+    border:1px solid var(--line);
+    border-radius:28px;
+    box-shadow:0 24px 60px rgba(0,0,0,.48), var(--lg-rim);
+  }
+
+  /* Bộ chọn nền Kính iOS trong tab Tài khoản */
+  .wp-wrap { margin-top:10px; padding-top:10px; border-top:1px solid var(--line); }
+  .wp-lbl { font-size:12px; font-weight:700; color:var(--muted); margin-bottom:8px; }
+  .wp-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .wp-swatch {
+    display:inline-flex; align-items:center; gap:6px; padding:5px 11px 5px 6px;
+    border-radius:99px; border:1px solid var(--line); background:var(--surface-2);
+    color:var(--text); font-size:12px; font-weight:600; cursor:pointer; box-shadow:none;
+  }
+  .wp-swatch .dot { width:16px; height:16px; border-radius:99px; flex-shrink:0; border:1px solid rgba(255,255,255,.45); }
+  .wp-swatch.on { border-color:var(--brand); box-shadow:0 0 0 2px var(--brand-ring); }
 </style>
 </head>
 <body class="locked">
+<div id="glassBg" aria-hidden="true"></div>
 <section id="authGate" class="auth-gate" aria-label="Đăng nhập PT CheckList">
   <div class="gate-card">
     <div class="gate-logo">🏋️</div>
@@ -922,6 +1136,25 @@
           <div class="set-row-s" id="themeDesc">Chuyển nhanh giao diện ban ngày hoặc ban đêm</div>
         </div>
         <button type="button" class="ghost sm" id="btnTheme" title="Đổi giao diện Sáng / Tối">🌙 Đổi giao diện</button>
+      </div>
+      <div class="set-row" style="margin-top:8px">
+        <div class="set-row-l">
+          <div class="set-row-t">✨ Kính lỏng iOS 26 (Liquid Glass)</div>
+          <div class="set-row-s" id="glassDesc">Thẻ kính mờ trong suốt, thanh đáy nổi kiểu iPhone</div>
+        </div>
+        <button type="button" class="ghost sm" id="btnGlass">✨ Đang bật</button>
+      </div>
+      <div class="wp-wrap" id="wpWrap">
+        <div class="wp-lbl">🖼️ Nền phía sau kính</div>
+        <div class="wp-row">
+          <button type="button" class="wp-swatch" data-wp="ocean"><span class="dot" style="background:linear-gradient(135deg,#5c9ec4,#d48454)"></span>Biển chiều</button>
+          <button type="button" class="wp-swatch" data-wp="night"><span class="dot" style="background:linear-gradient(135deg,#4f46e5,#0f172a)"></span>Đêm sâu</button>
+          <button type="button" class="wp-swatch" data-wp="sunset"><span class="dot" style="background:linear-gradient(135deg,#f47244,#a85593)"></span>Hoàng hôn</button>
+          <button type="button" class="wp-swatch" data-wp="forest"><span class="dot" style="background:linear-gradient(135deg,#34d399,#0f241f)"></span>Rừng thông</button>
+          <button type="button" class="wp-swatch" id="btnWpCustom"><span class="dot" style="background:linear-gradient(135deg,#fff,#94a3b8)"></span>📷 Ảnh riêng</button>
+          <button type="button" class="ghost sm" id="btnWpClear" style="display:none;padding:5px 10px;font-size:12px">✕ Bỏ ảnh</button>
+        </div>
+        <input type="file" id="wpFile" accept="image/*" style="display:none">
       </div>
       <div style="margin-top:8px" id="storeInfo"><div class="muted">Đang đọc dung lượng...</div></div>
     </div>
@@ -5351,6 +5584,97 @@ $("btnTheme").onclick = () => {
   toast(next === "dark" ? "Đã bật chế độ Tối 🌙" : "Đã bật chế độ Sáng ☀️");
 };
 
+// ---------- giao diện Kính lỏng iOS 26 (Liquid Glass) & ảnh nền ----------
+const GLASS_KEY = "pt-ios-glass";
+const WP_KEY = "pt-ios-wp";
+const WP_IMG_KEY = "pt-ios-wp-img";
+function isGlassOn() {
+  const v = localStorage.getItem(GLASS_KEY);
+  return v === null ? true : v === "on";
+}
+function applyGlass(on, persist) {
+  document.documentElement.dataset.glass = on ? "on" : "off";
+  if (persist) { try { localStorage.setItem(GLASS_KEY, on ? "on" : "off"); } catch (e) {} }
+  const btn = $("btnGlass");
+  if (btn) btn.textContent = on ? "✨ Đang bật" : "Tắt · Bật lại";
+  const desc = $("glassDesc");
+  if (desc) desc.textContent = on ? "Đang bật kính mờ trong suốt kiểu iOS 26" : "Đang dùng giao diện phẳng cổ điển";
+  const wrap = $("wpWrap");
+  if (wrap) wrap.style.display = on ? "" : "none";
+}
+function applyWallpaper(wp, persist) {
+  const bg = $("glassBg");
+  const customImg = localStorage.getItem(WP_IMG_KEY) || "";
+  const effWp = (wp === "custom" && !customImg) ? "ocean" : (wp || "ocean");
+  document.documentElement.dataset.wp = effWp;
+  if (persist) { try { localStorage.setItem(WP_KEY, effWp); } catch (e) {} }
+  if (bg) bg.style.backgroundImage = (effWp === "custom" && customImg) ? `url("${customImg}")` : "";
+  document.querySelectorAll(".wp-swatch[data-wp]").forEach(b => b.classList.toggle("on", b.dataset.wp === effWp));
+  const cBtn = $("btnWpCustom");
+  if (cBtn) cBtn.classList.toggle("on", effWp === "custom");
+  const clr = $("btnWpClear");
+  if (clr) clr.style.display = (effWp === "custom" && customImg) ? "" : "none";
+}
+function initGlass() {
+  applyGlass(isGlassOn(), false);
+  applyWallpaper(localStorage.getItem(WP_KEY) || "ocean", false);
+}
+if ($("btnGlass")) {
+  $("btnGlass").onclick = () => {
+    const next = !isGlassOn();
+    applyGlass(next, true);
+    toast(next ? "✨ Đã bật giao diện Kính lỏng iOS 26!" : "Đã chuyển về giao diện phẳng cổ điển.");
+  };
+}
+document.querySelectorAll(".wp-swatch[data-wp]").forEach(b => {
+  b.onclick = () => {
+    applyWallpaper(b.dataset.wp, true);
+    toast("🖼️ Đã đổi nền kính iOS!");
+  };
+});
+if ($("btnWpCustom") && $("wpFile")) {
+  $("btnWpCustom").onclick = () => $("wpFile").click();
+  $("wpFile").onchange = e => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 960;
+        let w = img.width, h = img.height;
+        if (w > maxSide || h > maxSide) {
+          if (w >= h) { h = Math.round(h * maxSide / w); w = maxSide; }
+          else { w = Math.round(w * maxSide / h); h = maxSide; }
+        }
+        const cv0 = document.createElement("canvas");
+        cv0.width = w; cv0.height = h;
+        cv0.getContext("2d").drawImage(img, 0, 0, w, h);
+        const dataUrl = cv0.toDataURL("image/jpeg", 0.72);
+        try {
+          localStorage.setItem(WP_IMG_KEY, dataUrl);
+          applyGlass(true, true);
+          applyWallpaper("custom", true);
+          toast("📷 Đã đặt ảnh nền riêng phía sau lớp kính iOS!");
+        } catch (err) {
+          toast("⚠️ Ảnh hơi lớn, hãy chọn ảnh nhẹ hơn nhé.");
+        }
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(f);
+    e.target.value = "";
+  };
+}
+if ($("btnWpClear")) {
+  $("btnWpClear").onclick = () => {
+    try { localStorage.removeItem(WP_IMG_KEY); } catch (e) {}
+    applyWallpaper("ocean", true);
+    toast("Đã gỡ ảnh nền riêng.");
+  };
+}
+initGlass();
+
 // ---------- nhớ trạng thái đang mở dở ----------
 const VIEW_KEY = "pt-last-view";
 function saveViewState() {
@@ -7652,7 +7976,7 @@ $("pl_apply").onclick = () => {
 
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v48";
+const APP_VER = "v49";
 const SYNCED_PHOTOS_KEY = "pt-synced-photos";
 const photoDownInflight = new Map();
 function getSyncedPhotoSet() {
