@@ -745,6 +745,35 @@
     line-height:1.2;
   }
   .hdr-user[hidden] { display:none; }
+
+  /* Chọn giờ tập 1 chạm (thay cho gõ tay trong lịch tuần) */
+  button.wtime-btn {
+    width:100%; height:30px; padding:0; text-align:center; font-size:12px; font-weight:700;
+    font-variant-numeric:tabular-nums; background:var(--card); color:var(--text);
+    border:1px solid var(--line); border-radius:8px; box-shadow:none; line-height:1;
+    display:flex; align-items:center; justify-content:center;
+  }
+  button.wtime-btn:hover { background:var(--surface-2); border-color:var(--brand); color:var(--brand); transform:none; box-shadow:none; }
+  button.wtime-btn:active { transform:scale(.94); }
+  button.wtime-btn.empty { color:var(--muted); font-weight:600; }
+  .tp-all {
+    display:flex; align-items:center; gap:9px; padding:9px 12px; margin:8px 0 10px;
+    background:var(--accent-soft); border:1px solid rgba(224,82,25,.2); border-radius:12px;
+    font-size:13.5px; font-weight:600; color:var(--brand); text-transform:none; letter-spacing:0; cursor:pointer;
+  }
+  .tp-all input { width:18px; height:18px; margin:0; flex-shrink:0; }
+  .tp-grp { font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; margin:10px 0 6px; }
+  .tp-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:7px; }
+  .tp-slot {
+    height:40px; padding:0; border-radius:11px; font-size:14px; font-weight:700; font-variant-numeric:tabular-nums;
+    background:var(--surface-2); color:var(--text); border:1px solid var(--line); box-shadow:none;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .tp-slot:hover { border-color:var(--brand); color:var(--brand); background:var(--accent-soft); transform:none; box-shadow:none; }
+  .tp-slot:active { transform:scale(.94); }
+  .tp-slot.on { background:var(--brand-grad); color:var(--accent-ink); border-color:transparent; box-shadow:var(--shadow-brand); }
+  .tp-custom { display:flex; align-items:center; gap:8px; margin-top:14px; padding-top:12px; border-top:1px solid var(--line); }
+  .tp-custom input[type="time"] { flex:1; height:40px; font-size:15px; font-weight:600; min-width:0; }
 </style>
 </head>
 <body class="locked">
@@ -1340,6 +1369,24 @@
   </form>
 </dialog>
 
+<!-- Chọn giờ tập nhanh 1 chạm -->
+<dialog id="timeDlg">
+  <div class="row" style="align-items:center;margin-bottom:4px">
+    <h2 id="tp_title" style="margin:0">🕐 Chọn giờ tập</h2>
+    <button type="button" class="sm ghost" id="tp_close" autofocus>Đóng</button>
+  </div>
+  <label class="tp-all" id="tp_allWrap">
+    <input type="checkbox" id="tp_all">
+    <span id="tp_allTxt">Áp dụng cho tất cả các ngày tập trong tuần</span>
+  </label>
+  <div id="tp_slots"></div>
+  <div class="tp-custom">
+    <input type="time" id="tp_custom" aria-label="Chọn giờ lẻ tùy chỉnh">
+    <button type="button" class="sm" id="tp_applyCustom">Áp dụng</button>
+    <button type="button" class="sm ghost" id="tp_clear">Xóa giờ</button>
+  </div>
+</dialog>
+
 <script>
 const LEGACY_KEY = "pt-app-data-v1";
 const OWNER_EMAIL = "tduykhanh2468@gmail.com";
@@ -1906,11 +1953,60 @@ function weekGrid(c, p) {
     const x = byD.get(d);
     return `<div class="wcell ${x ? "on" : ""} ${d === td ? "today" : ""}">
       <button class="wday" data-act="toggleDay" data-d="${d}" aria-label="${DAYNAMES[d]}">${n}</button>
-      ${x ? `<input class="wtime" data-f="wtime" data-d="${d}" value="${esc(x.t || "")}" placeholder="--:--" inputmode="numeric" maxlength="5" aria-label="Giờ tập ${DAYNAMES[d]}">
+      ${x ? `<button type="button" class="wtime-btn ${x.t ? "" : "empty"}" data-act="pickTime" data-d="${d}" aria-label="Chọn giờ tập ${DAYNAMES[d]}">${x.t ? esc(x.t) : "--:--"}</button>
         <select class="wsess" data-f="wsess" data-d="${d}" aria-label="Buổi tập ${DAYNAMES[d]}">${opts(x.s)}</select>` : `<span class="wempty">Nghỉ</span>`}
     </div>`;
   }).join("")}</div></div>`;
 }
+const TIME_GROUPS = [
+  { lbl: "🌅 Buổi sáng", slots: ["05:30", "06:00", "06:30", "07:00", "07:30", "08:00", "08:30", "09:00", "09:30", "10:00", "10:30", "11:00"] },
+  { lbl: "☀️ Buổi chiều", slots: ["13:00", "13:30", "14:00", "14:30", "15:00", "15:30", "16:00", "16:30", "17:00", "17:30"] },
+  { lbl: "🌙 Buổi tối", slots: ["18:00", "18:30", "19:00", "19:30", "20:00", "20:30", "21:00", "21:30"] }
+];
+let timePickDay = null;
+function openTimePicker(dayIdx) {
+  const c = cur(); if (!c || !c.weekly) return;
+  const x = c.weekly.days.find(z => z.d === dayIdx); if (!x) return;
+  timePickDay = dayIdx;
+  const curT = normTime(x.t || "");
+  $("tp_title").textContent = `🕐 Giờ tập · ${DAYNAMES[dayIdx]}`;
+  const nDays = c.weekly.days.length;
+  $("tp_allWrap").style.display = nDays >= 2 ? "" : "none";
+  $("tp_all").checked = false;
+  $("tp_allTxt").textContent = `Áp dụng cho cả ${nDays} ngày tập trong tuần`;
+  $("tp_slots").innerHTML = TIME_GROUPS.map(g =>
+    `<div class="tp-grp">${g.lbl}</div><div class="tp-grid">${g.slots.map(t =>
+      `<button type="button" class="tp-slot ${t === curT ? "on" : ""}" data-tslot="${t}">${t}</button>`
+    ).join("")}</div>`
+  ).join("");
+  $("tp_custom").value = /^\d{2}:\d{2}$/.test(curT) ? curT : "17:00";
+  $("timeDlg").showModal();
+}
+function applyPickedTime(val) {
+  const c = cur(); if (!c || !c.weekly || timePickDay === null) return;
+  const t = normTime(val);
+  const applyAll = $("tp_all").checked && c.weekly.days.length >= 2;
+  if (applyAll) {
+    c.weekly.days.forEach(z => { z.t = t; });
+  } else {
+    const x = c.weekly.days.find(z => z.d === timePickDay);
+    if (x) x.t = t;
+  }
+  save(); autoSyncPush(); $("timeDlg").close(); renderClient(); render();
+  toast(t
+    ? (applyAll ? `Đã đặt ${t} cho cả ${c.weekly.days.length} ngày tập.` : `Đã đặt ${t} cho ${DAYNAMES[timePickDay]}.`)
+    : (applyAll ? "Đã xóa giờ tập cả tuần." : `Đã xóa giờ tập ${DAYNAMES[timePickDay]}.`));
+}
+$("tp_close").onclick = () => $("timeDlg").close();
+$("tp_slots").onclick = e => {
+  const b = e.target.closest("[data-tslot]");
+  if (b) applyPickedTime(b.dataset.tslot);
+};
+$("tp_applyCustom").onclick = () => {
+  const v = $("tp_custom").value;
+  if (v) applyPickedTime(v);
+};
+$("tp_clear").onclick = () => applyPickedTime("");
 let ckCalYM = { y: new Date().getFullYear(), m: new Date().getMonth() };
 function checkInCalHtml(c, checks) {
   const y = ckCalYM.y, m = ckCalYM.m, now = new Date(), tKey = ymd(now);
@@ -1977,7 +2073,7 @@ function renderClient() {
     <div class="card static">
       <label style="margin:0 0 6px">Lịch tập trong tuần</label>
       ${weekGrid(c, p)}
-      <div class="muted" style="margin:6px 0 0">Bấm vào thứ để bật/tắt ngày tập, rồi gõ giờ (ví dụ 17:00 hoặc 1730). Ô dưới giờ là buổi tập của ngày đó.</div>
+      <div class="muted" style="margin:6px 0 0">Chạm vào thứ để bật/tắt ngày tập, chạm vào ô giờ để chọn nhanh 1 chạm (không cần gõ tay). Ô dưới là buổi tập của ngày đó.</div>
       <div class="row" style="margin-top:10px"><span class="muted" style="margin:0">${pk.name ? esc(pk.name) : "Chưa có gói tập"}${pk.total ? ` · đã tập ${doneCount(c)}/${pk.total}${pk.carryOver ? ` (+${pk.carryOver}b bảo lưu)` : ""} buổi` : ""}${pk.end ? ` · hạn ${fmtDate(pk.end)}` : ""}</span>${pkgBadge(pk)}</div>
     </div>
 
@@ -2146,6 +2242,7 @@ cv.addEventListener("click", e => {
     renderClient();
     return;
   }
+  if (act === "pickTime") return openTimePicker(+b.dataset.d);
   if (act === "greet") { copyGreeting(c); return; }
   if (act === "copyMeal") { copyMealPlan(c); return; }
   if (act === "msgMeal") { copyCheckInMsg(c, "meal"); return; }
@@ -6511,7 +6608,7 @@ $("pl_apply").onclick = () => {
 
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v35";
+const APP_VER = "v36";
 const SYNCED_PHOTOS_KEY = "pt-synced-photos";
 const photoDownInflight = new Map();
 function getSyncedPhotoSet() {
