@@ -2304,7 +2304,7 @@ function careBarHtml(c) {
 function renderMiniBday() {
   const box = $("miniBday"); if (!box) return;
   if (!data.clients.length || $("search").value.trim()) { box.innerHTML = ""; return; }
-  const upcoming = data.clients.map(c => ({ c, bd: nextBirthday(c.dob) })).filter(x => x.bd && x.bd.days <= 30).sort((a, b) => a.bd.days - b.bd.days);
+  const upcoming = data.clients.filter(c => !isClientExpired(c)).map(c => ({ c, bd: nextBirthday(c.dob) })).filter(x => x.bd && x.bd.days <= 30).sort((a, b) => a.bd.days - b.bd.days);
   if (!upcoming.length) { box.innerHTML = ""; return; }
   const first = upcoming[0];
   const lbl = first.c.nickname && fold(first.c.nickname) !== fold(first.c.name) ? first.c.nickname : first.c.name;
@@ -2318,6 +2318,7 @@ function isClientExpired(c) {
   const p = c.pkg || {}, tot = Number(p.total || 0) + Number(p.carryOver || 0);
   if (tot > 0 && doneCount(c) >= tot) return true;
   if (p.end && daysLeft(p.end) < 0) return true;
+  if (/hết\s*(hđ|hợp đồng|hạn|gói)|đã\s*nghỉ|ngừng\s*tập/i.test(`${p.name || ""} ${p.note || ""}`)) return true;
   return false;
 }
 function render() {
@@ -4768,7 +4769,7 @@ function bdayActions(c, inPage) {
   return `<span class="mv"><button class="sm" ${inPage ? `data-act="greet"` : `data-greet="${esc(c.id)}"`}>Chép lời chúc</button>${fb ? `<a class="btnlink fb" href="${esc(fb)}" target="_blank" rel="noopener">Messenger</a>` : ""}${z ? `<a class="btnlink zalo" href="${esc(z)}" target="_blank" rel="noopener">Zalo</a>` : ""}${inPage && gc ? `<a class="btnlink" href="${esc(gc)}" target="_blank" rel="noopener" title="Ghim nhắc sớm 3 ngày lên Google Lịch">📅 Lịch</a>` : ""}</span>`;
 }
 function bdayHtml() {
-  const list = data.clients.map(c => ({ c, bd: nextBirthday(c.dob) })).filter(x => x.bd && x.bd.days <= 7)
+  const list = data.clients.filter(c => !isClientExpired(c)).map(c => ({ c, bd: nextBirthday(c.dob) })).filter(x => x.bd && x.bd.days <= 7)
     .sort((a, b) => a.bd.days - b.bd.days || a.c.name.localeCompare(b.c.name, "vi"));
   if (!list.length) return "";
   return `<div class="bday">${list.map(({ c, bd }) => {
@@ -4898,12 +4899,6 @@ async function hydrateThumbs(root) {
 const bodyList = c => (c.body || []).slice().sort((a, b) => a.date.localeCompare(b.date));
 const bodyLabel = i => i === 0 ? "Đầu vào" : "Lần " + (i + 1);
 const shortDate = s => fmtDate(s).replace(/\/\d{2}(\d{2})$/, "/$1");
-function isClientExpired(c) {
-  const end = c && c.pkg && c.pkg.end;
-  if (end && /^\d{4}-\d{2}-\d{2}$/.test(end) && end < today()) return true;
-  const pace = typeof pkgPaceInfo === "function" ? pkgPaceInfo(c, 4) : null;
-  return !!(pace && pace.status === "expired");
-}
 function nextBodyCheckInfo(c) {
   const list = bodyList(c);
   if (!list.length) return null;
@@ -8069,7 +8064,7 @@ $("pl_apply").onclick = () => {
 
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v52";
+const APP_VER = "v53";
 const SYNCED_PHOTOS_KEY = "pt-synced-photos";
 const photoDownInflight = new Map();
 function getSyncedPhotoSet() {
