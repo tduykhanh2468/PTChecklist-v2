@@ -1450,11 +1450,13 @@
     <div>
       <label style="margin-top:4px">Số buổi / tuần</label>
       <select id="pl_days">
+        <option value="1">1 buổi / tuần</option>
         <option value="2">2 buổi / tuần</option>
         <option value="3">3 buổi / tuần</option>
         <option value="4" selected>4 buổi / tuần</option>
         <option value="5">5 buổi / tuần</option>
         <option value="6">6 buổi / tuần</option>
+        <option value="7">7 buổi / tuần</option>
       </select>
     </div>
     <div>
@@ -7105,6 +7107,21 @@ function analyzeClientBody(c) {
 }
 
 function getSplitDef(days, focus) {
+  const n = Math.max(1, Math.min(7, Number(days) || 4));
+  const base = getSplitDefRaw(n < 2 ? 2 : n > 6 ? 6 : n, focus);
+  let out = base.slice(0, n);
+  for (let i = out.length; i < n; i++) out.push(JSON.parse(JSON.stringify(base[i % base.length])));
+  return out.map((x, i) => ({ ...x, name: String(x.name).replace(/^Buổi\s*\d+/, "Buổi " + (i + 1)) }));
+}
+
+function getClientFixedDays(c) {
+  const ds = (c && c.weekly && Array.isArray(c.weekly.days)) ? c.weekly.days : [];
+  const seen = new Set(), out = [];
+  [...ds].sort((a, b) => a.d - b.d).forEach(x => { if (x && x.d >= 0 && x.d <= 6 && !seen.has(x.d)) { seen.add(x.d); out.push({ d: x.d, t: x.t || (c.weekly && c.weekly.time) || "" }); } });
+  return out;
+}
+
+function getSplitDefRaw(days, focus) {
   const d = Number(days) || 4;
   if (focus === "kid_posture") {
     // Lịch Full Body an toàn khớp & sửa lưng gù cho Kid (Kéo/Mở lưng 2-3 : Đẩy 1, không nhảy, không đè cột sống)
@@ -7419,7 +7436,9 @@ function getSplitDef(days, focus) {
 
 // Phân bổ thứ trong tuần thông minh theo cấu trúc giáo án — tránh trùng nhóm cơ 2 ngày liên tiếp (đảm bảo nghỉ 48–72h)
 function smartPresetDays(numDays, focus) {
-  const n = Math.max(2, Math.min(6, Number(numDays) || 4));
+  const n = Math.max(1, Math.min(7, Number(numDays) || 4));
+  if (n === 1) return [0];
+  if (n === 7) return [0, 1, 2, 3, 4, 5, 6];
   if (n === 2) return [0, 3]; // T2, T5 (nghỉ 72–96h)
   if (n === 3) return [0, 2, 4]; // T2, T4, T6 (nghỉ 48–72h)
   if (n === 4) {
@@ -8009,6 +8028,8 @@ function openPlanBuilder(clientId) {
     info.goal ? `🎯 ${info.goal}` : ""
   ].filter(Boolean);
   $("pl_stats").innerHTML = chips.map(t => `<span class="pl-chip">${esc(t)}</span>`).join("");
+  const fx0 = getClientFixedDays(c);
+  if (fx0.length) $("pl_stats").innerHTML += `<span class="pl-chip" style="background:var(--ok-bg,#e6f6ec);color:#1a7f45">🔒 Giữ nguyên lịch cố định: ${fx0.map(x => DAYS[x.d] + (x.t ? " " + x.t : "")).join(" · ")}</span>`;
 
   const defGender = info.isKid ? "kid" : (info.isFemale ? "female" : "male");
   const defLevel = info.isKid ? "beginner" : (doneCount(c) >= 25 ? "advanced" : doneCount(c) >= 10 ? "intermediate" : "beginner");
@@ -8022,7 +8043,10 @@ function openPlanBuilder(clientId) {
   if (kidOpt && !info.isKid) { kidOpt.hidden = true; kidOpt.disabled = true; }
   $("pl_goalMode").value = matchedGoal;
   $("pl_level").value = defLevel;
-  $("pl_days").value = String(defDays);
+  const fixedDays = getClientFixedDays(c);
+  planCtx.fixed = fixedDays.length ? fixedDays : null;
+  $("pl_days").value = String(planCtx.fixed ? planCtx.fixed.length : defDays);
+  $("pl_days").disabled = !!planCtx.fixed;
   $("pl_weeks").value = String(p.weeks || 8);
   $("pl_inj_back").checked = info.injBack;
   $("pl_inj_knee").checked = info.injKnee;
@@ -8124,6 +8148,11 @@ function restoreHistPhase(clientId, phId) {
     weeks: ph.weeks || 4,
     sessions: JSON.parse(JSON.stringify(ph.sessions || [])).map(s => ({ ...s, id: uid() }))
   };
+  const fx = getClientFixedDays(c);
+  if (fx.length) {
+    const ss = c.program.sessions;
+    c.weekly = { time: (c.weekly && c.weekly.time) || "", days: ss.slice(0, fx.length).map((s, i) => ({ d: fx[i].d, s: s.id, t: fx[i].t })) };
+  }
   openSessions.clear();
   save(); autoSyncPush(); renderClient();
   toast(`♻️ Đã khôi phục "${ph.name}" làm Phase hiện tại!`);
@@ -8223,9 +8252,12 @@ $("pl_apply").onclick = () => {
     sessions: newSess
   };
   // Tự gợi ý gán ngày tập trong tuần thông minh theo cấu trúc giáo án (tránh trùng nhóm cơ 2 ngày liền)
+  const fixed = getClientFixedDays(c);
   const preset = smartPresetDays(newSess.length, $("pl_focus").value);
   const oldTime = (c.weekly && c.weekly.days && c.weekly.days[0] && c.weekly.days[0].t) || (c.weekly && c.weekly.time) || "";
-  c.weekly = {
+  if (fixed.length) {
+    c.weekly = { time: oldTime, days: newSess.slice(0, fixed.length).map((s, idx) => ({ d: fixed[idx].d, s: s.id, t: fixed[idx].t })) };
+  } else c.weekly = {
     time: oldTime,
     days: newSess.map((s, idx) => ({ d: preset[idx] ?? idx, s: s.id, t: (c.weekly && c.weekly.days && c.weekly.days[idx] && c.weekly.days[idx].t) || oldTime }))
   };
@@ -8239,7 +8271,7 @@ $("pl_apply").onclick = () => {
 
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v61";
+const APP_VER = "v62";
 const SYNCED_PHOTOS_KEY = "pt-synced-photos";
 const photoDownInflight = new Map();
 function getSyncedPhotoSet() {
