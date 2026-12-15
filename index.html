@@ -7859,7 +7859,8 @@ function renderPlanPreview() {
       : "Tối ưu phát triển Mông – Đùi sau – Lưng theo ngưỡng volume tăng cơ khoa học (MAV).")
     : "Phân bổ tổng số set/tuần cân bằng giữa các nhóm cơ chính & khả năng hồi phục.";
 
-  const presetDays = smartPresetDays(planCtx.draft.length, focus);
+  const _fx = planCtx.fixed && planCtx.fixed.length ? planCtx.fixed.map(x => x.d) : null;
+  const presetDays = _fx ? _fx.slice(0, planCtx.draft.length) : smartPresetDays(planCtx.draft.length, focus);
   const schedSummary = DAYS.map((lbl, d) => {
     const idx = presetDays.indexOf(d);
     if (idx < 0) return `${lbl}: Nghỉ`;
@@ -8271,7 +8272,7 @@ $("pl_apply").onclick = () => {
 
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v62";
+const APP_VER = "v63";
 const SYNCED_PHOTOS_KEY = "pt-synced-photos";
 const photoDownInflight = new Map();
 function getSyncedPhotoSet() {
