@@ -7530,8 +7530,24 @@ function getSelectedAreas() {
   return [...document.querySelectorAll("#pl_areas input[data-pl-area]:checked")].map(el => el.dataset.plArea);
 }
 
+function applyGenderFilter() {
+  const g = $("pl_gender").value || "female";
+  const fs = $("pl_focus");
+  [...fs.options].forEach(o => {
+    const v = o.value;
+    const grp = v.startsWith("f_") ? "female" : v.startsWith("m_") ? "male" : v.startsWith("kid") ? "kid" : "all";
+    const ok = grp === "all" || grp === g;
+    o.hidden = !ok; o.disabled = !ok;
+  });
+  if (fs.selectedOptions[0] && fs.selectedOptions[0].disabled) {
+    const first = [...fs.options].find(o => !o.disabled);
+    if (first) fs.value = first.value;
+  }
+}
+
 function recommendSplitFromInputs(autoApplyFocus) {
   const gender = $("pl_gender").value || "female";
+  applyGenderFilter();
   const days = Number($("pl_days").value) || 4;
   const goalTxt = String($("pl_goalMode").value || "").toLowerCase();
   const isFatLoss = goalTxt.includes("giảm mỡ");
@@ -8001,6 +8017,9 @@ function openPlanBuilder(clientId) {
     || (info.isMaxCut ? "Giảm mỡ tối đa cắt calo nhiều" : info.isFatLoss ? "Giảm mỡ tương đối" : info.isGainWeight ? "Ưu tiên tăng cân" : info.isGainMuscle ? "Tăng cơ tương đối" : "Giữ cân");
 
   $("pl_gender").value = defGender;
+  [...$("pl_gender").options].forEach(o => { const ok = info.isKid ? true : (o.value === defGender || o.value === "kid"); o.hidden = !ok; o.disabled = !ok; });
+  const kidOpt = [...$("pl_gender").options].find(o => o.value === "kid");
+  if (kidOpt && !info.isKid) { kidOpt.hidden = true; kidOpt.disabled = true; }
   $("pl_goalMode").value = matchedGoal;
   $("pl_level").value = defLevel;
   $("pl_days").value = String(defDays);
@@ -8220,7 +8239,7 @@ $("pl_apply").onclick = () => {
 
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v60";
+const APP_VER = "v61";
 const SYNCED_PHOTOS_KEY = "pt-synced-photos";
 const photoDownInflight = new Map();
 function getSyncedPhotoSet() {
