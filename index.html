@@ -7123,6 +7123,16 @@ function getClientFixedDays(c) {
 
 function getSplitDefRaw(days, focus) {
   const d = Number(days) || 4;
+  if (focus === "f_fullbody4" && d !== 3 && d !== 4) {
+    // Nữ Full Body chạy đủ 1–7 buổi: 2b = A–B; 5b/6b = A–D + Buổi 5 (E) + Buổi 6 (F). 3b và 4b dùng khối riêng bên dưới.
+    const fb4 = getSplitDefRaw(4, "f_fullbody4");
+    if (d <= 2) return fb4.slice(0, 2);
+    return [
+      ...fb4,
+      { name: "Buổi 5 · Full Body E (Bổ trợ Mông cô lập · Lưng trên · Core & Đốt mỡ)", warmKey: "full_body", slots: [sl("Mông", "glute_iso"), sl("Lưng xô", "back_horiz"), sl("Đùi sau (Hamstrings)", "ham_curl"), sl("Vai", "rear_delt"), sl("Đùi trong / Đùi ngoài", "abduction"), sl("Đùi trước (Quads)", "quad_uni"), sl("Bụng"), sl("Toàn thân / Cardio")] },
+      { name: "Buổi 6 · Full Body F (Mông nặng · Kéo dọc · Mặt sau)", warmKey: "posterior_fb", slots: [sl("Mông", "glute_thrust"), sl("Lưng xô", "back_vert"), sl("Đùi sau (Hamstrings)", "ham_hinge"), sl("Ngực", "chest_press"), sl("Vai", "delt_lat"), sl("Lưng dưới", "lower_back_iso"), sl("Bụng"), sl("Toàn thân / Cardio")] }
+    ].slice(0, Math.max(5, d));
+  }
   if (focus === "kid_posture") {
     // Lịch Full Body an toàn khớp & sửa lưng gù cho Kid (Kéo/Mở lưng 2-3 : Đẩy 1, không nhảy, không đè cột sống)
     const kidTemplates = [
@@ -8272,7 +8282,7 @@ $("pl_apply").onclick = () => {
 
 // ---------- đồng bộ ảnh toàn thân qua Supabase Storage (bucket riêng tư pt-photos) ----------
 const PHOTO_BUCKET = "pt-photos";
-const APP_VER = "v63";
+const APP_VER = "v64";
 const SYNCED_PHOTOS_KEY = "pt-synced-photos";
 const photoDownInflight = new Map();
 function getSyncedPhotoSet() {
